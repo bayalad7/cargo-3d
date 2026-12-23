@@ -123,7 +123,80 @@ Las razones:
 el motor se compila a WebAssembly.
 
 Go nunca mezcla tipos numéricos por su cuenta: `int64(5) + 2.5` no compila. Para pasar de uno a otro se escribe la
-conversión, por ejemplo `float64(volumen)`. Eso pasará en las métricas, que son fracciones.
+conversión, por ejemplo `float64(volumen)`. Eso pasa en las métricas, que son fracciones (sección 2.1).
+
+### 2.1. Fracciones: el único lugar donde el motor usa `float64`
+
+Las métricas del plan (`backend/internal/engine/metrics.go`, sesión 1.3.4) dicen qué tanto del equipo se ocupó:
+`volumeUtilization` y `weightUtilization` son fracciones entre 0 y 1 (el contrato pide `0.3555`, no `35.55`). Una
+fracción no es un número entero, así que aquí sí aparece `float64`. La función que la calcula es corta:
+
+```go
+func fraction(part, whole int64) float64 {
+	if whole <= 0 {
+		return 0
+	}
+	return float64(part) / float64(whole)
+}
+```
+
+Cada línea evita una trampa real de Go. Todo lo que sigue se comprobó con un programa antes de escribirlo.
+
+**1. Dividir dos enteros da un entero, truncado.** `/` entre dos `int64` es una división entera: se queda con la
+parte entera y tira el resto, sin redondear y sin avisar.
+
+```go
+var loaded, payload int64 = 10000, 28130 // CS-001: 10 000 kg cargados, 28 130 kg de carga útil
+fmt.Println(loaded / payload)                   // 0
+fmt.Println(float64(loaded) / float64(payload)) // 0.35549235691432635
+```
+
+Por eso `fraction` convierte **cada** operando antes de dividir. `float64(loaded / payload)` no sirve: la división
+entera ya pasó y convierte un `0`.
+
+**2. `float64` guarda exactos los enteros solo hasta 2⁵³.** `float64` tiene 53 bits para los dígitos, así que
+2⁵³ = 9 007 199 254 740 992 se guarda exacto, pero 2⁵³ + 1 ya no: al convertirlo queda en 2⁵³.
+
+```go
+var n int64 = 1<<53 + 1
+fmt.Println(int64(float64(n)) == n) // false
+```
+
+Las colocaciones no se traslapan y caben en el tramo con su margen, así que el volumen cargado es a lo más el de ese
+espacio. Un contenedor de 40' anda en 7,6 × 10¹⁰ mm³. El tramo más grande que acepta el contrato mide
+30 000 × 3 000 × 4 250 mm; con el margen máximo (1 000 mm a cada lado y 2 000 arriba) queda en
+30 000 × 5 000 × 6 250 ≈ 9,4 × 10¹¹ mm³. Las dos cifras están muy lejos de 9 × 10¹⁵: la conversión no pierde nada. Es otra razón para guardar las medidas en
+`int64` y convertir solo al final, en una sola división.
+
+**3. Entre 0, un entero detiene el programa y un `float64` da un valor raro.** Con enteros, dividir entre una
+variable que vale 0 detiene el programa con `panic: runtime error: integer divide by zero`. Si el 0 está escrito tal
+cual (`x / 0`), el programa ni siquiera compila: el compilador responde `invalid operation: division by zero`. El
+peligro real es el primero, cuando el 0 llega en un dato. Con `float64` no hay `panic`: el resultado es
+`+Inf` (1 entre 0) o `NaN`, «no es un número» (0 entre 0).
+
+```go
+var zero float64
+fmt.Println(1/zero, 0/zero) // +Inf NaN
+```
+
+Parece más seguro, pero no lo es: `encoding/json` no sabe escribir ni `+Inf` ni `NaN`, porque JSON no tiene esos
+valores. `json.Marshal` regresa el error `json: unsupported value: NaN` (o `+Inf`), y la respuesta del motor no se
+podría mandar. Además, `NaN` no es igual a nada, ni a sí mismo: `x == x` da `false` si `x` es `NaN`.
+
+Por eso `fraction` revisa `whole <= 0` antes de dividir y regresa 0. `Validate` ya impide un equipo sin volumen o sin
+carga útil, así que en la práctica no pasa. Aun así, la función no depende de eso:
+`TestFractionNeverReturnsNaNOrInf` (en `metrics_test.go`) prueba los casos con 0 y con negativos.
+
+**4. En las pruebas, un `float64` calculado por otro camino se compara con tolerancia.** El contrato fija una
+tolerancia de `0.0001` para las ocupaciones. Cuando una prueba llega al número por otro camino (otro orden de sumas,
+otra fórmula, un valor escrito a mano como `0.35549`), revisa `math.Abs(got-want) <= 0.0001`, no `got == want`. Así
+lo hacen `checkMetrics` (en `metrics_test.go`) y la prueba de los fixtures.
+
+Hay una excepción que sí se puede comparar con `==`. Una división de `float64` da el cociente exacto redondeado una
+sola vez al `float64` más cercano, así que los mismos operandos dan siempre el mismo resultado, bit por bit.
+`10000.0 / 28130.0` escrito en el código es una constante: Go la calcula exacta al compilar y la redondea una vez,
+y llega al mismo `float64` que `fraction(10000, 28130)` en tiempo de ejecución. Por eso
+`TestFractionNeverReturnsNaNOrInf` sí usa `==`.
 
 ## 3. Etiquetas `json`: el puente con el contrato
 

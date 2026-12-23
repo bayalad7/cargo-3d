@@ -111,6 +111,18 @@ func (b Box) InRange() bool {
 		inRange(b.DXMM) && inRange(b.DYMM) && inRange(b.DZMM)
 }
 
+// containsPoint dice si el punto p cae dentro de la caja b, con los mismos
+// rangos semiabiertos que el resto de la geometría: el inicio es de la caja y
+// el final no. Un punto sobre la cara de enfrente, la de arriba o la derecha
+// (x = maxX, y = maxY o z = maxZ) queda FUERA: es justo donde puede empezar
+// otra caja. Lo usan los puntos extremos para descartar los puntos tapados o
+// fuera del espacio (docs/src/conceptos/puntos-extremos.md §1).
+func (b Box) containsPoint(p Point) bool {
+	return b.XMM <= p.XMM && p.XMM < b.maxX() &&
+		b.YMM <= p.YMM && p.YMM < b.maxY() &&
+		b.ZMM <= p.ZMM && p.ZMM < b.maxZ()
+}
+
 // hasVolume dice si las tres medidas son positivas. Una caja plana (una medida
 // en 0) o con una medida negativa no ocupa espacio.
 func (b Box) hasVolume() bool {

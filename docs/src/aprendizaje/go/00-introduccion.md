@@ -35,12 +35,13 @@ Un resumen de lo que más se usa en el backend. Cada idea se explica a fondo en 
 | Funciones como valores | `type unitOrder func(a, b unit) int` y `sortUnits(units, byVolume)` | Una función se guarda y se pasa como cualquier valor; su valor cero es `nil` y llamarlo detiene el programa. `cmp.Or` calcula todos sus argumentos ([capítulo 05b](05b-funciones-como-valores.md)) |
 | Fuzzing | `func FuzzX(f *testing.F)` + `go test -run '^$' -fuzz '^FuzzX$' -fuzztime 1m` | Go inventa entradas y busca una que rompa una propiedad; un solo `Fuzz…` por corrida; lo que falla se guarda en `testdata/fuzz/` ([capítulo 08](08-pruebas-de-tabla-y-fuzzing.md)) |
 | Desbordamiento | `int64` cerca de 9,2 × 10¹⁸ | Una suma o un producto que se pasa del máximo da la vuelta sin aviso: ni error ni `panic` ([capítulo 02](02-structs-y-tipos.md); límites de `Box` en [Geometría de cajas](../../conceptos/geometria.md)) |
+| Fracciones | `float64(part) / float64(whole)` en `fraction` | Dos enteros se dividen truncando (`10000 / 28130` da 0); entre 0, un entero detiene el programa y un `float64` da `+Inf` o `NaN`, que `encoding/json` no puede escribir ([capítulo 02](02-structs-y-tipos.md), sección 2.1) |
 
 ## Ruta de capítulos (se escriben conforme avanza el backend)
 
 - [x] 01 — Primeros pasos: herramientas, módulos y el servidor `/health`
 - [x] 01b — [Módulos e imports](01b-modulos-e-imports.md): por qué `github.com/...` se lee del disco
-- [x] 02 — [`struct` y tipos numéricos](02-structs-y-tipos.md) (con `Container` y `CargoItem`)
+- [x] 02 — [`struct` y tipos numéricos](02-structs-y-tipos.md) (con `Container` y `CargoItem`; fracciones de las métricas)
 - [x] 03 — [Métodos y receptores](03-metodos-y-receptores.md) (volumen, orientaciones, plan de carga)
 - [x] 04 — [Errores como valores](04-errores-como-valores.md) (validación de la entrada)
 - [x] 05 — [Slices, mapas y ciclos](05-slices-maps-y-ciclos.md) (candidatas por orientación)

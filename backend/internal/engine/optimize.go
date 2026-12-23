@@ -1,0 +1,225 @@
+package engine
+
+import (
+	"fmt"
+	"slices"
+)
+
+// variant es una forma de correr la pasada voraz: con qué estrategia se
+// ordenan las unidades y si las orientaciones se prueban al revés
+// (docs/src/conceptos/puntos-extremos.md §4).
+//
+// Go: un campo de un struct puede ser de tipo función (order es un unitOrder);
+// se usa como cualquier otro campo: v.order(a, b) o sortUnits(units, v.order).
+type variant struct {
+	// name describe la variante para las pruebas y los mensajes.
+	name string
+
+	// order es la estrategia para ordenar las unidades (§3).
+	order unitOrder
+
+	// reverseOrientations dice si las orientaciones útiles de cada pieza se
+	// prueban en orden inverso.
+	reverseOrientations bool
+}
+
+// variants son las variantes de la fase 1, en orden de preferencia: si dos
+// dan planes igual de buenos, gana la primera (§4).
+//
+// Una sola pasada no resuelve los casos de dos carriles con giros distintos
+// (CS-004, CS-006 y CS-007): la segunda variante prueba primero el giro que la
+// primera deja al final. La metaheurística del sprint 2.2 reemplaza esta
+// lista. TestOptimizeVariantsHaveOrders revisa que ninguna traiga una
+// estrategia nil.
+var variants = []variant{
+	{name: "volumen, orientaciones de la pieza", order: byVolume},
+	{name: "volumen, orientaciones al revés", order: byVolume, reverseOrientations: true},
+}
+
+// Optimize acomoda las piezas de in en su equipo y regresa el plan de carga.
+//
+// # Cómo funciona
+//
+// Sigue el diseño de docs/src/conceptos/puntos-extremos.md (ADR-0025):
+//
+//  1. Revisa la entrada con Validate; si es inválida, regresa el error.
+//  2. Revisa cada pieza una vez (precheckItem, §5): o un motivo por el que no
+//     entra, o sus orientaciones útiles.
+//  3. Por cada variante (§4): expande y ordena las unidades (§3) y corre una
+//     pasada voraz de puntos extremos (§1 y §2).
+//  4. Se queda con el mejor plan: más volumen colocado; si empatan, menos
+//     unidades que rebasan; si siguen empatados, más peso; al final, la
+//     primera variante.
+//  5. Revisa que el plan cuadre con la entrada (cada unidad exactamente una
+//     vez, colocada o sin colocar); si no, regresa ErrPlanAccounting.
+//  6. Calcula las métricas del plan (computeMetrics).
+//
+// # Por qué así
+//
+// Nunca hace panic: una entrada mala o un error del algoritmo salen como
+// error. El resultado es determinista: con la misma entrada, el mismo plan,
+// aunque las piezas vengan en otro orden.
+func Optimize(in EngineInput) (LoadPlan, error) {
+	// 1. La entrada puede venir de DecodeInput (ya validada) o armada a mano
+	// en Go; se valida aquí también para que Optimize nunca trabaje con
+	// datos que no cumplen el contrato. Validar cuesta poco junto al acomodo.
+	if err := in.Validate(); err != nil {
+		// Go: LoadPlan{} es el valor cero del struct, el «sin plan» que se
+		// regresa junto con un error.
+		return LoadPlan{}, err
+	}
+
+	// En la versión 0.1.0 del contrato hay exactamente un tramo (Validate lo
+	// revisa con ErrSectionCount), así que Sections[0] siempre existe.
+	section := in.Container.Sections[0]
+
+	// 2. La revisión previa, una vez por pieza. checks se consulta por id; un
+	// mapa aquí no afecta el orden del resultado porque solo se lee por llave,
+	// nunca se recorre.
+	checks := make(map[string]itemCheck, len(in.Items))
+	for _, it := range in.Items {
+		checks[it.ID] = precheckItem(in.Container, it)
+	}
+
+	// units se expande una sola vez; cada variante ordena su propia copia.
+	units := expandUnits(in.Items)
+
+	// 3 y 4. best es el mejor resultado hasta ahora. Go: un puntero nil
+	// significa «todavía no hay ninguno».
+	var best *packer
+	for _, v := range variants {
+		// slices.Clone hace una copia del slice con su propio arreglo de
+		// fondo: ordenar la copia no cambia units (capítulo 05).
+		ordered := slices.Clone(units)
+		sortUnits(ordered, v.order)
+
+		result := runPass(in.Container, section, ordered, checks, v.reverseOrientations)
+		if best == nil || result.betterThan(best) {
+			best = result
+		}
+	}
+
+	// 5. La revisión de cuentas (P-026).
+	if err := checkAccounting(in.Items, best.plan); err != nil {
+		return LoadPlan{}, err
+	}
+
+	// 6. Las métricas, calculadas desde el plan final (metrics.go).
+	plan := best.plan
+	plan.Metrics = computeMetrics(in.Container, in.Items, plan)
+
+	return plan, nil
+}
+
+// runPass corre una pasada voraz: coloca units en ese orden en el tramo
+// section del equipo c y regresa el packer con el plan y sus sumas.
+//
+// checks es la revisión previa de cada pieza (por id); si reverse es true,
+// las orientaciones útiles se prueban en orden inverso.
+func runPass(c Container, section Section, units []unit, checks map[string]itemCheck, reverse bool) *packer {
+	p := newPacker(c, section)
+
+	// orientations guarda, por pieza, las orientaciones útiles en el orden de
+	// esta variante. Se calcula una vez por pieza, no por unidad.
+	orientations := make(map[string][]Orientation, len(checks))
+	for id, chk := range checks {
+		// Go: recorrer un mapa da las llaves en un orden distinto en cada
+		// ejecución, pero aquí solo se llena otro mapa: el orden no importa.
+		list := slices.Clone(chk.useful)
+		if reverse {
+			// slices.Reverse invierte el slice en su lugar; por eso se
+			// trabaja sobre la copia y no sobre chk.useful.
+			slices.Reverse(list)
+		}
+		orientations[id] = list
+	}
+
+	for _, u := range units {
+		p.pack(u, orientations[u.item.ID], checks[u.item.ID].reason)
+	}
+
+	return p
+}
+
+// betterThan dice si el resultado de la pasada p es mejor que el de other
+// (§4): más volumen colocado; si empatan, menos unidades que rebasan; si
+// siguen empatados, más peso. Si todo empata regresa false, así que se queda
+// el que llegó primero.
+func (p *packer) betterThan(other *packer) bool {
+	if p.loadedVolumeMM3 != other.loadedVolumeMM3 {
+		return p.loadedVolumeMM3 > other.loadedVolumeMM3
+	}
+	if p.outOfGauge != other.outOfGauge {
+		return p.outOfGauge < other.outOfGauge
+	}
+	return p.loadedKG > other.loadedKG
+}
+
+// unitKey identifica una unidad: su pieza y cuál de sus unidades es.
+type unitKey struct {
+	id       string
+	instance int64
+}
+
+// checkAccounting revisa que plan cuadre con las piezas de la entrada: cada
+// unidad aparece exactamente una vez, colocada (con un instance de 0 a
+// quantity − 1, sin repetir) o dentro de un grupo de no colocadas, y no
+// aparece ninguna pieza que no esté en items.
+//
+// # Por qué así
+//
+// Es la solución de P-026. LoadPlan.AddUnplaced ignora una cantidad menor que
+// 1 (el contrato no admite grupos vacíos); si el algoritmo se equivocara, una
+// unidad podría perderse sin que nadie lo notara. En lugar de cuidar cada
+// llamada, se revisa el resultado completo al final: atrapa cualquier unidad
+// perdida o repetida, venga de donde venga.
+func checkAccounting(items []CargoItem, plan LoadPlan) error {
+	// quantity guarda cuántas unidades tiene cada pieza y counted, cuántas
+	// se han contado en el plan.
+	quantity := make(map[string]int64, len(items))
+	counted := make(map[string]int64, len(items))
+	for _, it := range items {
+		quantity[it.ID] = it.Quantity
+	}
+
+	// seen usa un struct como llave de mapa (unitKey). Sirve porque sus dos
+	// campos son comparables: dos llaves con la misma pieza e instance son la
+	// misma llave (capítulo 05).
+	seen := make(map[unitKey]bool)
+
+	for _, pl := range plan.Placements {
+		q, ok := quantity[pl.ItemID]
+		if !ok {
+			return fmt.Errorf("%w: colocó la pieza %q, que no está en la entrada", ErrPlanAccounting, pl.ItemID)
+		}
+		if pl.Instance < 0 || pl.Instance >= q {
+			return fmt.Errorf("%w: la pieza %q tiene %d unidades y colocó la unidad %d", ErrPlanAccounting, pl.ItemID, q, pl.Instance)
+		}
+		key := unitKey{id: pl.ItemID, instance: pl.Instance}
+		if seen[key] {
+			return fmt.Errorf("%w: colocó dos veces la unidad %d de la pieza %q", ErrPlanAccounting, pl.Instance, pl.ItemID)
+		}
+		seen[key] = true
+		counted[pl.ItemID]++
+	}
+
+	for _, u := range plan.Unplaced {
+		if _, ok := quantity[u.ItemID]; !ok {
+			return fmt.Errorf("%w: dejó sin colocar la pieza %q, que no está en la entrada", ErrPlanAccounting, u.ItemID)
+		}
+		if u.Quantity < 1 {
+			return fmt.Errorf("%w: un grupo de no colocadas de la pieza %q trae %d unidades", ErrPlanAccounting, u.ItemID, u.Quantity)
+		}
+		counted[u.ItemID] += u.Quantity
+	}
+
+	// Se recorre items (un slice, en orden) y no el mapa, para que si hay
+	// varios errores siempre se reporte el mismo primero.
+	for _, it := range items {
+		if counted[it.ID] != it.Quantity {
+			return fmt.Errorf("%w: la pieza %q tiene %d unidades y el plan cuenta %d", ErrPlanAccounting, it.ID, it.Quantity, counted[it.ID])
+		}
+	}
+
+	return nil
+}

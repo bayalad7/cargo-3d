@@ -20,8 +20,14 @@
 //   - LoadPlan, UnplacedItem y Metrics (load_plan.go): la salida.
 //   - DecodeInput (decode.go) y EngineInput.Validate (validate.go): la lectura.
 //   - Las categorías de error y FieldError (errors.go), ver ADR-0023.
+//   - Optimize (optimize.go): el algoritmo de puntos extremos, con la
+//     revisión previa por pieza (precheck.go), el orden de las unidades
+//     (units.go) y la pasada voraz (extreme_points.go). Diseño en
+//     docs/src/conceptos/puntos-extremos.md y ADR-0025.
+//   - Las métricas del plan (metrics.go): ocupación de volumen y de peso,
+//     colocadas, no colocadas y sobredimensionadas.
 //
-// Falta el algoritmo (sprint 1.3). Ver docs/src/plan.md.
+// Ver docs/src/plan.md.
 //
 // Medidas en milímetros y pesos en kilogramos, siempre int64 y ya redondeados
 // por quien llama (ADR-0016). Explicación en

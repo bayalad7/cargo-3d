@@ -118,6 +118,8 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [23 dic · Métricas del plan (1.3.4)](bitacora/2026-12-23-metricas-del-plan.md)
+    - [23 dic · Colocación por puntos extremos (1.3.3)](bitacora/2026-12-23-colocacion-por-puntos-extremos.md)
     - [23 dic · Ordenamiento de piezas (1.3.2)](bitacora/2026-12-23-ordenamiento-de-piezas.md)
     - [23 dic · Diseño del algoritmo de puntos extremos (1.3.1)](bitacora/2026-12-23-diseno-puntos-extremos.md)
   - [Noviembre 2026]()

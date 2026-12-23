@@ -50,7 +50,23 @@ type Candidate struct {
 //
 // [aprendizaje: slices-maps-y-ciclos] — capítulo 05 de la guía de Go.
 func (c CargoItem) Candidates(at Point, space Box) []Candidate {
-	orientations := c.Orientations()
+	return c.candidatesIn(at, space, c.Orientations())
+}
+
+// candidatesIn hace el trabajo de Candidates, pero con la lista de
+// orientaciones que da quien llama, en el orden en que la da.
+//
+// # Por qué así
+//
+// El algoritmo no prueba todas las orientaciones permitidas, sino las ÚTILES
+// (las que caben y pasan por la puerta, precheckItem) y en el orden de la
+// variante, que puede ser el de la pieza o el inverso
+// (docs/src/conceptos/puntos-extremos.md §2 y §4). Con dos orientaciones que
+// dan la misma caja, se queda la primera DE ESTA LISTA: en la variante
+// invertida, la última de la pieza.
+//
+// Candidates sigue igual por fuera: le pasa c.Orientations().
+func (c CargoItem) candidatesIn(at Point, space Box, orientations []Orientation) []Candidate {
 
 	// Go: "var x []T" declara un slice nil: no tiene arreglo de fondo y mide 0.
 	// append lo crece solo (aparta memoria con el primer elemento), así que si

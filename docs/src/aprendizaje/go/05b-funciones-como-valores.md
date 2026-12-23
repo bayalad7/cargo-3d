@@ -1,7 +1,8 @@
 # 05b — Funciones como valores y ordenamiento
 
-Este capítulo usa el ordenamiento de unidades de la sesión 1.3.2, en `backend/internal/engine/units.go`: el tipo
-`unitOrder`, las estrategias `byVolume`, `byBaseArea` y `byWeight`, y `sortUnits`. Todo lo que se afirma se probó con
+Este capítulo usa el ordenamiento de unidades de la sesión 1.3.2, en `backend/internal/engine/units.go` (el tipo
+`unitOrder`, las estrategias `byVolume`, `byBaseArea` y `byWeight`, y `sortUnits`), y la colocación de la sesión 1.3.3
+en `optimize.go` y `extreme_points.go` (§4 a §6). Todo lo que se afirma se probó con
 Go 1.27 con un programa aparte antes de escribirlo.
 
 El algoritmo de puntos extremos coloca las unidades en un orden, y ese orden tiene que poder cambiar: la fase 1 usa
@@ -145,7 +146,74 @@ validación rechaza ids repetidos y cada unidad de una pieza tiene su número. C
 mismo resultado. `TestSortUnitsIsDeterministicForAnyInputOrder` lo revisa: la misma carga en otro orden de entrada da
 exactamente el mismo orden de salida. Si se quita el desempate, esa prueba falla.
 
-## 4. `range` sobre un entero
+## 4. Un struct con un campo función
+
+Una función también puede ser un campo de un struct. Las variantes de `Optimize` guardan su estrategia así:
+
+```go
+type variant struct { // optimize.go
+	name                string
+	order               unitOrder // un campo de tipo función
+	reverseOrientations bool
+}
+
+var variants = []variant{
+	{name: "volumen, orientaciones de la pieza", order: byVolume},
+	{name: "volumen, orientaciones al revés", order: byVolume, reverseOrientations: true},
+}
+```
+
+Un campo función que no se escribe queda en su valor cero, `nil`. Por eso `TestOptimizeVariantsHaveOrders` revisa
+que ninguna variante se quede sin estrategia.
+
+## 5. Valores método
+
+Un método también se puede usar como valor. `b.containsPoint`, **sin paréntesis**, es una función que ya trae a `b`
+adentro y solo pide el punto, `func(Point) bool`. Por eso se le puede dar a `slices.DeleteFunc`, que pide justo eso:
+
+```go
+p.points = slices.DeleteFunc(p.points, b.containsPoint) // extreme_points.go
+```
+
+### Trampa: con receptor por valor, se queda con una copia
+
+`containsPoint` tiene receptor por valor (`func (b Box) containsPoint…`). Al escribir `b.containsPoint`, Go copia
+`b` en ese momento, y la función usa esa copia para siempre:
+
+```go
+f := b.has // b.n es 1
+b.n = 2
+f(1)       // true: f usa la copia de cuando se creó, con n = 1
+```
+
+Es lo contrario de un closure, que ve la variable de ahora (§2). En el motor no importa, porque `b` no cambia
+después.
+
+## 6. Salir de dos ciclos a la vez: una función aparte
+
+`packer.best` recorre los puntos y, en cada punto, las candidatas. En cuanto encuentra la primera candidata normal
+válida, ya no hace falta seguir con ninguno de los dos ciclos. `break` solo sale del ciclo más cercano. Go tiene
+`break` con etiqueta para salir de los dos, pero aquí se usa algo más simple: el doble ciclo vive en su propia función
+y sale con `return`.
+
+```go
+func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate, oog bool, found bool) {
+	…
+	for _, pt := range p.points {
+		for _, c := range it.candidatesIn(pt, p.space, orientations) {
+			…
+			if c.Box.ContainedIn(p.nominal) {
+				return c, false, true // sale de los dos ciclos
+			}
+		}
+	}
+	…
+}
+```
+
+Así la función tiene un nombre que dice qué busca, y quien la llama recibe el resultado sin variables de control.
+
+## 7. `range` sobre un entero
 
 ```go
 for n := range it.Quantity { // units.go, expandUnits
@@ -169,3 +237,6 @@ Desde Go 1.22, `range` acepta un entero: `for n := range 5` recorre 0, 1, 2, 3 y
 | `slices.SortFunc` | `sortUnits` en `units.go` |
 | `cmp.Compare` y `cmp.Or` | `byVolume` y `tieBreak` en `units.go` |
 | `range` sobre un entero | `expandUnits` en `units.go` |
+| Campo de tipo función | `variant` en `optimize.go` |
+| Valor método | `b.containsPoint` en `packer.addPoints`; `p.projectDown` y otros en `TestProjectPointStopsAtWallOrBox` |
+| Salir de dos ciclos con `return` | `packer.best` en `extreme_points.go` |

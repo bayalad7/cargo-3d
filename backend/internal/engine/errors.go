@@ -51,6 +51,12 @@ var (
 	ErrUnknownOrientation = errors.New("orientación desconocida")
 	// ErrDuplicateOrientation: una orientación repetida en la lista.
 	ErrDuplicateOrientation = errors.New("orientación repetida")
+
+	// ErrPlanAccounting: el plan que armó Optimize no cuadra con la entrada
+	// (una unidad perdida, repetida o de una pieza que no existe). No es un
+	// problema de la entrada sino un error del algoritmo: Optimize lo regresa
+	// en vez de entregar un plan incompleto (P-026).
+	ErrPlanAccounting = errors.New("el plan no cuadra con las unidades de la entrada")
 )
 
 // FieldError es un problema de un campo de la entrada: dónde está, qué pasa y

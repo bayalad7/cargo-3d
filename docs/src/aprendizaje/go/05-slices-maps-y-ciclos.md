@@ -184,6 +184,41 @@ for i := range 3 {
 
 El módulo del backend pide Go 1.27 en `go.mod`, así que esta regla siempre aplica en el proyecto.
 
+## 4. Quitar elementos: `slices.Compact` y `slices.DeleteFunc`
+
+Los puntos extremos (`extreme_points.go`, sesión 1.3.3) son una lista que cambia en cada colocación: entran puntos
+nuevos, salen los que quedaron tapados y no puede haber repetidos.
+
+```go
+func sortPoints(points []Point) []Point { // extreme_points.go
+	slices.SortFunc(points, comparePoints)
+	return slices.Compact(points)
+}
+```
+
+`slices.Compact` quita los elementos repetidos **que están juntos**. Si los iguales no quedan contiguos, no los
+quita: `slices.Compact([]int{1, 2, 1, 1, 3})` da `[1 2 1 3]`. Por eso primero se ordena.
+
+```go
+p.points = slices.DeleteFunc(p.points, b.containsPoint) // extreme_points.go, addPoints
+```
+
+`slices.DeleteFunc` quita los elementos para los que la función regresa `true`.
+
+### Trampa: `Compact` y `DeleteFunc` reusan el arreglo de fondo
+
+Las dos funciones trabajan sobre el **mismo arreglo de fondo** y regresan el slice ya más corto. Hay que guardar lo
+que regresan, igual que con `append`. Además, el slice viejo queda cambiado:
+
+```go
+s := []int{1, 2, 3, 4}
+d := slices.DeleteFunc(s, func(v int) bool { return v%2 == 0 })
+// d es [1 3]; s, el slice viejo, ahora es [1 3 0 0]
+```
+
+Los lugares que sobran al final se llenan con el valor cero (desde Go 1.22). En el motor no importa, porque el
+resultado se guarda en el mismo campo (`p.points = …`) y el slice viejo ya no se usa.
+
 ## Dónde verlo en el código
 
 | Idea | Lugar |
@@ -194,3 +229,6 @@ El módulo del backend pide Go 1.27 en `go.mod`, así que esta regla siempre apl
 | `slices.Clone` para no compartir el arreglo de fondo | `CargoItem.Orientations` en `orientation.go`, probado por `TestOrientationsReturnsACopy` |
 | Parámetro variádico y `s...` | `withOrientations` en `candidates_test.go` |
 | `slices.Equal` para comparar slices (no se puede con `==`) | `TestCandidatesKeepAllowedOrientationsThatFit` |
+| `slices.Compact` después de ordenar | `sortPoints` en `extreme_points.go` |
+| `slices.DeleteFunc` | `packer.addPoints` en `extreme_points.go` |
+| Struct como llave de mapa | `unitKey` en `checkAccounting` (`optimize.go`) |

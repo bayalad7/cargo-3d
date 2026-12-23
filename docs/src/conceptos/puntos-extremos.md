@@ -281,6 +281,10 @@ revisiones de traslape del prototipo con piezas al azar en una caja de 53' y se 
 | 300 | 300 | ≈ 12 millones | ≈ 50 a 150 ms |
 | 1 000 | 398 (ya no caben más) | ≈ 92 millones | ≈ 0,4 a 1 s |
 
+**Primera medición** (sesión 1.3.3, una corrida, Go 1.27 en un Apple M4, piezas al azar en una caja de 53', las 2
+variantes): 100 piezas en 5,3 ms, 300 en 77 ms y 1 000 (404 colocadas) en 0,48 s. La de 100 queda un poco arriba de
+lo estimado; las otras dos, dentro. No es un benchmark: la medición formal y repetible es la de la sesión 1.4.4.
+
 Para la fase 1 alcanza: la meta del producto es un plan en segundos. Lo que se medirá y, si pesa, se mejorará:
 
 - `CargoItem.Candidates` crea un mapa por llamada (P-030); con 6 orientaciones basta revisar una lista;
@@ -413,7 +417,6 @@ hay sobredimensionadas, así que **gana la variante 1** por el último desempate
 
 | Regla | Qué falta | Dónde llega |
 |---|---|---|
-| Métricas del plan | Ocupación de volumen y de peso, colocadas y no colocadas (el límite de peso ya va en la 1.3.3) | Sesión 1.3.4 (este sprint) |
 | Apoyo por porcentaje | Que una parte mínima de la base se apoye, no solo «algo» | Sprint 2.1 |
 | `maxLoadOnTopKg` | Cuánto peso aguanta una pieza encima | Sprint 2.1 |
 | Orden de descarga (`deliverySequence`) | Lo de la última parada al fondo | Sprint 2.1 |
@@ -423,26 +426,37 @@ hay sobredimensionadas, así que **gana la variante 1** por el último desempate
 | Varios tramos | Puntos iniciales por tramo y piezas que cruzan tramos | Sesión 2.1.6 |
 | Búsqueda de verdad | Metaheurística en paralelo con tiempo límite | Sprint 2.2 |
 
-## Cómo se verá en el código
+## Dónde está en el código
 
-Lo que ya existe y se reutiliza:
+Todo vive en `backend/internal/engine` (sesiones 1.3.2 a 1.3.4); los comentarios del código citan las secciones de
+aquí.
 
-| Pieza | Dónde | Para qué |
+| Sección | Pieza | Archivo |
 |---|---|---|
-| `Point` | `candidates.go` | Un punto extremo |
-| `CargoItem.Candidates(at, space)` | `candidates.go` | Las orientaciones que caben en un punto, con `space` = tramo más margen. **No alcanza tal como está** (ver abajo) |
-| `Box.ContainedIn`, `Box.Intersects`, `Box.Contact` | `box.go` | Reglas 2 a 5 de §2 |
-| `Section.Box`, `Section.Margin` | `container.go` | El espacio nominal y el margen |
-| `LoadPlan.AddPlacement`, `LoadPlan.AddUnplaced` | `load_plan.go` | Armar el plan |
-| `UnplacedReason` | `load_plan.go` | Los motivos de §5, en su orden |
+| Entrada | `Optimize(in EngineInput) (LoadPlan, error)`: valida, revisa, corre las variantes y elige | `optimize.go` |
+| §1 | `newPacker` (puntos iniciales), `packer.addPoints`, `projectDown`, `projectBack`, `projectLeft`, `sortPoints` | `extreme_points.go` |
+| §1 | `Section.marginBox` (el tramo con su margen) y `Box.containsPoint` (punto dentro de una caja, semiabierto) | `container.go`, `box.go` |
+| §2 | `packer.best` (la primera candidata normal válida gana) y `packer.valid` (reglas 3 a 5) | `extreme_points.go` |
+| §2 | `CargoItem.candidatesIn`: las candidatas en un punto, con las orientaciones útiles en el orden de la variante | `candidates.go` |
+| §3 | `expandUnits`, `byVolume`, `byBaseArea`, `byWeight` y `sortUnits` | `units.go` |
+| §4 | `variants`, `runPass` y `packer.betterThan` | `optimize.go` |
+| §5 | `precheckItem` (revisión previa por pieza) y `packer.pack` (peso restante y espacio) | `precheck.go`, `extreme_points.go` |
+| §5 | `checkAccounting`: cada unidad exactamente una vez; si no, `ErrPlanAccounting` (P-026) | `optimize.go` |
+| Salida | `computeMetrics`: el resumen del plan (colocadas, no colocadas, peso, volumen y las dos ocupaciones como fracciones) y `fraction` | `metrics.go` |
+| §7 | `TestOptimizeHandExampleMatchesDocument` y `TestAddPointsMatchesHandExample` | `optimize_test.go`, `extreme_points_test.go` |
 
-**Lo que `Candidates` no hace todavía.** Recorre siempre `c.Orientations()` en el orden de la pieza y no revisa la
-puerta, pero §2 y §4 piden recorrer solo las orientaciones útiles (§5) y en el orden de la variante. Además, cuando dos
-orientaciones dan la misma caja, guarda la primera **en el orden de la pieza**. Una pieza de 1 000 × 1 000 × 500 da
-la misma caja con `LWH` y con `WLH`: en la variante 2 la regla pide reportar `WLH`, y `Candidates` reportaría `LWH`.
-Las coordenadas serían las mismas, pero la orientación del plan no seguiría este documento. La sesión 1.3.3 decide
-en su plan cómo pasarle la lista de orientaciones útiles en el orden de la variante (por ejemplo, con un parámetro o
-una función nueva que `Candidates` use por dentro).
+**Sobre `Candidates`.** Recorre `c.Orientations()` en el orden de la pieza y no revisa la puerta. El algoritmo usa
+`candidatesIn`, que recibe la lista de orientaciones útiles (§5) ya en el orden de la variante. Con dos orientaciones
+que dan la misma caja (una pieza de 1 000 × 1 000 × 500, con `LWH` y `WLH`), se queda la primera **de esa lista**,
+así que en la variante 2 sale `WLH`. `Candidates` sigue igual por fuera y llama a `candidatesIn` con
+`c.Orientations()`.
 
-Lo nuevo de las sesiones 1.3.2 a 1.3.4 (nombres tentativos; cada sesión los confirma en su plan):
-`Optimize(input EngineInput) (LoadPlan, error)`, las estrategias de orden de §3 y la lista de variantes de §4.
+**Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 36 fixtures de
+`engine/fixtures/casos/`, todos dan su `.expect.json` y cada plan pasa revisiones físicas escritas aparte del
+algoritmo. `TestOptimizeCS006SecondVariantWins` deja escrito por qué hacen falta dos variantes.
+
+Las métricas del plan (`LoadPlan.Metrics`) las calcula `computeMetrics` al final de `Optimize`, a partir del plan
+elegido y no de las sumas del algoritmo: la misma función revisa los 27 ejemplos de salida del contrato
+(`TestComputeMetricsMatchesContractExamples`). `volumeUtilization` divide entre el volumen **nominal** de los tramos,
+sin el margen, así que pasa de 1 cuando hay piezas `outOfGauge`; `weightUtilization` divide entre `maxPayloadKg`.
+`TestOptimizeMetricsMatchCS001ByHand` compara CS-001 con la cuenta a mano.

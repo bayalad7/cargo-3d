@@ -218,6 +218,26 @@ func (s Section) Box() Box {
 	}
 }
 
+// marginBox devuelve la caja del tramo CON su margen de sobredimensión: más
+// alta por topMm y más ancha por leftMm (hacia z negativo) y rightMm. Sin
+// margen, es igual a Box. Es el espacio donde el algoritmo prueba las piezas
+// (docs/src/conceptos/puntos-extremos.md §1 y §2); si una caja queda dentro de
+// marginBox pero no dentro de Box, rebasa (outOfGauge).
+//
+// No hay margen al frente ni atrás (ADR-0017), así que x y el largo no
+// cambian.
+func (s Section) marginBox() Box {
+	m := s.Margin()
+	return Box{
+		XMM:  s.XMM,
+		YMM:  s.YMM,
+		ZMM:  s.ZMM - m.LeftMM, // el margen izquierdo empieza antes del tramo
+		DXMM: s.LengthMM,
+		DYMM: s.HeightMM + m.TopMM,
+		DZMM: s.WidthMM + m.LeftMM + m.RightMM,
+	}
+}
+
 // Margin devuelve el margen de sobredimensión del tramo ya resuelto: si
 // Overhang no vino, un margen en cero (no se permite rebasar); si vino, sus
 // valores, con 0 en los lados que no vinieron.

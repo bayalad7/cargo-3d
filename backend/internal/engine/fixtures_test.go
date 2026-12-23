@@ -204,8 +204,10 @@ func checkExpectation(t *testing.T, inputPath string, in EngineInput, exp caseEx
 //     puerta (dz ≤ ancho y dy ≤ alto de la puerta);
 //   - EXCEEDS_MAX_WEIGHT: una sola unidad pesa más que maxPayloadKg.
 //
-// Es una versión mínima para revisar los casos; la del motor llega en el
-// sprint 1.3.
+// Es una versión mínima, escrita aparte de precheckItem (precheck.go) a
+// propósito: es la revisión independiente de los casos. Si las dos se
+// equivocaran distinto, esta prueba o la de Optimize lo detectaría; no hay que
+// juntarlas.
 func hardReason(c Container, it CargoItem) UnplacedReason {
 	fitsInside, passesDoor := false, false
 	for _, o := range it.Orientations() {
