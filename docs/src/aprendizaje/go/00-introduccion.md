@@ -32,6 +32,7 @@ Un resumen de lo que más se usa en el backend. Cada idea se explica a fondo en 
 | Condiciones | `a && b`, `a \|\| b` | Se evalúan de izquierda a derecha y se detienen en cuanto se sabe el resultado (cortocircuito), como en `Box.Intersects` |
 | Comparar structs | `got != want` | Dos structs se comparan con `==` si todos sus campos son comparables; un struct con un slice o un mapa no compila con `==` |
 | Punteros | `*T`, `&x`, `*p` y `new(valor)` | `nil` es el valor cero; desreferenciarlo detiene el programa. Se usan para opcionales («no vino» ≠ 0) y para que un método cambie el original; con receptor de puntero, solo `*T` cumple la interfaz ([capítulo 06](06-punteros.md)) |
+| Funciones como valores | `type unitOrder func(a, b unit) int` y `sortUnits(units, byVolume)` | Una función se guarda y se pasa como cualquier valor; su valor cero es `nil` y llamarlo detiene el programa. `cmp.Or` calcula todos sus argumentos ([capítulo 05b](05b-funciones-como-valores.md)) |
 | Fuzzing | `func FuzzX(f *testing.F)` + `go test -run '^$' -fuzz '^FuzzX$' -fuzztime 1m` | Go inventa entradas y busca una que rompa una propiedad; un solo `Fuzz…` por corrida; lo que falla se guarda en `testdata/fuzz/` ([capítulo 08](08-pruebas-de-tabla-y-fuzzing.md)) |
 | Desbordamiento | `int64` cerca de 9,2 × 10¹⁸ | Una suma o un producto que se pasa del máximo da la vuelta sin aviso: ni error ni `panic` ([capítulo 02](02-structs-y-tipos.md); límites de `Box` en [Geometría de cajas](../../conceptos/geometria.md)) |
 
@@ -44,6 +45,7 @@ Un resumen de lo que más se usa en el backend. Cada idea se explica a fondo en 
 - [x] 04 — [Errores como valores](04-errores-como-valores.md) (validación de la entrada)
 - [x] 05 — [Slices, mapas y ciclos](05-slices-maps-y-ciclos.md) (candidatas por orientación)
 - [x] 06 — [Punteros](06-punteros.md): cuándo `*Container` y cuándo `Container` (opcionales, `LoadPlan`, errores)
+- [x] 05b — [Funciones como valores y ordenamiento](05b-funciones-como-valores.md) (estrategias de orden de las piezas)
 - [ ] 07 — Interfaces (restricciones intercambiables)
 - [ ] 08 — [Pruebas de tabla y fuzzing](08-pruebas-de-tabla-y-fuzzing.md): parte 1 escrita (sesión 1.2.3); la parte 2, benchmarks, se escribe en la sesión 1.4.5
 - [ ] 09 — Goroutines, canales y `context` (metaheurística en paralelo)

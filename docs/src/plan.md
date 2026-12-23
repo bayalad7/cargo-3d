@@ -127,7 +127,7 @@ en segundos y la web la muestra en 3D.
 
 ### Sprint 1.3 — Primer algoritmo: puntos extremos
 
-- [ ] Ordenamiento de piezas como estrategia intercambiable.
+- [x] Ordenamiento de piezas como estrategia intercambiable.
 - [ ] Colocación por puntos extremos con la mejor posición y orientación.
 - [ ] Restricción de peso máximo.
 - [ ] Métricas: ocupación de volumen y de peso, piezas que no cupieron.

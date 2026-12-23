@@ -168,9 +168,11 @@ al 4. Después se ordenan con una **estrategia intercambiable**, de mayor a meno
 | Área de base | `largo × ancho` (como viene) | Pisos parejos: las bases grandes abajo |
 | Peso | `weightKg` | Cuando el peso se acaba antes que el espacio, o para dejar lo pesado abajo |
 
-**Desempate:** por `id` de la pieza (orden de texto) y luego por número de unidad. Con la misma entrada siempre sale
-el mismo orden, aunque las piezas vengan en otro orden en el JSON. En Go, `slices.SortStableFunc` con una función
-que compara la clave y luego el id hace justo eso. La sesión 1.3.2 implementa las tres estrategias; la fase 1
+**Desempate:** por `id` de la pieza (orden de bytes, así que `"B"` va antes que `"a"`) y luego por número de unidad.
+Como los ids no se repiten, nunca empatan dos unidades distintas: con la misma entrada siempre sale el mismo orden,
+aunque las piezas vengan en otro orden en el JSON. Por eso basta `slices.SortFunc`, sin necesidad de un orden estable
+([capítulo 05b](../aprendizaje/go/05b-funciones-como-valores.md)). La sesión 1.3.2 implementó las tres estrategias en
+`backend/internal/engine/units.go` (`expandUnits`, `byVolume`, `byBaseArea`, `byWeight` y `sortUnits`); la fase 1
 usa la de volumen y las otras quedan listas para §4 y para la metaheurística de la 2.2.
 
 ## §4 Varias pasadas: el mejor de dos planes

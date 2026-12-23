@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Ordenamiento de piezas en el motor: expansión de cantidades en unidades y tres estrategias intercambiables (volumen, área de base y peso) con desempate determinista por id y número de unidad; capítulo 05b de la guía de Go sobre funciones como valores (sesión 1.3.2).
 - Diseño del algoritmo de puntos extremos: concepto `puntos-extremos.md` con dibujos y un ejemplo a mano de 3 piezas, y ADR-0025 (dos pasadas deterministas, criterio fondo-abajo-izquierda y «no apilable» desde la fase 1); comprobado con un prototipo contra los 29 fixtures de fase 1 (sesión 1.3.1).
 - Sprint 1.2 cerrado: geometría de cajas, candidatas por orientación, fuzzing de la geometría y capítulos 05, 06 y 08 (parte 1) de la guía de Go.
 - Capítulo 06 de la guía de Go (punteros) con la revisión de los punteros y las copias del motor; no hubo cambios de código (sesión 1.2.4).

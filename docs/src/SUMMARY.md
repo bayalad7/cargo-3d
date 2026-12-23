@@ -110,6 +110,7 @@
   - [Métodos y receptores](aprendizaje/go/03-metodos-y-receptores.md)
   - [Errores como valores](aprendizaje/go/04-errores-como-valores.md)
   - [Slices, mapas y ciclos](aprendizaje/go/05-slices-maps-y-ciclos.md)
+  - [Funciones como valores y ordenamiento](aprendizaje/go/05b-funciones-como-valores.md)
   - [Punteros](aprendizaje/go/06-punteros.md)
   - [Pruebas de tabla y fuzzing](aprendizaje/go/08-pruebas-de-tabla-y-fuzzing.md)
 
@@ -117,6 +118,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [23 dic · Ordenamiento de piezas (1.3.2)](bitacora/2026-12-23-ordenamiento-de-piezas.md)
     - [23 dic · Diseño del algoritmo de puntos extremos (1.3.1)](bitacora/2026-12-23-diseno-puntos-extremos.md)
   - [Noviembre 2026]()
     - [27 nov · Punteros y cierre del sprint 1.2 (1.2.4)](bitacora/2026-11-27-punteros.md)

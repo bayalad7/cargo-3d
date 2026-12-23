@@ -403,6 +403,9 @@ Optimize(input) (LoadPlan, error).
   verá en el código» del documento).
 - Incluye el límite de peso (§5, WEIGHT_LIMIT_REACHED): 7 fixtures lo
   esperan.
+- sortUnits con estrategia nil deja el orden de la entrada sin avisar:
+  agrega una prueba que revise que ninguna variante de Optimize trae una
+  estrategia nil.
 - Las piezas que no caben van a la lista de no colocadas con su motivo.
   LoadPlan.AddUnplaced ignora en silencio una cantidad menor a 1: decide aquí
   si debe avisar (por ejemplo, regresando un bool) para que un error del
