@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Sprint 1.3 cerrado: primer algoritmo del motor (puntos extremos) con ordenamiento de piezas, límite de peso y métricas del plan; los 36 fixtures de casos dan su resultado esperado (ADR-0025).
 - Métricas del plan: `Optimize` llena `LoadPlan.Metrics` (colocadas, no colocadas, sobredimensionadas, peso y volumen cargados y las ocupaciones de volumen y de peso como fracciones); CS-001 coincide con la cuenta a mano. Sección 2.1 del capítulo 02 de la guía de Go sobre fracciones (sesión 1.3.4).
 - `Optimize`, el primer algoritmo del motor: colocación por puntos extremos con dos variantes, límite de peso y revisión de que ninguna unidad se pierda; los 36 fixtures de casos dan su resultado esperado. Capítulos 05 y 05b de la guía de Go ampliados (sesión 1.3.3, ADR-0025).
 - Ordenamiento de piezas en el motor: expansión de cantidades en unidades y tres estrategias intercambiables (volumen, área de base y peso) con desempate determinista por id y número de unidad; capítulo 05b de la guía de Go sobre funciones como valores (sesión 1.3.2).
