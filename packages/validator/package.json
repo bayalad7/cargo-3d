@@ -1,0 +1,24 @@
+{
+  "name": "@cargo-3d/validator",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Validador independiente de planes de carga: revisa lo que devuelve el motor sin reutilizar su código",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cargo-3d/types": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

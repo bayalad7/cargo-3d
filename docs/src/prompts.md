@@ -612,11 +612,14 @@ Primero propón el plan.
 **Prompt:**
 
 ```
-Sprint 1.5, sesión 3: genera packages/types y packages/api-client desde
-contracts/openapi.yaml (propón la herramienta y escribe el ADR si agrega
-una dependencia). Agrega un script de pnpm que los regenere y una
-verificación en la CI que falle si el código generado no está al día con
-el contrato. Primero propón el plan.
+Sprint 1.5, sesión 3: genera packages/api-client y los tipos de la API
+desde contracts/openapi.yaml (propón la herramienta y escribe el ADR si
+agrega una dependencia). packages/types ya existe con los tipos del motor,
+generados desde contracts/engine.schema.json (sesión 1.4.1, ADR-0026):
+agrega ahí los de la API sin reemplazar ni duplicar los del motor. Agrega
+un script de pnpm que regenere todo y una verificación en la CI que falle
+si el código generado no está al día con los contratos (la del motor ya es
+una prueba de packages/types). Primero propón el plan.
 ```
 
 - **Terminada cuando:** cambiar el contrato y regenerar actualiza los tipos sin editar nada a mano.

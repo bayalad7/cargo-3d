@@ -20,12 +20,15 @@ trabaja una sola persona. Si un prompt, skill o documento dice lo contrario, man
 editar ──► revisar en local ──► commit en develop ──► git push ──► CI en GitHub (ci.yml)
 ```
 
-1. **Revisar en local** antes del commit (lo mismo que corre el CI):
+1. **Revisar en local** antes del commit (lo mismo que corre el CI, más los paquetes de TypeScript, que el CI revisa
+   desde el sprint 1.7):
 
    ```bash
    gofmt -l backend          # debe salir vacío
    go vet ./backend/...
    go test ./backend/...
+   pnpm test                 # si tocaste packages/ o contracts/
+   pnpm lint                 # igual: revisa los tipos
    pnpm examples:check       # si tocaste contracts/
    mdbook build docs         # si tocaste docs/
    ```

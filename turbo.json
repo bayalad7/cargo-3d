@@ -9,9 +9,12 @@
       "cache": false,
       "persistent": true
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": ["^lint"]
+    },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build", "^test"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/contracts/**"]
     }
   }
 }

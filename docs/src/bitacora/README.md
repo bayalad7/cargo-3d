@@ -9,6 +9,7 @@ con su título, la sesión de `prompts.md` (o «Fuera del plan») y el área, y 
 
 | Fecha | Tema | Sesión | Área | Pendientes |
 |---|---|---|---|---|
+| 2026-12-23 | [Paquete del validador en TypeScript](2026-12-23-paquete-del-validador.md) | 1.4.1 | contratos, infra, docs | P-019, P-024, P-035 |
 | 2026-12-23 | [Métricas del plan; cierre del sprint 1.3](2026-12-23-metricas-del-plan.md) | 1.3.4 y cierre del sprint | motor, docs | — |
 | 2026-12-23 | [Colocación por puntos extremos](2026-12-23-colocacion-por-puntos-extremos.md) | 1.3.3 | motor, docs | P-026 |
 | 2026-12-23 | [Ordenamiento de piezas](2026-12-23-ordenamiento-de-piezas.md) | 1.3.2 | motor, docs | P-034 |

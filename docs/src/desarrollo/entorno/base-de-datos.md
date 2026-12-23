@@ -93,10 +93,10 @@ Las pruebas usan un proyecto de Compose aparte ([Pruebas en un proyecto aparte](
 Como usaría el mismo puerto 5433, levántalo en otro:
 
 ```bash
-POSTGRES_PORT=5434 docker compose -p cargo3d-test up -d db
+POSTGRES_PORT=5435 docker compose -p cargo3d-test up -d db
 ```
 
-En pgAdmin registra un segundo servidor, `cargo-3d (pruebas)`, con puerto `5434` y los mismos datos.
+En pgAdmin registra un segundo servidor, `cargo-3d (pruebas)`, con puerto `5435` y los mismos datos.
 Al terminar la prueba se borra (`down -v`); el servidor registrado en pgAdmin puede quedarse, solo no conectará.
 
 ## Problemas comunes

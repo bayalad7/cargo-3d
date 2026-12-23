@@ -1,0 +1,23 @@
+{
+  "name": "@cargo-3d/types",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tipos de TypeScript generados desde contracts/ (ADR-0008 y ADR-0026)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate-engine.ts",
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "json-schema-to-typescript": "^16.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
