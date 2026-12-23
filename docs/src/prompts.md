@@ -373,7 +373,9 @@ Sprint 1.3, sesión 2: implementa las estrategias de ordenamiento de piezas
 descritas en docs/src/conceptos/puntos-extremos.md (volumen, área de base,
 peso) como funciones intercambiables. Expande las cantidades (una pieza con
 cantidad 5 se convierte en 5 unidades). El orden debe ser determinista:
-con la misma entrada, siempre el mismo resultado (desempata por id).
+con la misma entrada, siempre el mismo resultado (desempata por id y por
+número de unidad). La fase 1 usa volumen; las otras quedan listas para las
+variantes (§3 y §4 del documento, ADR-0025).
 Pruebas de tabla. Primero propón el plan.
 ```
 
@@ -393,12 +395,19 @@ Optimize(input) (LoadPlan, error).
 
 - Usa la geometría del sprint 1.2 para revisar que no haya traslapes.
 - Cada punto extremo y cada orientación permitida se evalúan con el
-  criterio elegido en el diseño.
+  criterio elegido en el diseño (fondo-abajo-izquierda, con proyección
+  de puntos, nada flotando y nada sobre piezas no apilables; ADR-0025).
+- Optimize corre las dos variantes de la §4 y se queda con el mejor plan.
+  CargoItem.Candidates no filtra la puerta ni sigue el orden de la
+  variante: decide cómo pasarle las orientaciones útiles (ver «Cómo se
+  verá en el código» del documento).
+- Incluye el límite de peso (§5, WEIGHT_LIMIT_REACHED): 7 fixtures lo
+  esperan.
 - Las piezas que no caben van a la lista de no colocadas con su motivo.
   LoadPlan.AddUnplaced ignora en silencio una cantidad menor a 1: decide aquí
   si debe avisar (por ejemplo, regresando un bool) para que un error del
   algoritmo no haga perder unidades sin que nadie lo note (P-026).
-- Pruebas: el ejemplo a mano de 3 piezas debe dar exactamente el
+- Pruebas: el ejemplo a mano de 3 piezas (§7) debe dar exactamente el
   resultado del documento; además, todos los fixtures de casos deben producir
   planes sin traslapes y dentro del equipo, y coincidir con el .expect.json de
   cada uno (placedCount, outOfGaugeCount, loadedWeightKg y no colocadas con su
@@ -410,7 +419,7 @@ conceptos. Primero propón el plan.
 
 - **Terminada cuando:** los fixtures de casos producen planes sin traslapes y con el resultado que dice cada caso.
 
-### 1.3.4 — Peso máximo y métricas
+### 1.3.4 — Métricas del plan
 
 - **Modelo:** `sonnet` / `medium`
 - **Necesitas:** sesión 1.3.3 terminada.
@@ -418,9 +427,8 @@ conceptos. Primero propón el plan.
 **Prompt:**
 
 ```
-Sprint 1.3, sesión 4: agrega la restricción de peso máximo del equipo
-(una pieza que excede el peso restante no se coloca y queda con motivo
-"peso") y calcula las métricas del LoadPlan: ocupación de volumen (%),
+Sprint 1.3, sesión 4: el límite de peso (WEIGHT_LIMIT_REACHED) ya llegó
+en la 1.3.3; calcula las métricas del LoadPlan: ocupación de volumen (%),
 ocupación de peso (%), número de piezas colocadas y no colocadas.
 Pruebas de tabla, incluido un caso donde el peso se acaba antes que el
 espacio. Primero propón el plan.

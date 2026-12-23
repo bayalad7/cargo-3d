@@ -131,7 +131,7 @@ en segundos y la web la muestra en 3D.
 - [ ] Colocación por puntos extremos con la mejor posición y orientación.
 - [ ] Restricción de peso máximo.
 - [ ] Métricas: ocupación de volumen y de peso, piezas que no cupieron.
-- [ ] Concepto del algoritmo documentado con diagrama.
+- [x] Concepto del algoritmo documentado con diagrama.
 
 ### Sprint 1.4 — Validador independiente y banco de pruebas
 

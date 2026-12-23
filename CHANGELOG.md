@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Diseño del algoritmo de puntos extremos: concepto `puntos-extremos.md` con dibujos y un ejemplo a mano de 3 piezas, y ADR-0025 (dos pasadas deterministas, criterio fondo-abajo-izquierda y «no apilable» desde la fase 1); comprobado con un prototipo contra los 29 fixtures de fase 1 (sesión 1.3.1).
 - Sprint 1.2 cerrado: geometría de cajas, candidatas por orientación, fuzzing de la geometría y capítulos 05, 06 y 08 (parte 1) de la guía de Go.
 - Capítulo 06 de la guía de Go (punteros) con la revisión de los punteros y las copias del motor; no hubo cambios de código (sesión 1.2.4).
 - Fuzzing de la geometría: cinco propiedades con `go test -fuzz` (simetría de `Intersects`, caja consigo misma, transitividad de `ContainedIn`, volumen al girar y límites de `Contact`), `MaxGeometryMM` y `Box.InRange` para los límites de la geometría y la parte 1 del capítulo 08 de la guía de Go (sesión 1.2.3).
@@ -78,6 +79,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Guía del flujo de trabajo con Claude Code (`docs/src/flujo-claude-code.md`).
 
 ### Cambiado
+- El límite de peso pasa de la sesión 1.3.4 a la 1.3.3, porque 7 fixtures de fase 1 lo esperan; la 1.3.4 queda con las métricas.
 - PostgreSQL de desarrollo sin contraseña (`trust`, solo en `127.0.0.1`); producción siempre con contraseña (ADR-0024).
 - CS-010 (módulo ancho solo `LWH`) y CS-026 (panel de 2 490 mm de ancho): corregidos al convertirlos en fixtures.
 - Regla 6 de `CLAUDE.md`, skill `/explicar` y guía de Go (capítulos 00, 01 y 01b): se explica Go solo con Go, sin comparaciones con otros lenguajes (ADR-0022).

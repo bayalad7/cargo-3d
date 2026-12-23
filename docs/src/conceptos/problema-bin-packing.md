@@ -28,6 +28,10 @@ se usan **heurísticas**: reglas inteligentes que dan soluciones muy buenas en s
 4. Al colocar la pieza, aparecen **nuevos puntos** en sus esquinas: arriba, a un lado y al frente.
 5. Repetimos hasta acabar las piezas o el espacio.
 
+El diseño completo de la fase 1 (cómo se proyectan los puntos, el criterio fondo-abajo-izquierda, las dos pasadas y
+un ejemplo a mano) está en [Puntos extremos](puntos-extremos.md) y en el
+[ADR-0025](../adr/0025-algoritmo-de-puntos-extremos.md).
+
 En fases posteriores agregaremos una **metaheurística** encima (por ejemplo, un algoritmo
 genético que prueba distintos órdenes de piezas y se queda con el mejor resultado).
 

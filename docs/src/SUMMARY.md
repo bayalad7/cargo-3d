@@ -21,6 +21,7 @@
 - [El problema del acomodo 3D](conceptos/problema-bin-packing.md)
 - [Sistema de coordenadas](conceptos/sistema-coordenadas.md)
 - [Geometría de cajas](conceptos/geometria.md)
+- [Puntos extremos](conceptos/puntos-extremos.md)
 - [Equipos y normas](conceptos/equipos-y-normas.md)
 - [Equipos personalizados](conceptos/equipos-personalizados.md)
 
@@ -94,6 +95,7 @@
 - [0022 — Go explicado solo con Go](adr/0022-go-sin-comparaciones.md)
 - [0023 — Lectura y validación de la entrada](adr/0023-lectura-y-validacion-de-la-entrada.md)
 - [0024 — PostgreSQL sin contraseña en desarrollo](adr/0024-desarrollo-sin-contrasena.md)
+- [0025 — Algoritmo de puntos extremos](adr/0025-algoritmo-de-puntos-extremos.md)
 
 # Experiencia de usuario
 
@@ -114,6 +116,8 @@
 # Bitácora
 
 - [Índice](bitacora/README.md)
+  - [Diciembre 2026]()
+    - [23 dic · Diseño del algoritmo de puntos extremos (1.3.1)](bitacora/2026-12-23-diseno-puntos-extremos.md)
   - [Noviembre 2026]()
     - [27 nov · Punteros y cierre del sprint 1.2 (1.2.4)](bitacora/2026-11-27-punteros.md)
     - [27 nov · Fuzzing de la geometría (1.2.3)](bitacora/2026-11-27-fuzzing-de-la-geometria.md)
