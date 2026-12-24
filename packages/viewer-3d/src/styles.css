@@ -1,0 +1,5 @@
+/*
+ * Quien use el visor importa este archivo después de "@cargo-3d/ui/styles.css": le dice a Tailwind que busque clases
+ * también en estos componentes, porque no lo hace solo dentro de node_modules.
+ */
+@source "./";

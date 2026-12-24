@@ -26,7 +26,7 @@ la puerta**. El origen es la esquina de abajo a tu izquierda.
             └──────────────────────────────────────────┘
             z máxima              pared a tu derecha
 
- Vista desde tu izquierda (z entra en la hoja)
+ Vista desde tu derecha (z sale de la hoja)
 
    y máxima ┌──────────────────────────────────────────┐  techo
             │ ▲ y                                      ╎

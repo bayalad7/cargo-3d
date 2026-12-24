@@ -151,7 +151,7 @@ en segundos y la web la muestra en 3D.
 
 - [ ] `apps/web` con Vite, React y React Three Fiber.
 - [ ] Captura de equipo y piezas (formulario y pegar desde Excel), llamada a la API.
-- [ ] Visor 3D en `packages/viewer-3d`.
+- [x] Visor 3D en `packages/viewer-3d`.
 
 ### Sprint 1.7 — Integración continua, Docker y demo
 

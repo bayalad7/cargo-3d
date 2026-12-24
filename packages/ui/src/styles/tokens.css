@@ -78,6 +78,21 @@
      botón de una acción destructiva (6.5:1 en claro, 8.3:1 en oscuro). */
   --on-danger: light-dark(#ffffff, #111111);
 
+  /*
+   * Colores de las piezas en el visor 3D: uno por tipo de pieza, siempre en este orden (ADR-0032).
+   * Iguales en los dos temas (≥3:1 sobre canvas y card). El orden no es decorativo: los vecinos se distinguen
+   * también con daltonismo, y los 4 primeros, en cualquier combinación. Con más de 8 tipos se repiten, así que la
+   * pieza siempre se identifica además con su etiqueta. No son estados ni el amarillo de la marca.
+   */
+  --piece-1: #3f8bbc; /* Azul acero */
+  --piece-2: #9d7f2e; /* Ocre */
+  --piece-3: #e94b8a; /* Rosa */
+  --piece-4: #934d91; /* Ciruela */
+  --piece-5: #4859dd; /* Índigo */
+  --piece-6: #b63d29; /* Óxido */
+  --piece-7: #ab68f0; /* Lila */
+  --piece-8: #0a7f60; /* Verde pino */
+
   /* Velo detrás de los modales. */
   --scrim: light-dark(rgb(17 17 17 / 0.45), rgb(0 0 0 / 0.6));
 
@@ -152,6 +167,15 @@
   --color-delayed: var(--status-delayed);
   --color-delayed-soft: var(--status-delayed-soft);
   --color-delayed-ink: var(--status-delayed-ink);
+
+  --color-piece-1: var(--piece-1);
+  --color-piece-2: var(--piece-2);
+  --color-piece-3: var(--piece-3);
+  --color-piece-4: var(--piece-4);
+  --color-piece-5: var(--piece-5);
+  --color-piece-6: var(--piece-6);
+  --color-piece-7: var(--piece-7);
+  --color-piece-8: var(--piece-8);
 }
 
 /*

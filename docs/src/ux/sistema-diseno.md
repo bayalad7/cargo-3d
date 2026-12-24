@@ -7,7 +7,7 @@ Aplica a todas las pantallas: web (`apps/web`), escritorio (`apps/desktop`) y m�
 > **La fuente única de verdad es el código:** `packages/ui/src/styles/tokens.css` (valores) y
 > `packages/ui/src/styles/components.css` (componentes). Este documento los explica; si algo no coincide,
 > manda el código. La referencia visual oficial es el sistema «Voxa» en claude.ai
-> (`https://claude.ai/artifact/1Daeb4Bq3esqWZXj3KNk3a`, `tokens.json` versión 4). Decisión: [ADR-0014](../adr/0014-sistema-de-diseno.md).
+> (`https://claude.ai/artifact/1Daeb4Bq3esqWZXj3KNk3a`, `tokens.json` versión 6). Decisión: [ADR-0014](../adr/0014-sistema-de-diseno.md).
 
 ## Marca
 
@@ -89,6 +89,25 @@ ambos temas).
 | Cerca del límite | `--status-warning*` | `bg-warning-soft text-warning-ink` | Peso por eje arriba del 90 % |
 | Excede | `--status-danger*` | `bg-danger-soft text-danger-ink` | Excede VGM o la NOM-012, CG fuera de rango |
 | Demorado | `--status-delayed*` | `bg-delayed-soft text-delayed-ink` | Equipo o carga con retraso |
+
+### Piezas del visor 3D
+
+Cada tipo de pieza lleva un color, siempre en este orden y con el mismo valor en claro y oscuro
+([ADR-0032](../adr/0032-visor-3d.md)):
+
+| Token | Color | Token | Color |
+|---|---|---|---|
+| `piece-1` | `#3F8BBC` azul acero | `piece-5` | `#4859DD` índigo |
+| `piece-2` | `#9D7F2E` ocre | `piece-6` | `#B63D29` óxido |
+| `piece-3` | `#E94B8A` rosa | `piece-7` | `#AB68F0` lila |
+| `piece-4` | `#934D91` ciruela | `piece-8` | `#0A7F60` verde pino |
+
+- **Son solo para identificar piezas.** No significan un estado ni sustituyen al amarillo de la marca.
+- **No cambies el orden:** los colores vecinos se distinguen también con daltonismo, y los 4 primeros, en cualquier
+  combinación. Todos dan 3:1 o más sobre `canvas` y `card`.
+- **Nunca van solos:** con 8 colores, dos que no son vecinos pueden parecerse, y con más de 8 tipos se repiten. La pieza
+  siempre se identifica además con su id. El texto va en tinta, no en el color de la pieza.
+- La pieza señalada se pinta de `accent`.
 
 ## Tipografía
 
@@ -280,7 +299,7 @@ Se deja corriendo, se recarga el navegador (F5) después de cada cambio y se det
 
 - Agregar al sistema oficial los componentes propuestos (modal, toast, barra masiva, botón destructivo,
   estado en vivo) y los tokens `on-danger`, `scrim`, `shadow-float` y `--motion-*`.
-- Componentes que faltan: campo de texto, tabla, panel del visor 3D.
+- Componentes que faltan: campo de texto y tabla. El visor 3D es `packages/viewer-3d` (ADR-0032).
 - Móvil: conectar los mismos tokens a React Native (por ejemplo con NativeWind) en el sprint 3.2.
 - Íconos de app para Wails y Expo a partir de la insignia.
 - Servir las fuentes desde la app (sin internet) para el escritorio del patio.

@@ -426,7 +426,7 @@ pero ahí no hay nada a esa altura donde apoyarse.
 | `c` | (600, 300, 0) | `LWH` | 400 × 200 × 300 |
 
 ```
- Vista desde arriba (y sale de la hoja)          Vista desde la izquierda (z entra en la hoja)
+ Vista desde arriba (y sale de la hoja)          Vista desde la derecha (z sale de la hoja)
 
  z=0   ┌─────────────────┬───────────┐          y=500 ┌─────────────────┬───────────┐
        │                 │ b  (c     │                │    (vacío;      │     c     │
