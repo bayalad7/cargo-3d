@@ -41,6 +41,7 @@ Un resumen de lo que más se usa en el backend. Cada idea se explica a fondo en 
 
 - [x] 01 — Primeros pasos: herramientas, módulos y el servidor `/health`
 - [x] 01b — [Módulos e imports](01b-modulos-e-imports.md): por qué `github.com/...` se lee del disco
+- [x] 01c — [Un programa de línea de comandos](01c-programas-y-archivos.md): opciones, archivos línea por línea y azar repetible (`cmd/plans`)
 - [x] 02 — [`struct` y tipos numéricos](02-structs-y-tipos.md) (con `Container` y `CargoItem`; fracciones de las métricas)
 - [x] 03 — [Métodos y receptores](03-metodos-y-receptores.md) (volumen, orientaciones, plan de carga)
 - [x] 04 — [Errores como valores](04-errores-como-valores.md) (validación de la entrada)

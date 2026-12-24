@@ -326,3 +326,49 @@ func TestAccountingDetectsLostUnits(t *testing.T) {
 		})
 	}
 }
+
+// TestOptimizeKeepsNonStackableOutFromUnderPlacedCargo: un tablón queda con
+// 400 mm volados sobre una base, y la tercera pieza mide justo lo que hay
+// debajo. Si acepta carga encima, va en ese hueco; si no, el tablón quedaría
+// apoyado en ella y tiene que ir más adelante.
+//
+// Lo encontró el banco de pruebas con entradas al azar (sesión 1.4.3): el motor
+// solo revisaba sobre qué se apoya la pieza nueva, no qué se apoyaría en ella.
+func TestOptimizeKeepsNonStackableOutFromUnderPlacedCargo(t *testing.T) {
+	upright := []Orientation{OrientationLWH}
+	tests := []struct {
+		name      string
+		stackable bool
+		wantX     int64
+	}{
+		{name: "apilable: debajo del tablón", stackable: true, wantX: 500},
+		{name: "no apilable: delante del tablón", stackable: false, wantX: 900},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan, err := Optimize(EngineInput{
+				SchemaVersion: Version,
+				Container: Container{
+					ID:           "mini",
+					Sections:     []Section{{ID: "main", LengthMM: 1400, WidthMM: 500, HeightMM: 1000}},
+					MaxPayloadKG: 1000,
+				},
+				// De mayor a menor volumen: se colocan en este orden.
+				Items: []CargoItem{
+					{ID: "base", LengthMM: 500, WidthMM: 500, HeightMM: 500, WeightKG: 1, Quantity: 1, AllowedOrientations: upright},
+					{ID: "plank", LengthMM: 900, WidthMM: 500, HeightMM: 270, WeightKG: 1, Quantity: 1, AllowedOrientations: upright},
+					{ID: "last", LengthMM: 400, WidthMM: 500, HeightMM: 500, WeightKG: 1, Quantity: 1, AllowedOrientations: upright, Stackable: new(tt.stackable)},
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(plan.Placements) != 3 {
+				t.Fatalf("colocó %d piezas; se esperaban 3", len(plan.Placements))
+			}
+			if last := plan.Placements[2]; last.ItemID != "last" || last.XMM != tt.wantX || last.YMM != 0 {
+				t.Errorf("la tercera colocación es %s en x = %d, y = %d; se esperaba last en x = %d, y = 0", last.ItemID, last.XMM, last.YMM, tt.wantX)
+			}
+		})
+	}
+}

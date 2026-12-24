@@ -122,9 +122,25 @@ Una candidata es una unidad puesta con una orientación y con su esquina mínima
 3. **Sin traslape:** `Box.Intersects` es falso contra todas las piezas colocadas.
 4. **Nada flota del todo:** si la caja no está en el piso del tramo, la suma de `Box.Contact` con las piezas de
    abajo tiene que ser mayor que cero.
-5. **Nada encima de lo no apilable:** ninguna pieza con la que hace contacto por abajo tiene `stackable: false`.
+5. **Nada encima de lo no apilable,** visto desde los dos lados:
+   - ninguna pieza sobre la que se apoya tiene `stackable: false`;
+   - si la pieza nueva tiene `stackable: false`, ninguna ya colocada queda apoyada en ella. Pasa cuando una pieza quedó
+     volada y la nueva entra justo en el hueco de abajo:
 
-Las reglas 4 y 5 salen del mismo recorrido de `Contact`. El apoyo por porcentaje (por ejemplo, que al menos el
+```text
+   vista de lado (y hacia arriba, x hacia la puerta)
+
+   ┌───────────────────────┐
+   │   tablón (colocado)   │
+   ├─────────────┬─────────┤ ◄─ si la nueva mide lo mismo que el hueco,
+   │    base     │  nueva  │    el tablón se apoya en ella
+   └─────────────┴─────────┘
+```
+
+La segunda mitad de la regla 5 se agregó en la sesión 1.4.3: el banco de pruebas encontró planes que la rompían con
+entradas al azar ([ADR-0028](../adr/0028-banco-de-pruebas.md)).
+
+La regla 4 y la primera mitad de la 5 salen del mismo recorrido de `Contact`. El apoyo por porcentaje (por ejemplo, que al menos el
 70 % de la base se apoye) y `maxLoadOnTopKg` llegan en el sprint 2.1 (§8).
 
 ### Tres criterios de «mejor»

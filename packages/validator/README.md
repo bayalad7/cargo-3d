@@ -17,14 +17,18 @@ Decisiones: [ADR-0027](../../docs/src/adr/0027-validador-independiente.md).
 | `src/geometry.ts` | Giros, espacios y traslapes |
 | `src/schema.ts` | Aplica el contrato completo y traduce sus errores |
 | `src/issue.ts` | Los códigos de problema |
+| `bank/bank.ts` | Revisa los planes del banco de pruebas contra su entrada original |
+| `bank/cli.ts` | Lo que corre `pnpm bank`: imprime el resultado y termina con error si algo falla |
 | `test/sample.ts` | Entrada y plan correctos que las pruebas rompen de una cosa a la vez |
 | `test/validate-plan.test.ts` | Un plan roto por regla, y los casos justo en el límite |
 | `test/geometry.test.ts` | Las 6 orientaciones y los traslapes, calculados a mano |
 | `test/contract-examples.test.ts` | Todos los ejemplos de `contracts/examples/` |
+| `test/bank.test.ts` | El banco falla con un plan roto, faltante, repetido o de más |
 
 ```bash
 pnpm --filter @cargo-3d/validator test   # pruebas
 pnpm --filter @cargo-3d/validator lint   # revisa los tipos
+pnpm bank                                # motor y validador sobre todo el banco
 ```
 
 `"@cargo-3d/types": "workspace:*"` en `package.json` significa «usa el paquete de este repo, no uno de internet»:

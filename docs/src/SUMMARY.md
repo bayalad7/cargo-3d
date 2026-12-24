@@ -99,6 +99,7 @@
 - [0025 — Algoritmo de puntos extremos](adr/0025-algoritmo-de-puntos-extremos.md)
 - [0026 — Tipos generados y Vitest](adr/0026-tipos-generados-y-vitest.md)
 - [0027 — Validador independiente](adr/0027-validador-independiente.md)
+- [0028 — Banco de pruebas](adr/0028-banco-de-pruebas.md)
 
 # Experiencia de usuario
 
@@ -109,6 +110,7 @@
 - [Go para este proyecto](aprendizaje/go/00-introduccion.md)
   - [Primeros pasos](aprendizaje/go/01-primeros-pasos.md)
   - [Módulos e imports](aprendizaje/go/01b-modulos-e-imports.md)
+  - [Programas, archivos y azar](aprendizaje/go/01c-programas-y-archivos.md)
   - [Structs y tipos numéricos](aprendizaje/go/02-structs-y-tipos.md)
   - [Métodos y receptores](aprendizaje/go/03-metodos-y-receptores.md)
   - [Errores como valores](aprendizaje/go/04-errores-como-valores.md)
@@ -121,6 +123,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [24 dic · Banco de pruebas con instancias BR (1.4.3)](bitacora/2026-12-24-banco-de-pruebas.md)
     - [23 dic · Reglas del validador y contrato 0.2.0 (1.4.2)](bitacora/2026-12-23-reglas-del-validador.md)
     - [23 dic · Paquete del validador en TypeScript (1.4.1)](bitacora/2026-12-23-paquete-del-validador.md)
     - [23 dic · Métricas del plan y cierre del sprint 1.3 (1.3.4)](bitacora/2026-12-23-metricas-del-plan.md)

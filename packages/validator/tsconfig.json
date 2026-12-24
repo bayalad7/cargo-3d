@@ -31,5 +31,5 @@
     // No revisa los tipos internos de las dependencias.
     "skipLibCheck": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "bank", "test"]
 }

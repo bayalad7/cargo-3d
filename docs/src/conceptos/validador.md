@@ -78,6 +78,33 @@ demás reglas usan la verdadera.
   cabía en su turno.
 - **Que el plan sea bueno.** Un equipo casi vacío puede ser un plan válido.
 
+## El banco de pruebas
+
+`pnpm bank` corre el motor y revisa todos sus planes ([ADR-0028](../adr/0028-banco-de-pruebas.md)):
+
+```text
+engine/fixtures/casos/ (36) ──┐
+engine/fixtures/br/ (1 500) ──┼──► motor (Go) ──► build/bank/plans.jsonl ──► validador ──► pasa o falla
+al azar, semilla (8 000) ─────┘                                                  ▲
+        └──────────────────────── la misma entrada, leída aparte ────────────────┘
+```
+
+El validador lee cada entrada del archivo original, no de lo que escribió el motor. También falla si falta un plan, si
+sobra o si un grupo está vacío.
+
+Cuando algo falla, el mensaje dice dónde está la entrada:
+
+```text
+engine/fixtures/br/br7.jsonl:42: OVERLAP en plan/placements/3: …
+```
+
+- **Con `br7.jsonl:42`**, la entrada es la línea 42 de ese archivo.
+- **Con `random.jsonl:137`**, está en `build/bank/random.jsonl`, y sale igual en cada corrida. Al arreglar el error,
+  conviértela en una prueba del motor: si alguien cambia el generador, esa entrada desaparece.
+
+Para probar otras entradas al azar: `go run ./backend/cmd/plans -seed 2` y después
+`pnpm --filter @cargo-3d/validator bank`.
+
 ## Lo que llega después
 
 El apoyo mínimo por porcentaje, el peso que aguanta cada pieza encima, el peso por eje y el orden de descarga llegan

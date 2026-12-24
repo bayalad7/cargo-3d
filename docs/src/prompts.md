@@ -723,9 +723,9 @@ Después: `/cerrar-sprint 1.6`.
 
 ```
 Sprint 1.7, sesión 1: .github/workflows/ci.yml ya revisa Go (gofmt, go vet,
-go test -race) y construye la imagen Docker en cada push (ADR-0013).
-Agrégale un job de TypeScript: pnpm install, lint, pruebas y build de los
-paquetes y de apps/web, y una verificación de que los tipos generados están
+go test -race), construye la imagen Docker (ADR-0013) y, en el job "bank",
+corre lint, pruebas de TypeScript y el banco de pruebas (ADR-0028).
+Agrégale el build de los paquetes y de apps/web, y una verificación de que los tipos generados están
 al día con los contratos. Explícame cada paso nuevo del archivo.
 Primero propón el plan.
 ```

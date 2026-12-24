@@ -4,7 +4,10 @@ Cargas de ejemplo en JSON, **independientes del lenguaje** del motor. Cada entra
 `contracts/engine.schema.json`.
 
 - `casos/`: los casos de uso simulados de `docs/src/casos/` (sesión 1.1.5, ADR-0020).
-- `br/`: instancias académicas BR1 a BR15 (sprint 1.4).
+- `br/`: 1 500 instancias académicas, BR1 a BR15 (sesión 1.4.3).
+
+`pnpm bank` corre el motor sobre todas, más 8 000 entradas al azar, y revisa cada plan con el
+[validador](../../docs/src/conceptos/validador.md) ([ADR-0028](../../docs/src/adr/0028-banco-de-pruebas.md)).
 
 ## `casos/`
 
@@ -115,3 +118,52 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 | [CS-016](../../docs/src/casos/carretera/plataforma/cs-016-40fb-sin-altura-de-cama.md) | La entrada no se puede armar: falta la altura de cama del `40fb` | 2.3 (equipos de la empresa) |
 | [CS-023](../../docs/src/casos/restricciones/peso-por-eje/cs-023-rollos-de-acero-concentrados.md) | El contrato 0.2.0 no tiene campos de peso por eje ni centro de gravedad | 2.1 |
 | [CS-029](../../docs/src/casos/carretera/plataforma/cs-029-escalonada-dos-tramos.md) | Necesita dos tramos y el contrato 0.2.0 acepta uno (P-012) | 2.1.6 |
+
+## `br/`
+
+Problemas de carga de un solo contenedor que usa la literatura para comparar algoritmos. Origen, licencias y artículos:
+[br/LICENCIAS.md](br/LICENCIAS.md).
+
+- `br1.jsonl` a `br15.jsonl`: 100 problemas por archivo, **una entrada (`EngineInput`) por línea**. La línea 42 de
+  `br7.jsonl` es el problema 42 de BR7 y su equipo se llama `br7-042`.
+- Los conjuntos van de poca a mucha variedad: 3, 5, 8, 10, 12, 15, 20, 30, 40, 50, 60, 70, 80, 90 y 100 tipos de caja
+  por problema.
+- La carga total ocupa de 97 a 100 % del contenedor. Casi nunca cabe toda: lo que se compara es cuánto volumen entra.
+
+Para leer uno: `sed -n 42p engine/fixtures/br/br7.jsonl | jq`.
+
+### Formato original
+
+Números enteros separados por espacios, con medidas en centímetros:
+
+```text
+100                     número de problemas del archivo
+1 2502505               número de problema y semilla con que se generó
+587 233 220             largo, ancho y alto del contenedor
+3                       número de tipos de caja
+1 108 0 76 0 30 1 40    tipo, largo, 0/1, ancho, 0/1, alto, 0/1, cantidad
+```
+
+El 0/1 después de cada medida dice si esa medida puede quedar en vertical.
+
+### Conversión
+
+| Original | En el contrato |
+|---|---|
+| Centímetros | Milímetros (× 10), sin redondeo |
+| Tipo de caja 3 | `id: "box-3"` |
+| Largo en vertical = 1 | `WHL` y `HWL` |
+| Ancho en vertical = 1 | `LHW` y `HLW` |
+| Alto en vertical = 1 | `LWH` y `WLH` |
+| Los tres en 1 | Sin `allowedOrientations`: son las seis, el valor por omisión |
+| Sin peso | **Simulado:** `weightKg: 1` y `maxPayloadKg: 200000`, para que solo limite el espacio |
+| Sin puerta | Sin `door` |
+| Semilla | No se conserva |
+
+La ocupación de **peso** de estos planes no significa nada. La de **volumen** se compara con cuidado: algunos artículos
+exigen que cada caja quede apoyada por completo, y el motor hoy solo exige que no flote (ADR-0025).
+
+Para regenerarlos, con los originales en `docs/datos/br/`: `node scripts/banco/convert-br.mjs`. Hace falta cuando cambia
+`schemaVersion`. Dos pruebas de `backend/cmd/plans/plans_test.go` revisan el resultado:
+`TestBRFixturesMatchTheOriginalSets`, los totales de cada conjunto, y `TestBRFixtureMatchesOriginalProblem`, un problema
+completo contra el original, con sus medidas y giros.

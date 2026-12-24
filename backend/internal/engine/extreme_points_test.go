@@ -81,12 +81,15 @@ func TestProjectPointStopsAtWallOrBox(t *testing.T) {
 func TestCandidateIsRejectedWhenFloatingOrOnNonStackable(t *testing.T) {
 	stackable := placedBox{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}, stackable: true}
 	fragile := placedBox{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}, stackable: false}
+	// raised está volada: su cara de abajo queda en y = 300.
+	raised := placedBox{box: Box{YMM: 300, DXMM: 600, DYMM: 200, DZMM: 500}, stackable: true}
 
 	tests := []struct {
-		name   string
-		placed placedBox
-		box    Box
-		want   bool
+		name         string
+		placed       placedBox
+		box          Box
+		nonStackable bool // la pieza nueva no acepta nada encima
+		want         bool
 	}{
 		{name: "en el piso, sin tocar nada: válida", placed: stackable, box: Box{XMM: 600, DXMM: 400, DYMM: 300, DZMM: 500}, want: true},
 		{name: "se encima con a: inválida", placed: stackable, box: Box{XMM: 500, DXMM: 400, DYMM: 300, DZMM: 500}, want: false},
@@ -100,12 +103,17 @@ func TestCandidateIsRejectedWhenFloatingOrOnNonStackable(t *testing.T) {
 			box:    Box{XMM: 600, YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300},
 			want:   false,
 		},
+		{name: "apilable, justo debajo de otra: válida", placed: raised, box: Box{DXMM: 400, DYMM: 300, DZMM: 500}, want: true},
+		{name: "no apilable, justo debajo de otra: inválida", placed: raised, box: Box{DXMM: 400, DYMM: 300, DZMM: 500}, nonStackable: true, want: false},
+		{name: "no apilable, debajo pero sin tocarla: válida", placed: raised, box: Box{DXMM: 400, DYMM: 299, DZMM: 500}, nonStackable: true, want: true},
+		{name: "no apilable, al lado de la que está volada: válida", placed: raised, box: Box{XMM: 600, DXMM: 400, DYMM: 300, DZMM: 500}, nonStackable: true, want: true},
+		{name: "no apilable, encima de una apilable: válida", placed: stackable, box: Box{YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300}, nonStackable: true, want: true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p := testPacker(tt.placed)
-			if got := p.valid(tt.box); got != tt.want {
+			if got := p.valid(tt.box, !tt.nonStackable); got != tt.want {
 				t.Errorf("valid(%+v) = %v, quería %v", tt.box, got, tt.want)
 			}
 		})

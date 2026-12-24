@@ -146,10 +146,11 @@ func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate,
 	// nacen en su valor cero, como variables normales.
 	var fallback Candidate
 	haveFallback := false
+	stackable := it.IsStackable()
 
 	for _, pt := range p.points {
 		for _, c := range it.candidatesIn(pt, p.space, orientations) {
-			if !p.valid(c.Box) {
+			if !p.valid(c.Box, stackable) {
 				continue
 			}
 			if c.Box.ContainedIn(p.nominal) {
@@ -165,20 +166,34 @@ func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate,
 }
 
 // valid dice si la caja b puede ocupar su lugar (§2, reglas 3 a 5; las reglas
-// 1 y 2 ya las garantizan precheckItem y candidatesIn):
+// 1 y 2 ya las garantizan precheckItem y candidatesIn). stackable dice si la
+// pieza nueva acepta carga encima:
 //
 //   - no se encima con ninguna caja colocada;
 //   - si no está en el piso del tramo, se apoya en algo (contacto mayor que
 //     cero): nada flota del todo;
-//   - ninguna de las cajas en que se apoya es no apilable.
-func (p *packer) valid(b Box) bool {
+//   - ninguna de las cajas en que se apoya es no apilable;
+//   - si b no es apilable, ninguna caja ya colocada queda apoyada en ella.
+//
+// # Por qué así
+//
+// La última regla hace falta porque las piezas no siempre se colocan de abajo
+// hacia arriba: una puede quedar volada y otra entrar después en el hueco de
+// abajo. Si mide justo lo que el hueco, la de arriba queda apoyada en ella. Lo
+// encontró el banco de pruebas en 11 de 24 000 entradas al azar (ADR-0028).
+func (p *packer) valid(b Box, stackable bool) bool {
 	for _, q := range p.placed {
 		if b.Intersects(q.box) {
 			return false
 		}
+		// Contact va al revés que abajo: cuánto se apoya la caja ya colocada
+		// (q) en la nueva (b). Se revisa también cuando b va en el piso.
+		if !stackable && q.box.Contact(b) > 0 {
+			return false
+		}
 	}
 
-	// En el piso no hace falta revisar apoyo.
+	// En el piso no hace falta revisar en qué se apoya b.
 	if b.YMM == p.space.YMM {
 		return true
 	}

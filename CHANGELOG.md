@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Banco de pruebas, `pnpm bank`: el motor acomoda los 36 casos, las 1 500 instancias académicas BR1 a BR15 (`engine/fixtures/br/`) y 8 000 entradas al azar, y el validador revisa cada plan. Corre en la CI y antes de publicar, junto con los tipos y las pruebas de TypeScript (sesión 1.4.3, ADR-0028).
 - Validador independiente de planes, `validatePlan`: aplica el contrato y revisa traslapes, apoyo, tramo y margen, puerta, peso, cuentas, motivos y métricas, y regresa todos los problemas (sesión 1.4.2, ADR-0027).
 - Tipos de TypeScript generados desde el contrato del motor (`@cargo-3d/types`) y estructura del validador independiente (`@cargo-3d/validator`), con pruebas en Vitest (sesión 1.4.1, ADR-0026).
 - Sprint 1.3 cerrado: primer algoritmo del motor (puntos extremos) con ordenamiento de piezas, límite de peso y métricas del plan; los 36 fixtures de casos dan su resultado esperado (ADR-0025).
@@ -97,6 +98,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Ejemplos del contrato corregidos con fuente (reefers serie Hapag, cajas refrigeradas Alzper, chasis 1 219 mm).
 
 ### Corregido
+- El motor ya no coloca una pieza no apilable justo debajo de otra ya colocada, que quedaba apoyada en ella (sesión 1.4.3).
 - README principal: describía el proyecto como si siguiera en el sprint 1.1.
 - Guía de instalación: se quitó la sección de pgAdmin repetida y se agregaron `pnpm install`, `pnpm test` y `pnpm lint`.
 - Cuatro ejemplos tenían una descripción de más de 200 caracteres, que el esquema no permite.

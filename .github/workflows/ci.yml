@@ -7,6 +7,8 @@
 # Qué revisa:
 #   1. Backend Go: formato (gofmt), revisión estática (go vet) y pruebas con detector de carreras.
 #   2. Que la imagen Docker del backend se construya (no se publica; eso lo hace release.yml).
+#   3. TypeScript (tipos y pruebas) y el banco de pruebas: el motor acomoda todos los fixtures y el
+#      validador revisa cada plan (docs/src/adr/0028-banco-de-pruebas.md).
 #
 # Todo corre en las máquinas de GitHub: no ocupa espacio en tu disco.
 
@@ -71,3 +73,37 @@ jobs:
           # Caché en GitHub Actions para que las siguientes construcciones sean rápidas.
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # 3. TypeScript y banco de pruebas. Van juntos porque el banco necesita Go, Node y pnpm.
+  bank:
+    name: TypeScript y banco de pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.mod # cambiar a backend/go.sum cuando haya dependencias
+
+      # La versión de pnpm sale de "packageManager" en package.json.
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26 # la LTS del proyecto (ADR-0011)
+
+      # --frozen-lockfile: instala exactamente lo que dice pnpm-lock.yaml y falla si no está al día.
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tipos (tsc)
+        run: pnpm lint
+
+      - name: Pruebas (Vitest)
+        run: pnpm test
+
+      # Un solo plan que no pase el validador hace fallar este paso.
+      - name: Banco de pruebas
+        run: pnpm bank

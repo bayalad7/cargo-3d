@@ -41,7 +41,8 @@ El algoritmo completo, con ejemplo, está en [Puntos extremos](../conceptos/punt
    - dentro del tramo más su margen;
    - sin traslape;
    - nada flota del todo (contacto mayor que cero abajo);
-   - nada encima de una pieza con `stackable: false`.
+   - nada encima de una pieza con `stackable: false`, tampoco cuando la no apilable entra después, debajo de otra
+     (precisado el 2026-12-24, sesión 1.4.3).
 4. **Ordenamiento de unidades** por volumen, de mayor a menor, con desempate por id y número de unidad. Área de base
    y peso quedan como estrategias intercambiables.
 5. **Dos pasadas deterministas:** volumen con el orden de orientaciones de la pieza, y volumen con ese orden al

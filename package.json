@@ -14,6 +14,7 @@
     "docs": "mdbook serve docs --open",
     "api": "go run ./backend/cmd/api",
     "test:go": "go test ./backend/...",
+    "bank": "go run ./backend/cmd/plans && pnpm --filter @cargo-3d/validator bank",
     "examples:render": "node scripts/contratos/render-examples.mjs",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose --profile api down",

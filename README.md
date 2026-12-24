@@ -53,6 +53,7 @@ Para programar el backend: `Ctrl+Shift+B` en VS Code o `scripts/servicios/levant
 
 ```bash
 pnpm test               # revisa los ejemplos con el validador (y el resto de los paquetes)
+pnpm bank               # corre el motor sobre todo el banco de pruebas y valida cada plan
 pnpm examples:render    # vuelve a dibujar equipo.svg de cada ejemplo
 ```
 

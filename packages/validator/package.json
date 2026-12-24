@@ -9,6 +9,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "bank": "node bank/cli.ts",
     "lint": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },

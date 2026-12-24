@@ -8,7 +8,7 @@
 #
 # Qué hace:
 #   1. Comprueba que la etiqueta esté en main y que CHANGELOG.md tenga la sección "## [X.Y.Z]".
-#   2. Vuelve a correr formato, vet y pruebas de Go.
+#   2. Vuelve a correr formato, vet y pruebas de Go, las de TypeScript y el banco de pruebas.
 #   3. Construye y publica la imagen del backend en GitHub Container Registry:
 #        ghcr.io/<dueño>/<repo>/api:X.Y.Z  y  :latest
 #   4. Crea el GitHub Release con las notas tomadas del CHANGELOG.
@@ -71,6 +71,22 @@ jobs:
           test -z "$(gofmt -l backend)" || { gofmt -l backend; exit 1; }
           go vet ./backend/...
           go test -race ./backend/...
+
+      # Banco de pruebas (ADR-0028): no se publica un motor con un plan que no pase el validador.
+      # Los mismos pasos que el job "bank" de ci.yml.
+      - uses: pnpm/action-setup@v6 # la versión sale de "packageManager" en package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26 # la LTS del proyecto (ADR-0011)
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tipos, pruebas de TypeScript y banco de pruebas
+        run: |
+          pnpm lint
+          pnpm test
+          pnpm bank
 
   # 2. Imagen Docker publicada en GitHub Container Registry (ghcr.io).
   image:
