@@ -101,6 +101,7 @@
 - [0027 — Validador independiente](adr/0027-validador-independiente.md)
 - [0028 — Banco de pruebas](adr/0028-banco-de-pruebas.md)
 - [0029 — Límites de la API](adr/0029-limites-de-la-api.md)
+- [0030 — Tipos y cliente de la API](adr/0030-tipos-y-cliente-de-la-api.md)
 
 # Experiencia de usuario
 
@@ -125,6 +126,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [24 dic · Tipos y cliente de la API (1.5.3)](bitacora/2026-12-24-tipos-y-cliente-de-la-api.md)
     - [24 dic · Implementación de POST /plans/optimize (1.5.2)](bitacora/2026-12-24-endpoint-de-optimizacion.md)
     - [24 dic · Contrato de POST /plans/optimize (1.5.1)](bitacora/2026-12-24-contrato-del-endpoint.md)
     - [24 dic · Capítulos de interfaces y benchmarks; cierre del sprint 1.4 (1.4.5)](bitacora/2026-12-24-guia-interfaces-y-benchmarks.md)

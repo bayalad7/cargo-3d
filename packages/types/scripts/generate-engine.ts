@@ -1,7 +1,7 @@
 /**
  * Genera `src/generated/engine.ts` desde `contracts/engine.schema.json`.
  *
- * Se corre con `pnpm --filter @cargo-3d/types generate` cada vez que cambia el contrato.
+ * Se corre con `pnpm generate` cada vez que cambia el contrato.
  * Decisión y alternativas: docs/src/adr/0026-tipos-generados-y-vitest.md
  */
 import { readFile, writeFile } from "node:fs/promises";
@@ -18,7 +18,7 @@ export const outputUrl = new URL("../src/generated/engine.ts", import.meta.url);
 
 const banner = `/**
  * GENERADO desde contracts/engine.schema.json. No editar a mano.
- * Para regenerarlo: pnpm --filter @cargo-3d/types generate
+ * Para regenerarlo: pnpm generate
  */`;
 
 function isObject(value: unknown): value is JsonObject {

@@ -1,6 +1,6 @@
 /**
  * GENERADO desde contracts/engine.schema.json. No editar a mano.
- * Para regenerarlo: pnpm --filter @cargo-3d/types generate
+ * Para regenerarlo: pnpm generate
  */
 
 /**

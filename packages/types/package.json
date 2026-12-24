@@ -2,7 +2,7 @@
   "name": "@cargo-3d/types",
   "version": "0.0.0",
   "private": true,
-  "description": "Tipos de TypeScript generados desde contracts/ (ADR-0008 y ADR-0026)",
+  "description": "Tipos de TypeScript generados desde contracts/ (ADR-0008, 0026 y 0030)",
   "type": "module",
   "sideEffects": false,
   "exports": {

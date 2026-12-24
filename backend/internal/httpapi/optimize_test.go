@@ -154,6 +154,40 @@ func TestOptimizeRejectsInvalidInput(t *testing.T) {
 	}
 }
 
+// TestErrorsAreExactlyTheContractJSON compara los errores con el JSON escrito a
+// mano, como en contracts/openapi.yaml.
+//
+// Las demás pruebas leen la respuesta con los mismos tipos que la escriben: si
+// una etiqueta json cambiara de "problemCount" a otra cosa, seguirían pasando y
+// el cliente de TypeScript dejaría de encontrar el campo.
+func TestErrorsAreExactlyTheContractJSON(t *testing.T) {
+	cfg := testConfig()
+	cfg.MaxUnits = 9
+	tests := []struct {
+		name string
+		body string
+		want string
+	}{
+		{
+			name: "400",
+			body: cargo(0),
+			want: `{"code":"INVALID_INPUT","message":"La entrada tiene 1 problema","problemCount":1,"problems":[{"path":"items[0].quantity","code":"OUT_OF_RANGE","message":"es 0 y debe estar entre 1 y 10000"}]}`,
+		},
+		{
+			name: "413",
+			body: cargo(10),
+			want: `{"code":"TOO_MANY_UNITS","message":"La carga tiene 10 unidades y el máximo es 9"}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := post(t, testRouter(cfg), tt.body).Body.String(); got != tt.want {
+				t.Errorf("respuesta:\n%s\nquería:\n%s", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestOptimizeListsAtMost100Problems: con 150 problemas se mandan 100 y se dice
 // cuántos son.
 func TestOptimizeListsAtMost100Problems(t *testing.T) {

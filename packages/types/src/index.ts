@@ -1,7 +1,10 @@
 /**
- * Tipos compartidos por todos los paquetes de TypeScript, generados desde `contracts/`.
+ * Tipos compartidos por todos los paquetes de TypeScript, generados desde `contracts/`:
  *
- * Hoy trae los del motor (`EngineInput`, `LoadPlan`…); los de la API se agregan en el sprint 1.5.
+ * - los del motor (`EngineInput`, `LoadPlan`…), desde `engine.schema.json`;
+ * - los de la API (`ErrorResponse`, `paths`…), desde `openapi.yaml`.
+ *
  * Son solo tipos: desaparecen al ejecutar, así que no comprueban un JSON que llega de fuera.
  */
 export type * from "./generated/engine.ts";
+export type * from "./generated/api.ts";

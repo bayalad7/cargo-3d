@@ -26,6 +26,7 @@ editar ──► revisar en local ──► commit en develop ──► git push
    gofmt -l backend          # debe salir vacío
    go vet ./backend/...
    go test ./backend/...
+   pnpm generate             # si tocaste contracts/: regenera los tipos
    pnpm test                 # si tocaste packages/ o contracts/
    pnpm lint                 # igual: revisa los tipos
    pnpm bank                 # si tocaste el motor, el validador o los fixtures (unos 22 s)

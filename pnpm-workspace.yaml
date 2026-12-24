@@ -7,3 +7,10 @@ packages:
 # @parcel/watcher: lo usa `tailwindcss --watch` y ya trae binarios precompilados.
 allowBuilds:
   "@parcel/watcher": false
+
+# openapi-typescript declara que necesita TypeScript 5.x, pero se probó con el 6 y genera lo mismo.
+# Solo lo usa packages/codegen; el resto del repo va en el 7, con el que esa herramienta no funciona.
+# Ver docs/src/adr/0030-tipos-y-cliente-de-la-api.md
+peerDependencyRules:
+  allowedVersions:
+    "openapi-typescript>typescript": "6"

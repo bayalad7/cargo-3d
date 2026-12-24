@@ -101,6 +101,7 @@ jobs:
       - name: Tipos (tsc)
         run: pnpm lint
 
+      # Incluye que los tipos generados estén al día con contracts/ y que openapi.yaml sea válido (ADR-0030).
       - name: Pruebas (Vitest)
         run: pnpm test
 

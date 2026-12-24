@@ -5,12 +5,13 @@ Si el motor o la API se reescriben en otro lenguaje, estos contratos no cambian.
 
 | Archivo | Qué define | Quién lo usa |
 |---|---|---|
-| `openapi.yaml` | Rutas, peticiones y respuestas de la API | Backend Go (servidor), `packages/api-client` (generado), web y móvil |
+| `openapi.yaml` | Rutas, peticiones y respuestas de la API | Backend Go (servidor), `packages/types` (generado), `packages/api-client`, web y móvil |
 | `engine.schema.json` | Entrada y salida del motor (`optimize(EngineInput) -> LoadPlan`) | Motor, `packages/types` (generado), validador, casos de prueba de `engine/fixtures/` |
 | `examples/` | Ejemplos de entrada y salida que validan contra `engine.schema.json` | Pruebas de ida y vuelta JSON ↔ Go (sesión 1.1.2) y documentación |
 
 Regla: **el contrato se cambia primero**, en su propio commit, y después el código.
-Al cambiar `engine.schema.json`, regenera los tipos: `pnpm --filter @cargo-3d/types generate` (ADR-0026).
+Al cambiar `engine.schema.json` u `openapi.yaml`, regenera los tipos: `pnpm generate` (ADR-0026 y ADR-0030). `pnpm test`
+falla si no están al día, si `openapi.yaml` no es válido o si un ejemplo suyo no cumple su esquema.
 Ver `docs/src/adr/0008-api-first-openapi.md`.
 
 ## `openapi.yaml`

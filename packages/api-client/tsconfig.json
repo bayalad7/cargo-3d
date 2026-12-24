@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    // Qué JavaScript se puede usar. "DOM" trae los tipos de fetch, Request y Response, que también existen
+    // en React Native y en Node. No uses aquí nada de la página (document, window).
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+
+    // Cómo se resuelven los import. "bundler": como lo hacen Vite y Vitest.
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    // Node corre los .ts directamente y exige la extensión en el import (./archivo.ts).
+    "allowImportingTsExtensions": true,
+    // Node solo borra los tipos: prohíbe la sintaxis que habría que traducir (enum, namespace).
+    "erasableSyntaxOnly": true,
+
+    // Rigor.
+    "strict": true,
+    // lista[0] puede ser undefined: obliga a revisarlo.
+    "noUncheckedIndexedAccess": true,
+    // Un campo opcional se omite; no se escribe con valor undefined (igual que en el contrato).
+    "exactOptionalPropertyTypes": true,
+
+    // Cada archivo se procesa por separado: los tipos se importan con "import type".
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+
+    // tsc solo revisa; no genera archivos.
+    "noEmit": true,
+    // No revisa los tipos internos de las dependencias.
+    "skipLibCheck": true
+  },
+  "include": ["src", "test"]
+}

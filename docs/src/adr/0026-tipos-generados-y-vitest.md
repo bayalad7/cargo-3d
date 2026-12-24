@@ -42,7 +42,8 @@ Todas son dependencias de desarrollo: ninguna llega a la aplicación.
 
 - **Positivas:** un cambio del contrato que no se refleja en TypeScript rompe una prueba; quitar o renombrar un campo
   rompe la compilación de quien lo usa.
-- **Negativas / costos:** después de cambiar el contrato hay que correr `pnpm --filter @cargo-3d/types generate`.
+- **Negativas / costos:** después de cambiar el contrato hay que correr `pnpm generate` (desde el ADR-0030; genera
+  también los de la API).
   Una versión nueva del generador puede cambiar el formato del archivo y pedir regenerarlo.
 - **Límite:** los tipos no existen al ejecutar. Un JSON que llega de fuera se comprueba con el validador, que aplica
   el esquema desde la sesión 1.4.2.

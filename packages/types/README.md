@@ -1,24 +1,26 @@
 # @cargo-3d/types — Tipos generados desde los contratos
 
-Tipos de TypeScript de `contracts/engine.schema.json` (los de la API se agregan en el sprint 1.5).
-Decisión: [ADR-0026](../../docs/src/adr/0026-tipos-generados-y-vitest.md).
+Tipos de TypeScript del motor (`contracts/engine.schema.json`) y de la API (`contracts/openapi.yaml`).
+Decisiones: [ADR-0026](../../docs/src/adr/0026-tipos-generados-y-vitest.md) y
+[ADR-0030](../../docs/src/adr/0030-tipos-y-cliente-de-la-api.md).
 
 ```ts
-import type { EngineInput, LoadPlan } from "@cargo-3d/types";
+import type { EngineInput, ErrorResponse, LoadPlan } from "@cargo-3d/types";
 ```
 
 **Después de cambiar el contrato:**
 
 ```bash
-pnpm --filter @cargo-3d/types generate
+pnpm generate
 ```
 
 | Archivo | Qué es |
 |---|---|
-| `src/generated/engine.ts` | Tipos generados. **No se edita a mano** |
+| `src/generated/engine.ts` | Tipos del motor. **No se edita a mano** |
+| `src/generated/api.ts` | Tipos de la API; importa los del motor. Lo escribe `packages/codegen`. **No se edita a mano** |
 | `src/index.ts` | Lo que ven los demás paquetes |
 | `scripts/generate-engine.ts` | Lee el contrato y escribe los tipos. Node lo corre directamente, sin compilar |
-| `test/engine.test.ts` | Falla si los tipos no coinciden con el contrato |
+| `test/engine.test.ts` | Falla si los tipos del motor no coinciden con el contrato |
 
 ## Archivos de configuración
 

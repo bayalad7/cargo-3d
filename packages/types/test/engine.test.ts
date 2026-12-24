@@ -6,7 +6,7 @@ import { generateEngineTypes, outputUrl } from "../scripts/generate-engine.ts";
 test("los tipos generados coinciden con el contrato", async () => {
   const committed = await readFile(outputUrl, "utf8");
 
-  expect(committed, "corre: pnpm --filter @cargo-3d/types generate").toBe(await generateEngineTypes());
+  expect(committed, "corre: pnpm generate").toBe(await generateEngineTypes());
 });
 
 // Un tipo por definición del contrato: ni duplicados (Id1, Id2…, que el generador crea si las referencias

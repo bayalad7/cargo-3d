@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Cliente de la API para TypeScript (`@cargo-3d/api-client`) y tipos generados desde `openapi.yaml`; `pnpm generate` regenera todos los tipos y `pnpm test` avisa si no están al día (sesión 1.5.3, ADR-0030).
 - `POST /plans/optimize`: la API recibe una carga y devuelve su plan, con topes de tamaño, unidades y tiempo configurables (sesión 1.5.2).
 - Contrato de `POST /plans/optimize` (API 0.2.0): recibe la entrada del motor y devuelve el plan, con sus errores 400, 413, 500 y 504 (sesión 1.5.1, ADR-0029).
 - Sprint 1.4 cerrado: validador independiente, banco de pruebas de 9 536 planes sin errores y línea base (ocupación media de 79,83 % en BR1 a BR15).

@@ -144,7 +144,7 @@ en segundos y la web la muestra en 3D.
 
 - [x] `POST /plans/optimize` primero en `contracts/openapi.yaml`, luego en `internal/httpapi`.
 - [x] Límites de entrada (número de piezas, tamaño del cuerpo) y tiempo máximo de cálculo con `context`.
-- [ ] `packages/types` y `packages/api-client` generados desde los contratos.
+- [x] `packages/types` y `packages/api-client` generados desde los contratos.
 - [ ] Guía de Go: capítulo 10.
 
 ### Sprint 1.6 — Visor web mínimo

@@ -24,6 +24,7 @@ Usar la **última versión estable** de cada tecnología al momento de instalarl
 | pnpm | 12.21 | `package.json` (`packageManager`) | Sprint 1.4 |
 | Turborepo | 2.11 | `package.json` (`devDependencies`) | Sprint 1.4 |
 | TypeScript | 7.1 | `package.json` de cada app o paquete | Sprint 1.4 |
+| TypeScript, solo para generar los tipos de la API | 6.0 | `packages/codegen/package.json` ([ADR-0030](0030-tipos-y-cliente-de-la-api.md)) | Sprint 1.5 |
 | Vitest | 5.1 | `package.json` de cada paquete con pruebas (ADR-0026) | Sprint 1.4 |
 | json-schema-to-typescript | 16 | `packages/types` (ADR-0026) | Sprint 1.4 |
 | @cfworker/json-schema | 4.1 | `packages/validator` (ADR-0027) | Sprint 1.4 |
