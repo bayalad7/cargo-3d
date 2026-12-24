@@ -5,8 +5,8 @@ Este capítulo usa las candidatas de la sesión 1.2.2, en `backend/internal/engi
 con un programa aparte antes de escribirlo.
 
 `Candidates` responde: «si pongo esta pieza con su esquina en este punto, ¿en qué orientaciones cabe?». Para eso
-recorre una lista (slice), recuerda lo que ya vio (mapa) y arma otra lista con el resultado. Son las tres ideas del
-capítulo.
+recorre una lista (slice) y arma otra con el resultado. La tercera idea del capítulo, el mapa, se ve en
+`checkAccounting`, de `optimize.go`.
 
 ## 1. Un slice es una vista de un arreglo
 
@@ -93,32 +93,34 @@ slice **se comparte**, no se copia.
 
 ## 2. Un mapa como conjunto
 
+`checkAccounting` revisa que el plan no coloque dos veces la misma unidad. Para eso recuerda las que ya vio:
+
 ```go
-seen := make(map[Dimensions]bool, len(orientations))
+seen := make(map[unitKey]bool) // unitKey tiene dos campos: id e instance
 ```
 
 `map[Llave]Valor` guarda pares llave–valor y encuentra una llave sin recorrer todo. Con valores `bool` sirve como
-**conjunto**: «¿ya vi estas medidas?».
+**conjunto**: «¿ya vi esta unidad?».
 
 ```go
-if seen[d] {   // leer una llave que no está regresa el valor cero: false
-	continue
+if seen[key] { // leer una llave que no está regresa el valor cero: false
+	return fmt.Errorf("%w: colocó dos veces …", ErrPlanAccounting)
 }
-seen[d] = true
+seen[key] = true
 ```
 
-- **Llaves struct.** La llave es `Dimensions`, un struct. Se puede porque todos sus campos son comparables (`int64`):
-  dos `Dimensions` con los mismos tres números son la misma llave. Un struct con un slice adentro no puede ser llave.
-- **Saber si existe.** `v, ok := seen[d]` regresa además `ok`, que dice si la llave estaba. Con un conjunto de `bool`
+- **Llaves struct.** La llave es `unitKey`, un struct. Se puede porque sus dos campos son comparables (`string` e
+  `int64`): dos `unitKey` con la misma pieza y el mismo número son la misma llave. Un struct con un slice adentro no puede ser llave.
+- **Saber si existe.** `v, ok := seen[key]` regresa además `ok`, que dice si la llave estaba. Con un conjunto de `bool`
   no hace falta: «no está» y «está en false» se tratan igual.
 - **Trampa: mapa `nil`.** `var m map[string]int` es un mapa `nil`. Leerlo funciona (regresa el valor cero) y
   `len(m)` es 0, pero **escribir en él detiene el programa** (`panic: assignment to entry in nil map`). Por eso
   `seen` se crea con `make`.
 
-### Para qué sirve aquí: piezas cúbicas
+### Cuándo no usar un mapa: piezas cúbicas
 
-Una caja de 1 000 × 1 000 × 1 000 mide lo mismo en las seis orientaciones. Sin el conjunto, `Candidates` regresaría
-seis candidatas idénticas y el algoritmo probaría seis veces lo mismo. Con el conjunto queda una:
+Una caja de 1 000 × 1 000 × 1 000 mide lo mismo en las seis orientaciones. Si `Candidates` no
+quitara las repetidas, regresaría seis candidatas idénticas y el algoritmo probaría seis veces lo mismo. Así queda una:
 
 | Pieza | Orientaciones que dan cajas distintas | Candidatas |
 |---|---|---|
@@ -130,12 +132,31 @@ seis candidatas idénticas y el algoritmo probaría seis veces lo mismo. Con el 
 Se queda **la primera** de cada grupo según el orden de la lista: con `allowedOrientations = ["WLH", "LWH"]`, la
 cúbica sale como WLH.
 
+Hasta la sesión 1.4.4, las repetidas se buscaban con un mapa, `map[Dimensions]bool`. Hoy se recorre la lista:
+
+```go
+repeated := slices.ContainsFunc(candidates, func(prev Candidate) bool {
+	return prev.Box.DXMM == d.DXMM && prev.Box.DYMM == d.DYMM && prev.Box.DZMM == d.DZMM
+})
+```
+
+Buscar en un mapa no recorre todas las llaves, pero cada búsqueda tiene un costo fijo: calcular dónde va la llave. Con a lo más seis elementos, comparar uno por uno es más barato. Medido con `BenchmarkCandidates`
+(Apple M4, Go 1.27):
+
+| Pieza | Con mapa | Recorriendo la lista |
+|---|---|---|
+| Seis giros distintos | 240 ns | 160 ns |
+| Cúbica | 89 ns | 40 ns |
+
+Es una regla para listas muy cortas en código que se llama miles de veces. En `checkAccounting`, con cientos de
+unidades, el mapa es lo correcto.
+
 ### Trampa: el orden de un mapa cambia en cada ejecución
 
 Recorrer un mapa con `for k := range m` da las llaves en un orden que Go cambia a propósito en cada ejecución. En una
 prueba, 50 recorridos de un mapa de 20 llaves dieron más de diez órdenes distintos (el número cambia en cada corrida). El motor tiene que dar el **mismo plan con la misma
-entrada**, así que nunca decide recorriendo un mapa: el orden de las candidatas lo da el slice de orientaciones, y el
-mapa solo responde «¿ya la vi?».
+entrada**, así que nunca decide recorriendo un mapa: el orden lo da siempre un slice, y el mapa solo responde «¿ya la
+vi?».
 
 ## 3. Ciclos
 
@@ -225,7 +246,8 @@ resultado se guarda en el mismo campo (`p.points = …`) y el slice viejo ya no 
 |---|---|
 | `make` con capacidad | `ValidationError.Unwrap` en `errors.go` |
 | `append` sobre un slice `nil` | `CargoItem.Candidates` en `candidates.go` |
-| Mapa como conjunto con llave struct | `seen` en `CargoItem.Candidates` |
+| Mapa como conjunto con llave struct | `seen` en `checkAccounting` (`optimize.go`) |
+| Buscar en una lista corta sin mapa | `slices.ContainsFunc` en `CargoItem.candidatesIn` |
 | `slices.Clone` para no compartir el arreglo de fondo | `CargoItem.Orientations` en `orientation.go`, probado por `TestOrientationsReturnsACopy` |
 | Parámetro variádico y `s...` | `withOrientations` en `candidates_test.go` |
 | `slices.Equal` para comparar slices (no se puede con `==`) | `TestCandidatesKeepAllowedOrientationsThatFit` |

@@ -1,0 +1,137 @@
+package engine
+
+import (
+	"bufio"
+	"bytes"
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// Los benchmarks miden cuánto tarda el código. No corren con "go test": hay
+// que pedirlos con -bench.
+//
+//	go test -run '^$' -bench Optimize -benchmem ./backend/internal/engine
+//
+// -run '^$' no corre ninguna prueba normal, -bench elige los benchmarks por
+// nombre y -benchmem agrega la memoria.
+//
+// # Nota de aprendizaje: testing.B
+//
+// Un benchmark se llama BenchmarkAlgo y recibe un *testing.B. Lo que se mide va
+// dentro de "for b.Loop()": Go repite ese ciclo hasta juntar cerca de un
+// segundo y divide el tiempo entre las vueltas. Lo que está antes del ciclo
+// (leer archivos, armar la entrada) no se cuenta. Loop también evita que el
+// compilador borre una llamada cuyo resultado nadie usa.
+
+// BenchmarkOptimize mide un plan completo con cargas de varios tamaños y
+// formas. Con las mismas 1 000 unidades, el tiempo cambia mucho según cuántas
+// son iguales, así que hay dos cargas de ese tamaño.
+//
+// Además del tiempo reporta la ocupación de volumen (vol%) y las unidades de
+// la entrada, para no leer una mejora de tiempo que empeoró el plan.
+func BenchmarkOptimize(b *testing.B) {
+	loads := []struct {
+		name string
+		in   EngineInput
+	}{
+		{"chica/CS-001", fixtureInput(b, "cs-001/input.json")},
+		{"mediana/BR7-009", brInput(b, 7, 9)},
+		{"grande/BR1-065", brInput(b, 1, 65)}, // la de más unidades de las 1 500
+		{"cabe todo/100", syntheticInput(20, 5)},
+		{"sintetica/1000 de 100 tipos", syntheticInput(100, 10)},
+		{"sintetica/1000 distintas", syntheticInput(1000, 1)}, // el peor caso
+	}
+	for _, load := range loads {
+		b.Run(load.name, func(b *testing.B) {
+			var plan LoadPlan
+			for b.Loop() {
+				var err error
+				plan, err = Optimize(load.in)
+				if err != nil {
+					b.Fatal(err)
+				}
+			}
+			// ReportMetric agrega una columna propia a la salida.
+			b.ReportMetric(100*plan.Metrics.VolumeUtilization, "vol%")
+			b.ReportMetric(float64(plan.Metrics.PlacedCount+plan.Metrics.UnplacedCount), "unidades")
+		})
+	}
+}
+
+// BenchmarkCandidates mide la función que el algoritmo llama más veces: una
+// por cada punto y cada unidad (P-030). La pieza cúbica da la misma caja en
+// las seis orientaciones, así que casi todo su trabajo es quitar repetidas.
+func BenchmarkCandidates(b *testing.B) {
+	space := Box{DXMM: 5900, DYMM: 2395, DZMM: 2352}
+	items := []struct {
+		name string
+		item CargoItem
+	}{
+		{"seis giros", CargoItem{ID: "a", LengthMM: 1200, WidthMM: 800, HeightMM: 600}},
+		{"cubica", CargoItem{ID: "a", LengthMM: 1000, WidthMM: 1000, HeightMM: 1000}},
+		{"no cabe", CargoItem{ID: "a", LengthMM: 9000, WidthMM: 9000, HeightMM: 9000}},
+	}
+	for _, tt := range items {
+		b.Run(tt.name, func(b *testing.B) {
+			for b.Loop() {
+				tt.item.Candidates(Point{}, space)
+			}
+		})
+	}
+}
+
+// brInput lee un problema BR de engine/fixtures/br/: set es el conjunto y
+// problem, la línea del archivo.
+//
+// Go: recibe testing.TB, la interfaz que cumplen *testing.T y *testing.B; así
+// la misma ayuda sirve en pruebas y en benchmarks.
+func brInput(tb testing.TB, set, problem int) EngineInput {
+	tb.Helper()
+	file, err := os.Open(filepath.Join(fixturesDir, "..", "br", fmt.Sprintf("br%d.jsonl", set)))
+	if err != nil {
+		tb.Fatal(err)
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for line := 1; scanner.Scan(); line++ {
+		if line < problem {
+			continue
+		}
+		in, err := DecodeInput(bytes.NewReader(scanner.Bytes()))
+		if err != nil {
+			tb.Fatalf("BR%d, problema %d: %v", set, problem, err)
+		}
+		return in
+	}
+	tb.Fatalf("BR%d no tiene problema %d (error al leer: %v)", set, problem, scanner.Err())
+	return EngineInput{}
+}
+
+// syntheticInput arma una carga de una caja de 53' con types tipos de pieza y
+// quantity unidades de cada uno. Usa una semilla fija: siempre es la misma.
+//
+// Una unidad que no cabe recorre todos los puntos: es lo más lento. Si hay
+// varias iguales, solo lo hace la primera (packer.noFit); con todas distintas
+// (quantity 1), lo hace cada una.
+func syntheticInput(types int, quantity int64) EngineInput {
+	rng := rand.New(rand.NewPCG(1, 1))
+	side := func() int64 { return 200 + rng.Int64N(801) } // de 200 a 1 000 mm
+
+	items := make([]CargoItem, types)
+	for i := range items {
+		items[i] = CargoItem{ID: fmt.Sprintf("item-%d", i), LengthMM: side(), WidthMM: side(), HeightMM: side(), WeightKG: 1, Quantity: quantity}
+	}
+	return EngineInput{
+		SchemaVersion: Version,
+		Container: Container{
+			ID:           "53dv",
+			Sections:     []Section{{ID: "main", LengthMM: 16000, WidthMM: 2500, HeightMM: 2700}},
+			MaxPayloadKG: 20000,
+		},
+		Items: items,
+	}
+}

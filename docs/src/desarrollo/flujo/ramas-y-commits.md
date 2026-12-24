@@ -28,7 +28,7 @@ editar ──► revisar en local ──► commit en develop ──► git push
    go test ./backend/...
    pnpm test                 # si tocaste packages/ o contracts/
    pnpm lint                 # igual: revisa los tipos
-   pnpm bank                 # si tocaste el motor, el validador o los fixtures (unos 17 s)
+   pnpm bank                 # si tocaste el motor, el validador o los fixtures (unos 22 s)
    mdbook build docs         # si tocaste docs/
    ```
 

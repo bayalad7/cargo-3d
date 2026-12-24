@@ -23,8 +23,9 @@ import (
 // Guarda una COPIA de la pieza (CargoItem, no *CargoItem). Un puntero a un
 // elemento de un slice deja de apuntar a la lista si alguien le hace append y
 // Go la mueve a otro lugar de la memoria (capítulo 06 de la guía). La copia
-// mide unos 128 bytes; con 1 000 unidades son 128 KB, nada. Si los benchmarks
-// de la 1.4.4 dicen otra cosa, se revisa (P-030).
+// mide unos 128 bytes; con 1 000 unidades son 128 KB, nada. En la sesión 1.4.4
+// se midió el algoritmo con los métodos de CargoItem por puntero y no fue más
+// rápido (P-030, capítulo 06).
 //
 // Ojo: la copia es superficial. AllowedOrientations, Stackable y los demás
 // campos puntero o slice siguen compartiendo sus datos con la pieza original.

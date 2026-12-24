@@ -130,9 +130,18 @@ el compilador no la duplica. Solo importa si la función hace casi nada y se lla
 eso. Y un puntero tampoco es gratis: obliga a pensar quién más ve ese valor.
 
 **Cómo usar el dato:** es un orden de magnitud, no una regla. Un micro-benchmark depende del compilador y del equipo, y
-este no se puede repetir desde el repo; la medición reproducible, con el algoritmo real, es la de la sesión 1.4.4, y
-ella es la que decide un cambio. Hasta entonces, se elige por las cuatro
-preguntas y no por el tamaño.
+este no se puede repetir desde el repo. En la sesión 1.4.4 se midió lo que decide, el algoritmo real, con todos los
+métodos de `CargoItem` por valor y por puntero (tres corridas alternadas de cada uno):
+
+| Benchmark | Por valor | Por puntero |
+|---|---|---|
+| `Candidates` con la pieza cúbica | 40 ns | 29 ns |
+| `Optimize`, 129 unidades | 4,2 ms | 4,2 ms |
+| `Optimize`, 476 unidades | 33,2 ms | 34,1 ms |
+| `Optimize`, 1 000 unidades | 131 ms | 134 ms |
+
+La función aislada mejora y el programa completo no: el tiempo se va en revisar traslapes, no en copiar piezas. Por eso
+los métodos siguen con receptor de valor, y se elige por las cuatro preguntas y no por el tamaño.
 
 ## 4. Qué tipo cumple una interfaz: el conjunto de métodos
 
@@ -241,7 +250,7 @@ Se revisó cada puntero y cada struct grande que se copia, con las cuatro pregun
 | `NewLoadPlan` regresa `LoadPlan` (136 bytes) y no `*LoadPlan` | valor | **Correcto.** Se crea una vez; `LoadPlan` solo tiene métodos de puntero y Go toma la dirección solo |
 | `Box` (48), `Section` (72), `Container` (80), `Placement` (112) como receptores y parámetros | valor | **Correcto.** Solo leen; son chicos |
 | `validator.item(path, it CargoItem)` y `for i, item := range in.Items` en `Validate` | copian 120 bytes por pieza | **Sin problema.** La validación hace mucho más trabajo por pieza (textos, rangos, ids); la copia es ruido |
-| `CargoItem.Candidates` y `RotatedDimensions` (receptor de valor, 120 bytes) | copian al llamarse | **Sin problema hoy.** Son los únicos candidatos a una llamada muy repetida: el algoritmo del sprint 1.3 las llamará por cada punto extremo y cada pieza. Se mide en la 1.4.4 (junto con el mapa `seen`, P-030) antes de decidir; cambiar solo uno de los métodos de `CargoItem` a puntero rompería la regla de no mezclar receptores |
+| `CargoItem.Candidates` y `RotatedDimensions` (receptor de valor, 120 bytes) | copian al llamarse | **Sin problema.** El algoritmo las llama por cada punto extremo y cada pieza, así que se midieron en la 1.4.4 (P-030): por puntero, el plan completo no tarda menos. Cambiar solo uno de los métodos de `CargoItem` a puntero rompería la regla de no mezclar receptores |
 | `EngineInput.Validate` (receptor de valor, 120 bytes) | copia | **Sin problema.** Se llama una vez por petición |
 
 **Resultado:** no se encontró ningún puntero innecesario ni una copia que convenga cambiar hoy. El único lugar que

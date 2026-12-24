@@ -9,6 +9,10 @@ Cargas de ejemplo en JSON, **independientes del lenguaje** del motor. Cada entra
 `pnpm bank` corre el motor sobre todas, más 8 000 entradas al azar, y revisa cada plan con el
 [validador](../../docs/src/conceptos/validador.md) ([ADR-0028](../../docs/src/adr/0028-banco-de-pruebas.md)).
 
+La ocupación de cada BR con el motor de cierta fecha está en `engine/baseline/AAAA-MM-DD-br.csv`. Para comparar un
+cambio del algoritmo: `go run ./backend/cmd/plans -report -random 1` y después
+`diff engine/baseline/2026-12-24-br.csv build/bank/br.csv`.
+
 ## `casos/`
 
 Una carpeta por caso, `cs-NNN/`, con:

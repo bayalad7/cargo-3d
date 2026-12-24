@@ -1,5 +1,7 @@
 package engine
 
+import "slices" // buscar en un slice
+
 // Point es un punto en coordenadas del equipo, en mm (x hacia la puerta, y
 // hacia arriba, z hacia la derecha; ADR-0015). Es donde el algoritmo prueba
 // poner la esquina mínima de una pieza: los puntos extremos del sprint 1.3
@@ -36,9 +38,12 @@ type Candidate struct {
 //
 // # Por qué así
 //
-// El resultado es determinista: el orden lo da el slice de orientaciones,
-// nunca el mapa de medidas vistas, porque Go recorre un mapa en un orden
-// distinto en cada ejecución. El mapa solo responde "¿ya la vi?".
+// El resultado es determinista: el orden lo da el slice de orientaciones.
+//
+// Las repetidas se buscan recorriendo la lista de candidatas, no con un mapa.
+// Son a lo más seis: comparar tres números unas pocas veces cuesta menos que
+// calcular dónde va cada llave en un mapa. Lo midió BenchmarkCandidates en la
+// sesión 1.4.4 (P-030, capítulo 05 de la guía).
 //
 // space es una Box y no un Section para que quien llama decida el espacio: el
 // tramo nominal (Section.Box) o, en el sprint 1.3, el tramo con su margen de
@@ -73,19 +78,6 @@ func (c CargoItem) candidatesIn(at Point, space Box, orientations []Orientation)
 	// ninguna orientación cabe se regresa así, nil, sin apartar nada.
 	var candidates []Candidate
 
-	// seen guarda las medidas de las candidatas que ya salieron.
-	//
-	// Se crea en cada llamada; en el sprint 1.3 Candidates se llama por cada
-	// punto y cada pieza. Si los benchmarks de la sesión 1.4.4 muestran que
-	// cuesta, con a lo más seis candidatas basta revisar la lista una por una
-	// (P-030).
-	//
-	// Go: un mapa con valores bool funciona como conjunto. Dimensions puede ser
-	// llave porque todos sus campos son comparables (int64): dos Dimensions con
-	// los mismos tres números son la misma llave. make crea el mapa vacío;
-	// escribir en un mapa nil (sin make) detiene el programa con panic.
-	seen := make(map[Dimensions]bool, len(orientations))
-
 	// Go: "for _, o := range orientations" recorre el slice en orden; en cada
 	// vuelta o es una COPIA del elemento. El _ descarta el índice, que aquí no
 	// se usa.
@@ -96,9 +88,14 @@ func (c CargoItem) candidatesIn(at Point, space Box, orientations []Orientation)
 			continue
 		}
 
-		// Leer una llave que no está regresa el valor cero (false): no hace
-		// falta preguntar con "v, ok :=" para saber si ya se vio.
-		if seen[d] {
+		// ¿Ya salió otra candidata con estas medidas? Go: slices.ContainsFunc
+		// recorre el slice y regresa true en cuanto la función da true para un
+		// elemento; con un slice nil regresa false. La función usa d, que es
+		// de afuera: es un cierre (capítulo 05b).
+		repeated := slices.ContainsFunc(candidates, func(prev Candidate) bool {
+			return prev.Box.DXMM == d.DXMM && prev.Box.DYMM == d.DYMM && prev.Box.DZMM == d.DZMM
+		})
+		if repeated {
 			continue
 		}
 
@@ -109,11 +106,6 @@ func (c CargoItem) candidatesIn(at Point, space Box, orientations []Orientation)
 		if !box.ContainedIn(space) {
 			continue
 		}
-
-		// Se marca como vista solo si cupo. Si no cupo, tampoco cabría otra
-		// orientación con las mismas medidas, así que da igual; marcarla aquí
-		// deja claro que seen son "las que ya están en la lista".
-		seen[d] = true
 
 		// Go: append regresa el slice que resulta, y hay que guardarlo: si no
 		// cabía en la capacidad, append crea un arreglo nuevo y el slice viejo

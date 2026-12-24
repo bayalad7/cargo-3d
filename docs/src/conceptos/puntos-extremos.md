@@ -13,14 +13,14 @@ ocupa los rangos semiabiertos `[x, x+dx)`, `[y, y+dy)` y `[z, z+dz)`.
 
 Se ordenan las unidades y se colocan una por una, cada una en el **mejor punto extremo**. Un punto extremo es una
 esquina libre que dejaron las piezas anteriores o las paredes, y donde una pieza nueva puede apoyar su esquina
-mínima. Esto se repite con dos variantes y se queda el mejor plan.
+mínima. Esto se repite con cuatro variantes y se queda el mejor plan.
 
 ```
  Optimize(entrada)
  │
  ├─ §5  revisión previa por pieza: ¿cabe en el equipo? ¿pasa la puerta? ¿pesa menos que la carga útil?
  │
- └─ §4  por cada variante (2 en la fase 1):
+ └─ §4  por cada variante (4; se corta si una ya colocó todo):
         ├─ §3  ordenar las unidades
         ├─ puntos = esquina del tramo y, si hay margen izquierdo, la del margen (§1)
         ├─ por cada unidad:
@@ -180,18 +180,18 @@ al 4. Después se ordenan con una **estrategia intercambiable**, de mayor a meno
 
 | Estrategia | Clave | Cuándo ayuda |
 |---|---|---|
-| **Volumen** (la de la fase 1) | `largo × ancho × alto` | Lo grande primero deja los huecos chicos para lo chico |
-| Área de base | `largo × ancho` (como viene) | Pisos parejos: las bases grandes abajo |
+| **Volumen** (variantes 1 y 2 de §4) | `largo × ancho × alto` | Lo grande primero deja los huecos chicos para lo chico |
+| Área de base (variantes 3 y 4) | `largo × ancho` (como viene) | Pisos parejos: las bases grandes abajo |
 | Peso | `weightKg` | Cuando el peso se acaba antes que el espacio, o para dejar lo pesado abajo |
 
 **Desempate:** por `id` de la pieza (orden de bytes, así que `"B"` va antes que `"a"`) y luego por número de unidad.
 Como los ids no se repiten, nunca empatan dos unidades distintas: con la misma entrada siempre sale el mismo orden,
 aunque las piezas vengan en otro orden en el JSON. Por eso basta `slices.SortFunc`, sin necesidad de un orden estable
 ([capítulo 05b](../aprendizaje/go/05b-funciones-como-valores.md)). La sesión 1.3.2 implementó las tres estrategias en
-`backend/internal/engine/units.go` (`expandUnits`, `byVolume`, `byBaseArea`, `byWeight` y `sortUnits`); la fase 1
-usa la de volumen y las otras quedan listas para §4 y para la metaheurística de la 2.2.
+`backend/internal/engine/units.go` (`expandUnits`, `byVolume`, `byBaseArea`, `byWeight` y `sortUnits`); `Optimize`
+usa las dos primeras (§4) y la de peso queda lista para la metaheurística de la 2.2.
 
-## §4 Varias pasadas: el mejor de dos planes
+## §4 Varias pasadas: el mejor de cuatro planes
 
 Una sola pasada voraz no puede «cambiar de opinión»: si los primeros pallets se pusieron a lo largo, los demás ya
 no caben atravesados. En CS-006 (reefer 20', 5 450 × 2 280, 12 EPAL de 1 200 × 800 que no se apilan) se ve así:
@@ -217,12 +217,14 @@ En la variante 2, el primer pallet se pone atravesado (800 sobre `x`, 1 200 sobr
 ya no cabe otro atravesado (1 200 + 1 200 > 2 280), así que entra a lo largo, y así se forman dos carriles: 6 de
 800 y 4 de 1 200 (los números del dibujo son el orden de colocación). CS-004 y CS-007 tienen el mismo patrón.
 
-Por eso `Optimize` corre la pasada con **dos variantes fijas** y se queda con la mejor:
+Por eso `Optimize` corre la pasada con **cuatro variantes fijas** y se queda con la mejor:
 
 | Variante | Orden de las piezas | Orden de las orientaciones |
 |---|---|---|
 | 1 | Volumen (§3) | El de la pieza: `allowedOrientations` como viene, o las 6 en el orden del contrato |
 | 2 | Volumen (§3) | El mismo, al revés |
+| 3 | Área de base (§3) | El de la pieza |
+| 4 | Área de base (§3) | El mismo, al revés |
 
 **Cuál plan gana**, comparando en este orden:
 
@@ -231,10 +233,13 @@ Por eso `Optimize` corre la pasada con **dos variantes fijas** y se queda con la
 3. más peso colocado;
 4. si todo empata, la variante con el número más chico.
 
-El resultado sigue siendo **determinista** y cuesta el doble que una pasada (milisegundos; ver §6). Las variantes
-son una lista fija en el código: agregar una (por ejemplo, área de base) es una línea, y el banco de pruebas de la
-1.4 dirá si conviene (P-033). La metaheurística de la 2.2 reemplaza esta lista por una búsqueda de verdad, en paralelo y con
-tiempo límite.
+El resultado sigue siendo **determinista** y cuesta a lo más cuatro pasadas (§6). Si una variante coloca todo y nada
+rebasa, las demás no se corren: a lo más empatarían, y en un empate gana la primera (`packer.isUnbeatable`).
+
+Las variantes 3 y 4 se agregaron en la sesión 1.4.4, después de medirlas con las 1 500 instancias BR (P-033): la
+ocupación media sube de 79,22 a 79,83 %. En algunas cargas la diferencia es grande: en el problema 1 de BR3, de 79,6 a
+84,4 %. Los 36 casos simulados colocan lo mismo que antes. La metaheurística de la 2.2
+reemplaza esta lista por una búsqueda de verdad, en paralelo y con tiempo límite.
 
 **Comprobado antes de escribir código:** con un prototipo desechable fuera del repo, los 29 fixtures de fase 1 de
 `engine/fixtures/casos/` dan exactamente su `.expect.json` con estas reglas. Con una sola variante fallan CS-004,
@@ -280,14 +285,14 @@ Con `n` unidades:
   del prototipo nunca pasaron de unos 320);
 - por cada unidad se recorren los puntos (`O(n)`), hasta 6 orientaciones y, por cada candidata, el traslape contra
   las piezas colocadas (`O(n)`);
-- en total, **`O(n³)` por pasada en el peor caso**, por 2 variantes. Generar y limpiar puntos también cuesta
+- en total, **`O(n³)` por pasada en el peor caso**, por 4 variantes. Generar y limpiar puntos también cuesta
   `O(n²)` por pieza, así que no cambia el orden.
 
 El corte de §2 (la primera candidata normal válida gana) hace que el caso típico sea mucho menor que el peor: las
 unidades que caben se resuelven en los primeros puntos. Lo caro son las que **no** caben, porque recorren todos los
 puntos antes de rendirse.
 
-**Estimación** (no es medición; la medición real con benchmarks es la de la sesión 1.4.4). Se contaron las
+**Estimación** (sesión 1.3.1, antes de escribir código; la medición está más abajo). Se contaron las
 revisiones de traslape del prototipo con piezas al azar en una caja de 53' y se multiplicaron por lo que tarda un
 `Intersects` en Go, unos 2 ns (medido aparte: 400 revisiones en 0,8 µs con Go 1.27 en un Apple M4):
 
@@ -299,14 +304,37 @@ revisiones de traslape del prototipo con piezas al azar en una caja de 53' y se 
 
 **Primera medición** (sesión 1.3.3, una corrida, Go 1.27 en un Apple M4, piezas al azar en una caja de 53', las 2
 variantes): 100 piezas en 5,3 ms, 300 en 77 ms y 1 000 (404 colocadas) en 0,48 s. La de 100 queda un poco arriba de
-lo estimado; las otras dos, dentro. No es un benchmark: la medición formal y repetible es la de la sesión 1.4.4.
+lo estimado; las otras dos, dentro.
 
-Para la fase 1 alcanza: la meta del producto es un plan en segundos. Lo que se medirá y, si pesa, se mejorará:
+**Medición con benchmarks** (sesión 1.4.4, Go 1.27 en un Apple M4, `BenchmarkOptimize`):
 
-- `CargoItem.Candidates` crea un mapa por llamada (P-030); con 6 orientaciones basta revisar una lista;
-- un índice espacial (por ejemplo, piezas agrupadas por franjas de `x`) para no revisar el traslape contra todas;
-- recordar las piezas que ya no cupieron. **Cuidado:** no es exacto, porque una pieza colocada después puede dar
-  el apoyo que faltaba. Hay que medir si cambia resultados antes de usarlo (P-033).
+| Carga | Unidades | 1.3.3, 2 variantes | Con las mejoras, 2 variantes | Hoy, 4 variantes |
+|---|---|---|---|---|
+| CS-001 | 21 | 0,041 ms | 0,032 ms | 0,060 ms |
+| Sintética que cabe completa (20 tipos) | 100 | 7,9 ms | 3,5 ms | 3,5 ms |
+| BR7, problema 9 | 129 | 9,7 ms | 4,2 ms | 8,1 ms |
+| BR1, problema 65 (la más grande de BR) | 476 | 98 ms | 33 ms | 55 ms |
+| Sintética, 100 tipos de 10 piezas | 1 000 | 692 ms | 132 ms | 338 ms |
+| **Sintética, 1 000 piezas distintas** | 1 000 | 995 ms | 840 ms | **2 039 ms** |
+
+**El peor caso empeoró.** Las variantes 3 y 4 duplican las pasadas, y las mejoras de tiempo solo lo compensan cuando hay
+piezas repetidas o cuando todo cabe. Con 1 000 piezas distintas que no caben, un plan tarda 2 s, el doble que antes. Se
+aceptó por la ocupación que ganan; antes de abrir la API a cargas de cualquier tamaño hace falta un límite de tiempo
+(P-039).
+
+La tabla completa, con la ocupación de cada caso y conjunto, es la línea base de la
+[bitácora del 24 de diciembre](../bitacora/2026-12-24-linea-base.md).
+
+Las dos mejoras de tiempo dan **exactamente los mismos planes**:
+
+- **Recordar la pieza que no cupo** (`packer.noFit`). Las unidades de una pieza van seguidas; si una no cabe, la
+  siguiente tampoco, porque no ha cambiado nada. El recuerdo se borra al colocar cualquier pieza, que puede dar el apoyo
+  que faltaba. `TestRememberingWhatDidNotFitNeverChangesThePlan` compara los planes con y sin él.
+- **Quitar repetidas sin un mapa** en `CargoItem.candidatesIn` (P-030): con a lo más seis candidatas basta revisar la
+  lista.
+
+Para los casos de la fase 1 alcanza: ninguno llega a 1 ms. Queda como idea un índice espacial (por ejemplo,
+piezas agrupadas por franjas de `x`) para no revisar el traslape contra todas.
 
 ## §7 Ejemplo a mano: 3 piezas en un contenedor chico
 
@@ -429,6 +457,10 @@ alto, así que gana la primera que mide 200 sobre `y`:
 En la variante 2, `c` queda en `(600, 300, 0)` con `WLH`, 300 × 200 × 400. El volumen y el peso son los mismos y no
 hay sobredimensionadas, así que **gana la variante 1** por el último desempate (§4).
 
+Las variantes 3 y 4 dan aquí lo mismo que la 1 y la 2, porque por área de base el orden también es `a`, `b`, `c`
+(300 000, 200 000 y 120 000 mm²). Desde la sesión 1.4.4, `Optimize` ni siquiera corre de la 2 en adelante con esta
+carga: la 1 ya colocó las tres piezas sin rebasar.
+
 ## §8 Qué queda fuera de la fase 1
 
 | Regla | Qué falta | Dónde llega |
@@ -469,7 +501,8 @@ así que en la variante 2 sale `WLH`. `Candidates` sigue igual por fuera y llama
 
 **Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 36 fixtures de
 `engine/fixtures/casos/`, todos dan su `.expect.json` y cada plan pasa revisiones físicas escritas aparte del
-algoritmo. `TestOptimizeCS006SecondVariantWins` deja escrito por qué hacen falta dos variantes.
+algoritmo. `TestOptimizeCS006SecondVariantWins` deja escrito por qué se prueban las
+orientaciones al revés, y `TestBaseAreaVariantWinsWhenVolumeOrderLosesSpace`, por qué se ordena también por área.
 
 Las métricas del plan (`LoadPlan.Metrics`) las calcula `computeMetrics` al final de `Optimize`, a partir del plan
 elegido y no de las sumas del algoritmo: la misma función revisa los 27 ejemplos de salida del contrato

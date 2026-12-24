@@ -44,11 +44,14 @@ El algoritmo completo, con ejemplo, está en [Puntos extremos](../conceptos/punt
    - nada encima de una pieza con `stackable: false`, tampoco cuando la no apilable entra después, debajo de otra
      (precisado el 2026-12-24, sesión 1.4.3).
 4. **Ordenamiento de unidades** por volumen, de mayor a menor, con desempate por id y número de unidad. Área de base
-   y peso quedan como estrategias intercambiables.
+   y peso quedan como estrategias intercambiables (área de base se usa desde la sesión 1.4.4, punto 5).
 5. **Dos pasadas deterministas:** volumen con el orden de orientaciones de la pieza, y volumen con ese orden al
    revés.
    - Gana el plan con más volumen; si empatan, menos sobredimensionadas; si siguen empatados, más peso; al final, la
      primera variante.
+   - **Ampliado el 2026-12-24 (sesión 1.4.4) a cuatro pasadas:** las mismas dos, también por área de base. Medido con
+     BR1 a BR15, la ocupación media sube de 79,22 a 79,83 %. Si una pasada coloca todo sin rebasar, no se corren las
+     demás.
 6. **Motivos de no colocación** en el orden del contrato:
    - una revisión previa por pieza (dimensiones, puerta, peso de una unidad);
    - por unidad durante la pasada (peso restante y espacio). El límite de peso va en la sesión 1.3.3 con la
@@ -72,10 +75,10 @@ El algoritmo completo, con ejemplo, está en [Puntos extremos](../conceptos/punt
 - **Positivas:**
   - Las sesiones 1.3.2 a 1.3.4 tienen un diseño cerrado y un ejemplo exacto (§7 del concepto) para su prueba.
   - El orden de carga de la nariz a la puerta deja listo el orden de descarga de la 2.1.
-  - Las dos pasadas dan una primera línea base contra la cual medir la metaheurística.
+  - Las pasadas dan una primera línea base contra la cual medir la metaheurística.
 - **Negativas / costos:**
-  - El peor caso es `O(n³)` por pasada; con 1 000 unidades se estima menos de un segundo, sin medir aún (sesión
-    1.4.4, P-030).
+  - El peor caso es `O(n³)` por pasada; con 1 000 unidades se midieron 0,34 s si hay 100 tipos y 2,0 s si todas
+    son distintas (sesión 1.4.4; con dos pasadas eran 0,84 s). Falta un límite de tiempo antes de la API (P-039).
   - Una pieza sobredimensionada rebasa desde la esquina del margen en lugar de quedar centrada (se revisa en la
     2.1.5, con P-023).
   - El apoyo es solo «algo de contacto»; el porcentaje mínimo llega en la 2.1.

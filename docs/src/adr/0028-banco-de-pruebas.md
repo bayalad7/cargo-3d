@@ -43,7 +43,7 @@ Medido antes de decidir: el motor resuelve las 1 500 instancias en 11 s, una tra
 - **Un error encontrado el primer día:** el motor metía una pieza no apilable justo debajo de otra ya colocada, que
   quedaba apoyada en ella. Salió en 11 de 24 000 entradas al azar (tres semillas) y en ningún caso ni instancia BR.
   Corregido en `packer.valid`; los planes de los casos y de BR no cambiaron.
-- **Positivas:** 9 536 planes revisados en unos 17 s. Se comprobó que el banco falla con diez errores puestos a
+- **Positivas:** 9 536 planes revisados en unos 17 s (22 s desde la sesión 1.4.4, con cuatro variantes). Se comprobó que el banco falla con diez errores puestos a
   propósito en el motor: traslape, flotar, no apilable, peso (dos), puerta, sobredimensión, giros, coordenadas y volumen.
 - **Negativas / costos:** el repo crece 6,6 MB (unos 0,5 MB comprimidos). Al cambiar `schemaVersion` hay que volver a
   correr `scripts/banco/convert-br.mjs`, que necesita los originales en `docs/datos/br/`.

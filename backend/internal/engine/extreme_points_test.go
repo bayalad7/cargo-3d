@@ -1,6 +1,9 @@
 package engine
 
 import (
+	"fmt"
+	"math/rand/v2"
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -246,6 +249,50 @@ func TestContainsPointIsHalfOpen(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := b.containsPoint(tt.p); got != tt.want {
 				t.Errorf("containsPoint(%+v) = %v, quería %v", tt.p, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestRememberingWhatDidNotFitNeverChangesThePlan compara la pasada normal con
+// una que olvida noFit antes de cada unidad y busca lugar para todas: los
+// planes tienen que ser idénticos.
+//
+// Se prueba con el orden por volumen y con las unidades revueltas. Revueltas,
+// entre dos unidades de la misma pieza se colocan otras que pueden darle el
+// apoyo que faltaba: ahí se nota si noFit no se borra a tiempo.
+func TestRememberingWhatDidNotFitNeverChangesThePlan(t *testing.T) {
+	loads := map[string]EngineInput{"sintética": syntheticInput(20, 15)}
+	for _, set := range []int{1, 4, 7, 10, 15} {
+		loads[fmt.Sprintf("BR%d", set)] = brInput(t, set, 1)
+	}
+
+	for name, in := range loads {
+		t.Run(name, func(t *testing.T) {
+			checks := make(map[string]itemCheck, len(in.Items))
+			for _, it := range in.Items {
+				checks[it.ID] = precheckItem(in.Container, it)
+			}
+			// order 0 es el orden por volumen; los demás, revueltos con una
+			// semilla fija.
+			for order := range 6 {
+				units := expandUnits(in.Items)
+				sortUnits(units, byVolume)
+				if order > 0 {
+					rng := rand.New(rand.NewPCG(uint64(order), 0))
+					rng.Shuffle(len(units), func(i, j int) { units[i], units[j] = units[j], units[i] })
+				}
+
+				got := runPass(in.Container, in.Container.Sections[0], units, checks, false)
+
+				want := newPacker(in.Container, in.Container.Sections[0])
+				for _, u := range units {
+					want.noFit = ""
+					want.pack(u, checks[u.item.ID].useful, checks[u.item.ID].reason)
+				}
+				if !reflect.DeepEqual(got.plan, want.plan) {
+					t.Errorf("orden %d: recordar cambió el plan: %d colocadas contra %d", order, len(got.plan.Placements), len(want.plan.Placements))
+				}
 			}
 		})
 	}

@@ -38,6 +38,7 @@ type options struct {
 	root   string // carpeta raíz del repo
 	random int    // cuántas entradas al azar se crean
 	seed   uint64 // semilla: la misma da siempre las mismas entradas
+	report bool   // además, medir tiempo y ocupación (report.go)
 }
 
 // planRecord es una línea de plans.jsonl: el plan y de qué entrada salió.
@@ -65,6 +66,7 @@ func main() {
 	flag.StringVar(&opts.root, "root", ".", "carpeta raíz del repo")
 	flag.IntVar(&opts.random, "random", 8000, "cuántas entradas al azar crear")
 	flag.Uint64Var(&opts.seed, "seed", 1, "semilla de las entradas al azar")
+	flag.BoolVar(&opts.report, "report", false, "medir tiempo y ocupación de los casos y las BR (cerca de minuto y medio más)")
 	flag.Parse()
 
 	// Toda la lógica vive en run, que regresa un error. os.Exit termina el
@@ -88,11 +90,14 @@ func run(opts options, out io.Writer) error {
 	dir := filepath.Join(opts.root, outputDir)
 	plansPath := filepath.Join(dir, "plans.jsonl")
 
-	// Los planes de la corrida anterior se borran antes que nada: si esta
+	// Los resultados de la corrida anterior se borran antes que nada: si esta
 	// falla, el validador tiene que encontrar que no hay planes, no aprobar
-	// los viejos. Que todavía no existan no es un problema.
-	if err := os.Remove(plansPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
+	// los viejos, y nadie debe tomar un reporte viejo por nuevo. Que todavía
+	// no existan no es un problema.
+	for _, path := range []string{plansPath, filepath.Join(dir, reportFile), filepath.Join(dir, instancesFile)} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
 	}
 
 	if opts.random < 1 {
@@ -140,8 +145,14 @@ func run(opts options, out io.Writer) error {
 	if err := writeLines(plansPath, records); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "Motor: %d planes en %s\n", len(records), filepath.Join(outputDir, "plans.jsonl"))
-	return err
+	if _, err := fmt.Fprintf(out, "Motor: %d planes en %s\n", len(records), filepath.Join(outputDir, "plans.jsonl")); err != nil {
+		return err
+	}
+
+	if opts.report {
+		return writeReport(dir, cases, out)
+	}
+	return nil
 }
 
 // summarize junta los primeros errores en uno solo y dice cuántos faltan.

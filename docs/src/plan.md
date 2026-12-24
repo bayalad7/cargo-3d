@@ -137,7 +137,7 @@ en segundos y la web la muestra en 3D.
 
 - [x] `packages/validator` en TypeScript: sin traslapes, todo dentro del equipo, peso respetado.
 - [x] Banco de pruebas con BR1 a BR15 en `engine/fixtures/br/` y los casos simulados.
-- [ ] Benchmarks con `testing.B` y línea base de ocupación registrada en la bitácora.
+- [x] Benchmarks con `testing.B` y línea base de ocupación registrada en la bitácora.
 - [ ] Guía de Go: capítulos 07 y 08.
 
 ### Sprint 1.5 — Endpoint de optimización

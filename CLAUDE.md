@@ -208,6 +208,7 @@ docs/                    mdBook: plan, prompts, ADRs, conceptos, catálogos, apr
 .claude/skills/          comandos de Claude Code del proyecto
 .claude/agents/          subagentes del proyecto (investigador-logistico)
 docker-compose.yml       PostgreSQL (y la API con --profile api)
+engine/baseline/          ocupación de cada instancia BR por fecha, para comparar versiones del algoritmo
 scripts/contratos/        render-examples.mjs: dibuja equipo.svg en cada ejemplo
 scripts/banco/            convert-br.mjs: convierte las instancias BR de docs/datos/br/ en fixtures
 scripts/servicios/        levantar y detener el entorno de desarrollo (.ps1/.cmd Windows, .sh/.command macOS/Linux)
@@ -239,7 +240,9 @@ docker compose --profile api up --build   # API dentro de Docker
 node scripts/contratos/render-examples.mjs  # regenera equipo.svg de cada ejemplo (o pnpm examples:render)
 mdbook serve docs --open              # sitio de documentación
 pnpm test                             # pruebas de los paquetes de TypeScript (Vitest); revisa contracts/examples/
-pnpm bank                             # motor + validador sobre los 36 casos, 1 500 BR y 8 000 entradas al azar (unos 17 s)
+pnpm bank                             # motor + validador sobre los 36 casos, 1 500 BR y 8 000 entradas al azar (unos 22 s)
+go test -run '^$' -bench . -benchmem ./backend/internal/engine   # benchmarks del motor
+go run ./backend/cmd/plans -report -random 1   # tiempo y ocupación de casos y BR en build/bank/ (minuto y medio; línea base en engine/baseline/)
 pnpm lint                             # revisa los tipos de todos los paquetes
 pnpm --filter @cargo-3d/types generate   # regenera los tipos; obligatorio al cambiar engine.schema.json (ADR-0026)
 pnpm --filter @cargo-3d/ui lint       # revisa los tipos del sistema de diseño
@@ -248,14 +251,14 @@ pnpm --filter @cargo-3d/ui build:preview   # compila la vista previa (abrir pack
 
 ## Estado
 
-- **Fase actual:** 1 — prueba de concepto. Sprint 1.3 cerrado el 2026-12-23 (el 1.2, el 2026-11-27; el 1.1, el 2026-11-26); en curso el sprint 1.4 (validador independiente y banco de pruebas): sesiones 1.4.1 (`packages/types`, ADR-0026), 1.4.2 (`validatePlan`, ADR-0027) y 1.4.3 (banco de pruebas con BR1 a BR15, `pnpm bank`, ADR-0028) terminadas. Diseño del algoritmo en ADR-0025 y `conceptos/puntos-extremos.md`. Servidor con `/health`; el motor tiene los tipos, la lectura y la validación de la entrada, la geometría de cajas (`Box`, con pruebas de fuzzing) y las candidatas por orientación; el algoritmo de puntos extremos (`Optimize`, con límite de peso; los 36 fixtures de casos dan su resultado); las métricas del plan (`computeMetrics`: ocupación de volumen y de peso, colocadas y no colocadas) salen en el plan.
+- **Fase actual:** 1 — prueba de concepto. Sprint 1.3 cerrado el 2026-12-23 (el 1.2, el 2026-11-27; el 1.1, el 2026-11-26); en curso el sprint 1.4 (validador independiente y banco de pruebas): sesiones 1.4.1 (`packages/types`, ADR-0026), 1.4.2 (`validatePlan`, ADR-0027), 1.4.3 (banco de pruebas con BR1 a BR15, `pnpm bank`, ADR-0028) y 1.4.4 (benchmarks y línea base: cuatro variantes, ocupación media de BR 79,83 %) terminadas. Diseño del algoritmo en ADR-0025 y `conceptos/puntos-extremos.md`. Servidor con `/health`; el motor tiene los tipos, la lectura y la validación de la entrada, la geometría de cajas (`Box`, con pruebas de fuzzing) y las candidatas por orientación; el algoritmo de puntos extremos (`Optimize`, con límite de peso; los 36 fixtures de casos dan su resultado); las métricas del plan (`computeMetrics`: ocupación de volumen y de peso, colocadas y no colocadas) salen en el plan.
 - **Nivel de comentarios Go:** máximo (casi cada línea). Al cerrar el sprint 1.2 Benjamín se siente cómodo con Go (slices, mapas, punteros, fuzzing) y prefiere mantener el nivel máximo un sprint más.
 - **Contrato del motor:** `contracts/engine.schema.json` v0.2.0, 27 ejemplos válidos y 17 inválidos en `contracts/examples/` (ADR-0015, 0016 y 0017).
   Escrito con datos sintéticos; catálogo canónico en `contracts/equipment.json` (26 equipos, cada uno con su ejemplo o la razón de no tenerlo) y `equipo.svg` en cada ejemplo.
 - **Datos:** no hay cargas reales; se usan los 29 casos simulados de `docs/src/casos/` (ADR-0020), convertidos en 36 fixtures
   en `engine/fixtures/casos/` (sesión 1.1.5). Las pruebas con cargas reales empiezan con la v0.2.0 (P-022).
-- **Siguiente paso:** sesión 1.4.4 (benchmarks y línea base de ocupación; P-030 y P-033).
+- **Siguiente paso:** sesión 1.4.5 (capítulos 07 y 08 de la guía; P-031), y después `/cerrar-sprint 1.4`.
 - **Sistema de diseño:** base lista en `packages/ui` (2026-11-21, fuera del plan); se conecta a `apps/web` en el sprint 1.6.
-- **Pendientes:** registro completo en `docs/src/pendientes.md` (P-001 a P-038). El de Benjamín más urgente:
-  P-038 (revisar la CI en GitHub tras el push) y P-022 (empresa para las pruebas reales, v0.2.0).
-- **Última sesión:** 2026-12-24, sesión 1.4.3 (banco de pruebas y corrección del motor con piezas no apilables). Antes: 2026-12-23, sesión 1.4.2 (reglas del validador y contrato 0.2.0); el mismo día: sesión 1.4.1 (paquete del validador y tipos generados) y cierre del sprint 1.3 (sesión 1.3.5), tras la sesión 1.3.4 (métricas del plan; sección 2.1 de la guía). Antes, el mismo día: sesión 1.3.3 (`Optimize`: colocación por puntos extremos), sesión 1.3.2 (ordenamiento de piezas, capítulo 05b) y sesión 1.3.1 (diseño del algoritmo de puntos extremos, ADR-0025; el prototipo comprobó los 29 fixtures de fase 1). Antes: 2026-11-27, cierre del sprint 1.2 (tras la sesión 1.2.4: capítulo 06, punteros). Antes, el mismo día: sesión 1.2.3 (fuzzing); el 2026-11-26: sesiones 1.1.2 a 1.2.2, ADR-0022, 0023 y 0024.
+- **Pendientes:** registro completo en `docs/src/pendientes.md` (P-001 a P-040). El de Benjamín más urgente:
+  P-022 (empresa para las pruebas reales, v0.2.0).
+- **Última sesión:** 2026-12-24, sesión 1.4.4 (benchmarks y línea base). Antes, el mismo día: sesión 1.4.3 (banco de pruebas y corrección del motor con piezas no apilables). Antes: 2026-12-23, sesión 1.4.2 (reglas del validador y contrato 0.2.0); el mismo día: sesión 1.4.1 (paquete del validador y tipos generados) y cierre del sprint 1.3 (sesión 1.3.5), tras la sesión 1.3.4 (métricas del plan; sección 2.1 de la guía). Antes, el mismo día: sesión 1.3.3 (`Optimize`: colocación por puntos extremos), sesión 1.3.2 (ordenamiento de piezas, capítulo 05b) y sesión 1.3.1 (diseño del algoritmo de puntos extremos, ADR-0025; el prototipo comprobó los 29 fixtures de fase 1). Antes: 2026-11-27, cierre del sprint 1.2 (tras la sesión 1.2.4: capítulo 06, punteros). Antes, el mismo día: sesión 1.2.3 (fuzzing); el 2026-11-26: sesiones 1.1.2 a 1.2.2, ADR-0022, 0023 y 0024.

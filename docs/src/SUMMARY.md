@@ -123,6 +123,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [24 dic · Benchmarks y línea base (1.4.4)](bitacora/2026-12-24-linea-base.md)
     - [24 dic · Banco de pruebas con instancias BR (1.4.3)](bitacora/2026-12-24-banco-de-pruebas.md)
     - [23 dic · Reglas del validador y contrato 0.2.0 (1.4.2)](bitacora/2026-12-23-reglas-del-validador.md)
     - [23 dic · Paquete del validador en TypeScript (1.4.1)](bitacora/2026-12-23-paquete-del-validador.md)

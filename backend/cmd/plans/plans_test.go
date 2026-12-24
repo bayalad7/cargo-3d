@@ -242,8 +242,8 @@ func TestRunWritesOnePlanPerInput(t *testing.T) {
 }
 
 // TestRunReportsEveryBadInput: una entrada mala detiene el banco, el error
-// dice el archivo y la línea de todas las que fallaron, y los planes de una
-// corrida anterior se borran para que el validador no los apruebe.
+// dice el archivo y la línea de todas las que fallaron, y los planes y el
+// reporte de una corrida anterior se borran para que nadie los tome por nuevos.
 func TestRunReportsEveryBadInput(t *testing.T) {
 	bad := strings.Replace(smallInput, `"quantity":2`, `"quantity":0`, 1)
 	root := smallBank(t, bad+"\n"+smallInput+"\n"+bad+"\n")
@@ -251,8 +251,11 @@ func TestRunReportsEveryBadInput(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(plansPath), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(plansPath, []byte("planes de la corrida anterior"), 0o644); err != nil {
-		t.Fatal(err)
+	stale := []string{plansPath, filepath.Join(root, outputDir, reportFile), filepath.Join(root, outputDir, instancesFile)}
+	for _, path := range stale {
+		if err := os.WriteFile(path, []byte("de la corrida anterior"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	err := run(options{root: root, random: 1, seed: 1}, &bytes.Buffer{})
@@ -264,8 +267,10 @@ func TestRunReportsEveryBadInput(t *testing.T) {
 			t.Errorf("el error no menciona %s:\n%v", place, err)
 		}
 	}
-	if _, err := os.Stat(plansPath); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("quedaron planes aunque el banco falló (Stat regresó %v)", err)
+	for _, path := range stale {
+		if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("quedó %s aunque el banco falló (Stat regresó %v)", filepath.Base(path), err)
+		}
 	}
 }
 

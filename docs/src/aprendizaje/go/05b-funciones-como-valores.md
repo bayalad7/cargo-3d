@@ -160,6 +160,8 @@ type variant struct { // optimize.go
 var variants = []variant{
 	{name: "volumen, orientaciones de la pieza", order: byVolume},
 	{name: "volumen, orientaciones al revés", order: byVolume, reverseOrientations: true},
+	{name: "área de base, orientaciones de la pieza", order: byBaseArea},
+	{name: "área de base, orientaciones al revés", order: byBaseArea, reverseOrientations: true},
 }
 ```
 

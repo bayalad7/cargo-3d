@@ -57,6 +57,11 @@ type packer struct {
 	// las variantes (§4): volumen colocado y unidades que rebasan.
 	loadedVolumeMM3 int64
 	outOfGauge      int64
+
+	// noFit es el id de la última pieza para la que no hubo lugar, o "" si
+	// desde entonces se colocó algo. Mientras no cambie lo colocado, otra
+	// unidad igual tampoco cabe, y no hace falta buscarle lugar (P-033).
+	noFit string
 }
 
 // newPacker prepara una pasada vacía en el tramo section del equipo c.
@@ -98,6 +103,12 @@ func newPacker(c Container, section Section) *packer {
 //  3. si ningún punto tiene una candidata válida, NO_SPACE_AVAILABLE;
 //  4. si no, se coloca en la mejor candidata y se actualizan los puntos.
 //
+// Buscar lugar para una unidad que no cabe es lo más caro, porque recorre
+// todos los puntos. Las unidades de una pieza van seguidas, así que al fallar
+// la primera, las demás de esa pieza se resuelven con noFit sin buscar. El
+// plan es exactamente el mismo: place borra noFit, porque una pieza nueva
+// puede dar el apoyo que faltaba.
+//
 // En los casos 1 a 3 la pasada sigue con la unidad siguiente: una más chica o
 // más ligera todavía puede entrar.
 func (p *packer) pack(u unit, orientations []Orientation, reason UnplacedReason) {
@@ -115,8 +126,15 @@ func (p *packer) pack(u unit, orientations []Orientation, reason UnplacedReason)
 		return
 	}
 
+	// Los ids no están vacíos (Validate), así que "" nunca coincide.
+	if p.noFit == it.ID {
+		p.plan.AddUnplaced(it.ID, 1, ReasonNoSpaceAvailable)
+		return
+	}
+
 	cand, oog, found := p.best(it, orientations)
 	if !found {
+		p.noFit = it.ID
 		p.plan.AddUnplaced(it.ID, 1, ReasonNoSpaceAvailable)
 		return
 	}
@@ -234,6 +252,7 @@ func (p *packer) place(u unit, cand Candidate, oog bool) {
 		OutOfGauge:  oog,
 	})
 	p.placed = append(p.placed, placedBox{box: b, stackable: u.item.IsStackable()})
+	p.noFit = "" // cambió lo colocado: lo que no cabía puede caber ahora
 	p.loadedKG += u.item.WeightKG
 	p.loadedVolumeMM3 += b.DXMM * b.DYMM * b.DZMM
 	if oog {

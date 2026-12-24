@@ -28,12 +28,15 @@ type variant struct {
 //
 // Una sola pasada no resuelve los casos de dos carriles con giros distintos
 // (CS-004, CS-006 y CS-007): la segunda variante prueba primero el giro que la
-// primera deja al final. La metaheurística del sprint 2.2 reemplaza esta
-// lista. TestOptimizeVariantsHaveOrders revisa que ninguna traiga una
-// estrategia nil.
+// primera deja al final. Las dos por área de base se agregaron en la sesión
+// 1.4.4: suben la ocupación media de BR1 a BR15 de 79,2 a 79,8 % (P-033). La
+// metaheurística del sprint 2.2 reemplaza esta lista.
+// TestOptimizeVariantsHaveOrders revisa que ninguna traiga una estrategia nil.
 var variants = []variant{
 	{name: "volumen, orientaciones de la pieza", order: byVolume},
 	{name: "volumen, orientaciones al revés", order: byVolume, reverseOrientations: true},
+	{name: "área de base, orientaciones de la pieza", order: byBaseArea},
+	{name: "área de base, orientaciones al revés", order: byBaseArea, reverseOrientations: true},
 }
 
 // Optimize acomoda las piezas de in en su equipo y regresa el plan de carga.
@@ -46,7 +49,8 @@ var variants = []variant{
 //  2. Revisa cada pieza una vez (precheckItem, §5): o un motivo por el que no
 //     entra, o sus orientaciones útiles.
 //  3. Por cada variante (§4): expande y ordena las unidades (§3) y corre una
-//     pasada voraz de puntos extremos (§1 y §2).
+//     pasada voraz de puntos extremos (§1 y §2). Si una ya colocó todo sin
+//     rebasar, no se prueban las demás.
 //  4. Se queda con el mejor plan: más volumen colocado; si empatan, menos
 //     unidades que rebasan; si siguen empatados, más peso; al final, la
 //     primera variante.
@@ -96,6 +100,10 @@ func Optimize(in EngineInput) (LoadPlan, error) {
 		result := runPass(in.Container, section, ordered, checks, v.reverseOrientations)
 		if best == nil || result.betterThan(best) {
 			best = result
+		}
+		// Go: break sale del ciclo; las variantes que faltan no se corren.
+		if best.isUnbeatable(len(units)) {
+			break
 		}
 	}
 
@@ -153,6 +161,19 @@ func (p *packer) betterThan(other *packer) bool {
 		return p.outOfGauge < other.outOfGauge
 	}
 	return p.loadedKG > other.loadedKG
+}
+
+// isUnbeatable dice si ninguna otra variante puede superar este resultado:
+// colocó las units unidades de la entrada y ninguna rebasa el tramo.
+//
+// # Por qué así
+//
+// Con todo colocado, el volumen y el peso ya son los máximos, y con cero
+// unidades que rebasan no hay nada que mejorar en betterThan. Otra variante a
+// lo más empata, y en un empate gana la primera. Por eso cortar aquí da el
+// mismo plan que correr todas (TestStoppingEarlyNeverChangesThePlan).
+func (p *packer) isUnbeatable(units int) bool {
+	return len(p.plan.Placements) == units && p.outOfGauge == 0
 }
 
 // unitKey identifica una unidad: su pieza y cuál de sus unidades es.

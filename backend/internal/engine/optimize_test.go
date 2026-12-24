@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -132,6 +133,94 @@ func TestOptimizeCS006SecondVariantWins(t *testing.T) {
 	}
 }
 
+// TestBaseAreaVariantWinsWhenVolumeOrderLosesSpace revisa el porqué de las
+// variantes por área de base (§4): en el problema 1 de BR3, ordenar por volumen
+// llena 79,6 % y ordenar por área, 84,4 %.
+func TestBaseAreaVariantWinsWhenVolumeOrderLosesSpace(t *testing.T) {
+	in := brInput(t, 3, 1)
+
+	var byVolumeOnly int64 // el mejor volumen con las dos variantes por volumen
+	for _, v := range variants[:2] {
+		byVolumeOnly = max(byVolumeOnly, runVariant(t, in, v).loadedVolumeMM3)
+	}
+	plan, err := Optimize(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Metrics.LoadedVolumeMM3 <= byVolumeOnly {
+		t.Errorf("Optimize cargó %d mm³; quería más que por volumen (%d)", plan.Metrics.LoadedVolumeMM3, byVolumeOnly)
+	}
+}
+
+// TestIsUnbeatableOnlyWhenEverythingFitsInGauge revisa cuándo se deja de probar
+// variantes: solo con todo colocado y nada sobredimensionado.
+func TestIsUnbeatableOnlyWhenEverythingFitsInGauge(t *testing.T) {
+	tests := []struct {
+		name       string
+		placed     int
+		outOfGauge int64
+		want       bool
+	}{
+		{name: "todo colocado, nada rebasa", placed: 3, outOfGauge: 0, want: true},
+		{name: "falta una unidad", placed: 2, outOfGauge: 0, want: false},
+		{name: "todo colocado, pero una rebasa", placed: 3, outOfGauge: 1, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := &packer{outOfGauge: tt.outOfGauge}
+			p.plan.Placements = make([]Placement, tt.placed)
+			if got := p.isUnbeatable(3); got != tt.want {
+				t.Errorf("isUnbeatable(3) = %v, quería %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestStoppingEarlyNeverChangesThePlan compara Optimize con correr siempre
+// todas las variantes: las colocaciones tienen que ser las mismas en los casos
+// simulados (varios caben completos y algunos rebasan) y en una carga que cabe.
+func TestStoppingEarlyNeverChangesThePlan(t *testing.T) {
+	loads := map[string]EngineInput{"sintética que cabe": syntheticInput(20, 5)}
+	paths, err := filepath.Glob(filepath.Join(fixturesDir, "cs-*", "input*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range paths {
+		if strings.HasSuffix(path, ".expect.json") {
+			continue
+		}
+		name := filepath.Join(filepath.Base(filepath.Dir(path)), filepath.Base(path))
+		loads[name] = fixtureInput(t, name)
+	}
+
+	stopped := 0 // en cuántas cargas bastó la primera variante
+	for name, in := range loads {
+		units := len(expandUnits(in.Items))
+		first := runVariant(t, in, variants[0])
+		if first.isUnbeatable(units) {
+			stopped++
+		}
+		best := first
+		for _, v := range variants[1:] {
+			if result := runVariant(t, in, v); result.betterThan(best) {
+				best = result
+			}
+		}
+
+		plan, err := Optimize(in)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !slices.Equal(plan.Placements, best.plan.Placements) {
+			t.Errorf("%s: el plan no es el de la mejor variante", name)
+		}
+	}
+	// Sin ninguna carga completa, la prueba no revisaría el corte.
+	if stopped < 5 {
+		t.Errorf("solo %d cargas se resuelven con la primera variante; se esperaban al menos 5", stopped)
+	}
+}
+
 // TestOptimizeIsDeterministic revisa que la misma carga dé exactamente el
 // mismo plan, corriendo dos veces y con las piezas en otro orden (al revés y
 // rotadas). Incluye cargas con muchos empates, donde un orden que dependiera
@@ -207,7 +296,7 @@ func TestOptimizeIsDeterministic(t *testing.T) {
 
 // fixtureInput lee y valida una entrada de engine/fixtures/casos/ (name es
 // relativo a esa carpeta, por ejemplo "cs-021/input.json").
-func fixtureInput(t *testing.T, name string) EngineInput {
+func fixtureInput(t testing.TB, name string) EngineInput {
 	t.Helper()
 	in, err := DecodeInput(bytes.NewReader(readFile(t, filepath.Join(fixturesDir, name))))
 	if err != nil {

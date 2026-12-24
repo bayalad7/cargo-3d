@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Benchmarks del motor y línea base de ocupación y tiempo de los casos y BR1 a BR15 (`go run ./backend/cmd/plans -report`, `engine/baseline/`) (sesión 1.4.4).
 - Banco de pruebas, `pnpm bank`: el motor acomoda los 36 casos, las 1 500 instancias académicas BR1 a BR15 (`engine/fixtures/br/`) y 8 000 entradas al azar, y el validador revisa cada plan. Corre en la CI y antes de publicar, junto con los tipos y las pruebas de TypeScript (sesión 1.4.3, ADR-0028).
 - Validador independiente de planes, `validatePlan`: aplica el contrato y revisa traslapes, apoyo, tramo y margen, puerta, peso, cuentas, motivos y métricas, y regresa todos los problemas (sesión 1.4.2, ADR-0027).
 - Tipos de TypeScript generados desde el contrato del motor (`@cargo-3d/types`) y estructura del validador independiente (`@cargo-3d/validator`), con pruebas en Vitest (sesión 1.4.1, ADR-0026).
@@ -86,6 +87,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Guía del flujo de trabajo con Claude Code (`docs/src/flujo-claude-code.md`).
 
 ### Cambiado
+- El motor prueba cuatro variantes en lugar de dos (también por área de base): la ocupación media en BR1 a BR15 sube de 79,22 a 79,83 %. Con muchas piezas iguales o cuando todo cabe tarda menos que antes; con 1 000 piezas todas distintas tarda el doble, 2 s (sesión 1.4.4).
 - **Contrato del motor 0.2.0:** las colocaciones tienen medidas y coordenadas máximas; el motor rechaza entradas con `schemaVersion` 0.1.0.
 - Los ejemplos del contrato se revisan con `pnpm test`; se quitó `pnpm examples:check`.
 - El límite de peso pasa de la sesión 1.3.4 a la 1.3.3, porque 7 fixtures de fase 1 lo esperan; la 1.3.4 queda con las métricas.
