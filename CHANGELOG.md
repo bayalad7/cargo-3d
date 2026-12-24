@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Sprint 1.5 cerrado: `POST /plans/optimize` con sus límites, y tipos y cliente de TypeScript generados desde el contrato.
 - Guía de Go: capítulo 10, HTTP con la librería estándar y JSON (sesión 1.5.4).
 - Cliente de la API para TypeScript (`@cargo-3d/api-client`) y tipos generados desde `openapi.yaml`; `pnpm generate` regenera todos los tipos y `pnpm test` avisa si no están al día (sesión 1.5.3, ADR-0030).
 - `POST /plans/optimize`: la API recibe una carga y devuelve su plan, con topes de tamaño, unidades y tiempo configurables (sesión 1.5.2).
