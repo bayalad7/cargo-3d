@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Contrato de `POST /plans/optimize` (API 0.2.0): recibe la entrada del motor y devuelve el plan, con sus errores 400, 413, 500 y 504 (sesión 1.5.1, ADR-0029). Aún sin implementar.
 - Sprint 1.4 cerrado: validador independiente, banco de pruebas de 9 536 planes sin errores y línea base (ocupación media de 79,83 % en BR1 a BR15).
 - Guía de Go: capítulo 07 (interfaces) y parte 2 del capítulo 08 (benchmarks y línea base) (sesión 1.4.5).
 - Benchmarks del motor y línea base de ocupación y tiempo de los casos y BR1 a BR15 (`go run ./backend/cmd/plans -report`, `engine/baseline/`) (sesión 1.4.4).

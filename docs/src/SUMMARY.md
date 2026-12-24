@@ -100,6 +100,7 @@
 - [0026 — Tipos generados y Vitest](adr/0026-tipos-generados-y-vitest.md)
 - [0027 — Validador independiente](adr/0027-validador-independiente.md)
 - [0028 — Banco de pruebas](adr/0028-banco-de-pruebas.md)
+- [0029 — Límites de la API](adr/0029-limites-de-la-api.md)
 
 # Experiencia de usuario
 
@@ -124,6 +125,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [24 dic · Contrato de POST /plans/optimize (1.5.1)](bitacora/2026-12-24-contrato-del-endpoint.md)
     - [24 dic · Capítulos de interfaces y benchmarks; cierre del sprint 1.4 (1.4.5)](bitacora/2026-12-24-guia-interfaces-y-benchmarks.md)
     - [24 dic · Benchmarks y línea base (1.4.4)](bitacora/2026-12-24-linea-base.md)
     - [24 dic · Banco de pruebas con instancias BR (1.4.3)](bitacora/2026-12-24-banco-de-pruebas.md)

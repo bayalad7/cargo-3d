@@ -1,11 +1,16 @@
 # Contrato de la API de Cargo 3D (API-first): se edita ESTE archivo primero y
 # después se implementa en backend/internal/httpapi.
 # Ver docs/src/adr/0008-api-first-openapi.md
+#
+# La entrada y la salida del motor NO se copian aquí: se enlazan a engine.schema.json.
 openapi: 3.1.0
 info:
   title: Cargo 3D API
-  version: 0.1.0
-  description: API de planeación de carga 3D.
+  version: 0.2.0
+  description: >-
+    API de planeación de carga 3D. Los errores que se describen en cada ruta llegan como
+    ErrorResponse. Una ruta que no existe (404) o un método no permitido (405) los contesta el
+    enrutador en texto plano.
 paths:
   /health:
     get:
@@ -18,6 +23,115 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+  /plans/optimize:
+    post:
+      summary: Acomoda una carga en un equipo
+      description: >-
+        Calcula el plan de carga y lo devuelve; no guarda nada. Con la misma entrada, el plan es
+        siempre el mismo. Que una pieza no quepa no es un error: sale en unplaced con su motivo,
+        dentro de una respuesta 200.
+      operationId: optimizePlan
+      requestBody:
+        required: true
+        description: >-
+          La entrada del motor. El tamaño del cuerpo y el número total de unidades (la suma de
+          quantity) tienen un tope que se configura en el servidor; al pasarlo se responde 413.
+        content:
+          application/json:
+            schema:
+              $ref: "./engine.schema.json#/$defs/EngineInput"
+            examples:
+              20dv-heavy:
+                summary: Cajones de acero en un 20' estándar; se acaba el peso antes que el espacio
+                externalValue: ./examples/maritime/dry/20dv-heavy/input.json
+      responses:
+        "200":
+          description: El plan, aunque alguna pieza o todas hayan quedado sin colocar.
+          content:
+            application/json:
+              schema:
+                $ref: "./engine.schema.json#/$defs/LoadPlan"
+              examples:
+                20dv-heavy:
+                  summary: Un plan válido para esa entrada, escrito a mano; el del motor puede acomodar distinto
+                  externalValue: ./examples/maritime/dry/20dv-heavy/output.json
+        "400":
+          description: >-
+            La entrada no cumple el contrato (INVALID_INPUT). Si el JSON se pudo leer, problems trae
+            todos los problemas de una vez; si no, solo el primero.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvalidInputResponse"
+              examples:
+                variosProblemas:
+                  summary: Dos problemas en la misma entrada
+                  value:
+                    code: INVALID_INPUT
+                    message: La entrada tiene 2 problemas
+                    problemCount: 2
+                    problems:
+                      - path: items[0].weightKg
+                        code: OUT_OF_RANGE
+                        message: es 0 y debe estar entre 1 y 100000
+                      - path: items[1].id
+                        code: DUPLICATE_ID
+                        message: '"pieza-A" ya se usó en items[0]'
+                jsonIncompleto:
+                  summary: El JSON está cortado
+                  value:
+                    code: INVALID_INPUT
+                    message: La entrada tiene 1 problema
+                    problemCount: 1
+                    problems:
+                      - path: schemaVersion
+                        code: MALFORMED_JSON
+                        message: el JSON está vacío o incompleto
+        "413":
+          description: >-
+            La petición es demasiado grande: el cuerpo pasa del máximo de bytes (BODY_TOO_LARGE) o la
+            carga, del máximo de unidades (TOO_MANY_UNITS).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                cuerpoMuyGrande:
+                  summary: El cuerpo pasa del máximo
+                  value:
+                    code: BODY_TOO_LARGE
+                    message: La petición pasa del tamaño máximo de 1048576 bytes
+                demasiadasUnidades:
+                  summary: La suma de quantity pasa del máximo
+                  value:
+                    code: TOO_MANY_UNITS
+                    message: La carga tiene 3000 unidades y el máximo es 2000
+        "500":
+          description: El motor falló (INTERNAL_ERROR). No es un problema de la entrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                fallaInterna:
+                  summary: Falla del servidor, sin detalles internos
+                  value:
+                    code: INTERNAL_ERROR
+                    message: No se pudo calcular el plan
+        "504":
+          description: >-
+            El cálculo pasó del tiempo máximo (TIME_LIMIT_EXCEEDED). No se devuelve un plan parcial:
+            dependería de qué tan ocupado estuviera el servidor.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                sinTiempo:
+                  summary: La carga tardó más de lo permitido
+                  value:
+                    code: TIME_LIMIT_EXCEEDED
+                    message: El cálculo pasó del máximo de 10 segundos
 components:
   schemas:
     HealthResponse:
@@ -31,3 +145,57 @@ components:
           type: string
           description: Versión del contrato del motor.
           example: 0.2.0
+    ErrorResponse:
+      type: object
+      description: La forma común de los errores.
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: >-
+            Código fijo para decidir en el programa qué hacer. El texto de message puede cambiar; este no.
+          enum: [INVALID_INPUT, BODY_TOO_LARGE, TOO_MANY_UNITS, INTERNAL_ERROR, TIME_LIMIT_EXCEEDED]
+        message:
+          type: string
+          description: Explicación en español, para mostrar.
+    InvalidInputResponse:
+      description: Un ErrorResponse con la lista de problemas de la entrada.
+      allOf:
+        - $ref: "#/components/schemas/ErrorResponse"
+        - type: object
+          required: [problems, problemCount]
+          properties:
+            code:
+              const: INVALID_INPUT
+            problems:
+              type: array
+              description: Los problemas, en el orden en que aparecen en la entrada. A lo más los primeros 100.
+              minItems: 1
+              maxItems: 100
+              items:
+                $ref: "#/components/schemas/InputProblem"
+            problemCount:
+              type: integer
+              description: Cuántos problemas hay en total; puede ser mayor que el largo de problems.
+              minimum: 1
+    InputProblem:
+      type: object
+      description: Un problema de un campo de la entrada.
+      required: [path, code, message]
+      properties:
+        path:
+          type: string
+          description: >-
+            Campo, con los nombres del contrato e índices desde 0, por ejemplo items[2].weightKg.
+            Texto vacío si el problema es del documento completo o no se sabe en qué campo está.
+        code:
+          type: string
+          description: >-
+            Categoría del problema. Hoy: MALFORMED_JSON, MISSING_FIELD, SCHEMA_VERSION_MISMATCH,
+            INVALID_ID, DUPLICATE_ID, OUT_OF_RANGE, TEXT_TOO_LONG, NO_ITEMS, INVALID_SECTION_COUNT,
+            SECTIONS_OVERLAP, DOOR_WITH_OVERHANG, NO_ORIENTATIONS, UNKNOWN_ORIENTATION y
+            DUPLICATE_ORIENTATION. Puede haber más en el futuro: el cliente debe aceptar un código que
+            no conoce y mostrar message.
+        message:
+          type: string
+          description: Qué pasa, en español, para mostrar junto al campo.

@@ -13,6 +13,23 @@ Regla: **el contrato se cambia primero**, en su propio commit, y después el có
 Al cambiar `engine.schema.json`, regenera los tipos: `pnpm --filter @cargo-3d/types generate` (ADR-0026).
 Ver `docs/src/adr/0008-api-first-openapi.md`.
 
+## `openapi.yaml`
+
+| Ruta | Qué hace | Respuestas |
+|---|---|---|
+| `GET /health` | Dice si el servidor está vivo y la versión del contrato del motor | 200 |
+| `POST /plans/optimize` | Recibe un `EngineInput` y devuelve su `LoadPlan`; no guarda nada | 200, 400, 413, 500 y 504 |
+
+- **La entrada y la salida del motor se enlazan** a `engine.schema.json`; no se copian. Si el motor cambia, la API cambia
+  con él.
+- **Los errores tienen una sola forma,** `ErrorResponse`: `code` para el programa y `message` para mostrar. El 400 agrega
+  `problems`, con la ruta de cada campo.
+- **Los topes se configuran en el servidor.** El contrato dice qué se responde al pasarlos, no cuánto valen; los números de
+  los ejemplos son ilustrativos.
+- **Si se acaba el tiempo no hay plan parcial:** la misma entrada daría planes distintos según la carga del servidor.
+- **Versión:** `info.version` (hoy `0.2.0`) es la de la API y sube por su cuenta. Que hoy coincida con `schemaVersion` es
+  casualidad.
+
 ## `engine.schema.json`
 
 JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que recibe el motor) y
@@ -66,8 +83,8 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
   frente ni atrás). La pieza que lo usa lleva `outOfGauge: true` y se cuenta en `metrics.outOfGaugeCount`. Con margen
   a la izquierda, `zMm` puede ser negativo, y `volumeUtilization` puede pasar de 1. Solo para tramos abiertos: un
   equipo con `door` no lleva margen. Los límites legales los fija quien llama al motor.
-- **Límites de tamaño:** el esquema solo pone rangos físicos. Los límites de cuántas piezas y cuánto tiempo de
-  cálculo acepta una petición los pone la API en el sprint 1.5; el esquema no es la única barrera.
+- **Límites de tamaño:** el esquema solo pone rangos físicos. Cuántas unidades, cuántos bytes y cuánto tiempo de
+  cálculo acepta una petición los pone la API (`openapi.yaml`, respuestas 413 y 504); el esquema no es la única barrera.
 - **Lo que el esquema no puede revisar:** en la entrada, ids repetidos y tramos encimados (validación del motor,
   sesión 1.1.4); en la salida, que cada pieza quede dentro de su tramo y de su margen, por ejemplo que un `zMm`
   negativo no pase de `−overhang.leftMm` (`packages/validator`, sprint 1.4). Una puerta más grande que el interior es válida (pasa en el reefer, con la línea de carga por

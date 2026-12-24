@@ -322,6 +322,9 @@ piezas repetidas o cuando todo cabe. Con 1 000 piezas distintas que no caben, un
 aceptó por la ocupación que ganan; antes de abrir la API a cargas de cualquier tamaño hace falta un límite de tiempo
 (P-039).
 
+**No es el peor caso real** (medido en la 1.5.1): con cajas chicas de 30 tipos parecidos en una caja de 53', 1 020
+unidades tardan 3,8 s y 3 000, 77 s. Acelerarlo es P-041.
+
 La tabla completa, con la ocupación de cada caso y conjunto, es la línea base de la
 [bitácora del 24 de diciembre](../bitacora/2026-12-24-linea-base.md).
 
