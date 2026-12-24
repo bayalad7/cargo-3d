@@ -121,11 +121,13 @@
   - [Punteros](aprendizaje/go/06-punteros.md)
   - [Interfaces](aprendizaje/go/07-interfaces.md)
   - [Pruebas de tabla, fuzzing y benchmarks](aprendizaje/go/08-pruebas-de-tabla-y-fuzzing.md)
+  - [HTTP y JSON](aprendizaje/go/10-http-y-json.md)
 
 # Bitácora
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [24 dic · Capítulo de HTTP y JSON (1.5.4)](bitacora/2026-12-24-guia-http-y-json.md)
     - [24 dic · Tipos y cliente de la API (1.5.3)](bitacora/2026-12-24-tipos-y-cliente-de-la-api.md)
     - [24 dic · Implementación de POST /plans/optimize (1.5.2)](bitacora/2026-12-24-endpoint-de-optimizacion.md)
     - [24 dic · Contrato de POST /plans/optimize (1.5.1)](bitacora/2026-12-24-contrato-del-endpoint.md)

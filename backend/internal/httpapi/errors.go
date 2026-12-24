@@ -135,8 +135,8 @@ func (s *server) writeError(w http.ResponseWriter, r *http.Request, status int, 
 // # Por qué así
 //
 // Primero se convierte todo a JSON y después se escribe. El código de estado se
-// manda antes que el cuerpo y no se puede corregir: si el JSON fallara a la
-// mitad, el cliente recibiría un 200 con un documento cortado.
+// manda antes que el cuerpo y no se puede corregir: si la conversión fallara
+// después, el cliente recibiría un 200 con el texto de un error.
 func (s *server) writeJSON(w http.ResponseWriter, r *http.Request, status int, body any) {
 	data, err := json.Marshal(body)
 	if err != nil {

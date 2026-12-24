@@ -9,6 +9,7 @@ con su título, la sesión de `prompts.md` (o «Fuera del plan») y el área, y 
 
 | Fecha | Tema | Sesión | Área | Pendientes |
 |---|---|---|---|---|
+| 2026-12-24 | [Capítulo de HTTP y JSON](2026-12-24-guia-http-y-json.md) | 1.5.4 | docs, api | — |
 | 2026-12-24 | [Tipos y cliente de la API](2026-12-24-tipos-y-cliente-de-la-api.md) | 1.5.3 | contratos, infra, docs | P-043, P-047 |
 | 2026-12-24 | [Implementación de POST /plans/optimize](2026-12-24-endpoint-de-optimizacion.md) | 1.5.2 | api, motor, infra, docs | P-034, P-039, P-042, P-044, P-045, P-046 |
 | 2026-12-24 | [Contrato de POST /plans/optimize](2026-12-24-contrato-del-endpoint.md) | 1.5.1 | contratos, docs | P-034, P-039, P-041, P-042, P-043 |

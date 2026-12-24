@@ -23,8 +23,8 @@ type Config struct {
 
 // server guarda lo que comparten los handlers.
 //
-// Se crea una vez y solo se lee. Hace falta: el servidor atiende cada petición
-// en su propia goroutine, y todas usan el mismo server a la vez.
+// Se crea una vez y solo se lee. Hace falta: el servidor atiende cada conexión
+// en su propia goroutine, así que dos peticiones pueden usarlo a la vez.
 type server struct {
 	cfg    Config
 	logger *slog.Logger

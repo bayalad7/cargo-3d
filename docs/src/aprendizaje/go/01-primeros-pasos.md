@@ -69,6 +69,8 @@ Así se ven los errores en Go: la función devuelve un `error`; si no es `nil`, 
 Las pruebas viven junto al código, en archivos `_test.go`. `httptest` simula peticiones sin red:
 la prueba corre en milisegundos.
 
+Cómo funciona una ruta completa, con `POST /plans/optimize`, está en el [capítulo 10](10-http-y-json.md).
+
 ## Ejercicio
 
 1. Corre `go test ./backend/...`. Todos los paquetes con pruebas deben decir `ok`.

@@ -43,7 +43,9 @@ func post(t *testing.T, handler http.Handler, body string) *httptest.ResponseRec
 // tenga hace fallar la prueba.
 func decodeBody[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 	t.Helper()
-	if got := rec.Header().Get("Content-Type"); got != "application/json" {
+	// Result da los encabezados como los recibiría el cliente. rec.Header()
+	// incluye también los que se escribieron tarde, que nunca se enviarían.
+	if got := rec.Result().Header.Get("Content-Type"); got != "application/json" {
 		t.Errorf("Content-Type = %q, quería application/json", got)
 	}
 	var body T

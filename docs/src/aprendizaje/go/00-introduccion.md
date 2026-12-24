@@ -35,6 +35,8 @@ Un resumen de lo que más se usa en el backend. Cada idea se explica a fondo en 
 | Funciones como valores | `type unitOrder func(a, b unit) int` y `sortUnits(units, byVolume)` | Una función se guarda y se pasa como cualquier valor; su valor cero es `nil` y llamarlo detiene el programa. `cmp.Or` calcula todos sus argumentos ([capítulo 05b](05b-funciones-como-valores.md)) |
 | Fuzzing | `func FuzzX(f *testing.F)` + `go test -run '^$' -fuzz '^FuzzX$' -fuzztime 1m` | Go inventa entradas y busca una que rompa una propiedad; un solo `Fuzz…` por corrida; lo que falla se guarda en `testdata/fuzz/` ([capítulo 08](08-pruebas-de-tabla-y-fuzzing.md)) |
 | Benchmarks | `func BenchmarkX(b *testing.B)` con `for b.Loop()` + `go test -run '^$' -bench X -benchmem` | Mide tiempo y memoria por vuelta; se repite con `-count` antes de comparar, y solo habla de las entradas que mide ([capítulo 08](08-pruebas-de-tabla-y-fuzzing.md)) |
+| HTTP | `func (s *server) handleOptimize(w http.ResponseWriter, r *http.Request)` | Se responde escribiendo en `w`: encabezados, estado y cuerpo, en ese orden. Responder un error no termina la función: falta el `return` ([capítulo 10](10-http-y-json.md)) |
+| Cancelación | `ctx, cancel := context.WithTimeout(r.Context(), d)` + `defer cancel()` | Un `context` avisa, no detiene: quien trabaja tiene que preguntar con `ctx.Err()` ([capítulo 10](10-http-y-json.md)) |
 | Desbordamiento | `int64` cerca de 9,2 × 10¹⁸ | Una suma o un producto que se pasa del máximo da la vuelta sin aviso: ni error ni `panic` ([capítulo 02](02-structs-y-tipos.md); límites de `Box` en [Geometría de cajas](../../conceptos/geometria.md)) |
 | Fracciones | `float64(part) / float64(whole)` en `fraction` | Dos enteros se dividen truncando (`10000 / 28130` da 0); entre 0, un entero detiene el programa y un `float64` da `+Inf` o `NaN`, que `encoding/json` no puede escribir ([capítulo 02](02-structs-y-tipos.md), sección 2.1) |
 
@@ -52,7 +54,7 @@ Un resumen de lo que más se usa en el backend. Cada idea se explica a fondo en 
 - [x] 07 — [Interfaces](07-interfaces.md) (`error`, `io.Reader`, `io.Writer` y las estrategias de orden)
 - [x] 08 — [Pruebas de tabla, fuzzing y benchmarks](08-pruebas-de-tabla-y-fuzzing.md) (geometría y `Optimize`)
 - [ ] 09 — Goroutines, canales y `context` (metaheurística en paralelo)
-- [ ] 10 — HTTP con la librería estándar y JSON
+- [x] 10 — [HTTP con la librería estándar y JSON](10-http-y-json.md) (`POST /plans/optimize`)
 - [ ] 11 — PostgreSQL con pgx y sqlc
 
 Recursos para profundizar: el *Tour of Go* (go.dev/tour, tiene versión en español) y *Effective Go*.

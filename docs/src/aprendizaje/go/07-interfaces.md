@@ -168,7 +168,7 @@ sortUnits(units, OrderFunc(byWeight))
 ```
 
 `OrderFunc(byWeight)` convierte la función en un valor que sí tiene `Compare`. La librería estándar usa este mismo truco
-en `http.HandlerFunc`, que aparecerá con la API (capítulo 10).
+en `http.HandlerFunc`, que usa la API ([capítulo 10](10-http-y-json.md)).
 
 ## 4. ¿Función o interfaz?
 
