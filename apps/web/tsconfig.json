@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    // Qué JavaScript se puede usar. "DOM" trae los tipos del navegador (document, fetch).
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // "vite/client": import.meta.env y los import de .css y .svg. "node": lo usa vite.config.ts.
+    "types": ["node", "vite/client"],
+
+    // Traduce JSX (<App />) a llamadas de React, sin tener que importar React en cada archivo.
+    "jsx": "react-jsx",
+
+    // Cómo se resuelven los import. "bundler": como lo hacen Vite y Vitest.
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    // Los import de este repo llevan la extensión (./archivo.ts).
+    "allowImportingTsExtensions": true,
+    // Prohíbe la sintaxis que habría que traducir (enum, namespace); Vite solo borra los tipos.
+    "erasableSyntaxOnly": true,
+
+    // Rigor.
+    "strict": true,
+    // lista[0] puede ser undefined: obliga a revisarlo.
+    "noUncheckedIndexedAccess": true,
+    // Un campo opcional se omite; no se escribe con valor undefined (igual que en el contrato).
+    "exactOptionalPropertyTypes": true,
+
+    // Cada archivo se procesa por separado: los tipos se importan con "import type".
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+
+    // tsc solo revisa; quien genera los archivos es Vite.
+    "noEmit": true,
+    // No revisa los tipos internos de las dependencias.
+    "skipLibCheck": true
+  },
+  "include": ["src", "test", "vite.config.ts"]
+}

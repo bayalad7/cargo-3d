@@ -34,7 +34,7 @@ Reglas:
 | P-044 | Claude | 1.7.2 | Limitar cuántos cálculos corren a la vez en la API | Cada petición puede ocupar un núcleo hasta 10 s y sus reservas de memoria; varias a la vez dejan sin capacidad a un servidor público | Antes de publicar la demo: un semáforo (canal con capacidad) en `handleOptimize` y decidir qué responder cuando está lleno; si es un código nuevo, va primero en `openapi.yaml` | 2026-12-24 · sesión 1.5.2 |
 | P-045 | Benjamín | cuando se pueda | Probar `scripts/servicios/levantar.ps1` en Windows: ahora lee `API_PORT` y los topes de `.env` | El cambio no se pudo ejecutar: en la Mac no hay PowerShell | En Windows, correr el script y abrir `http://localhost:8090/health`; si falla, pasar la salida a Claude. Cambiar `API_PORT=8090` en el `.env` de esa computadora | 2026-12-24 · sesión 1.5.2 |
 | P-046 | Claude | 1.7.2 | Probar `levantar.sh` de principio a fin y la API dentro de Docker (`--profile api`) con el puerto 8090, los topes y `stop_grace_period` | En la 1.5.2 solo se revisaron las líneas nuevas del script y `docker compose config` | `scripts/servicios/levantar.sh` y un `curl` a `/plans/optimize`; para Docker, proyecto `cargo3d-test` y limpiar al terminar («Reglas de Docker» de `CLAUDE.md`) | 2026-12-24 · sesión 1.5.2 |
-| P-035 | Claude | 1.6.1 | Subir `packages/ui` a la misma versión de TypeScript que `packages/types` y `packages/validator`: hoy `pnpm-lock.yaml` tiene 7.0.2 para `ui` y 7.1.2 para los otros dos | Dos compiladores en el mismo repo pueden dar errores distintos sobre el mismo código cuando la web use los tres paquetes | Poner `^7.1.2` en `packages/ui/package.json`, correr `pnpm install`, `pnpm lint` y `pnpm --filter @cargo-3d/ui build:preview` | 2026-12-23 · sesión 1.4.1 |
+| P-049 | Claude | 1.7.2 | Que la API no arranque en un puerto que otro programa ya usa. En macOS, con otro proceso escuchando en `127.0.0.1:8090`, la de Cargo 3D arranca sin error y las peticiones llegan a una o a la otra según la dirección | Se depura contra el programa equivocado sin ningún aviso, y el otro proyecto puede recibir o perder peticiones | Con otro servidor en `127.0.0.1:8090`, correr `go run ./backend/cmd/api`; decidir en `newServer` (`cmd/api/main.go`) si escucha de otra forma o si los scripts de levantar revisan el puerto antes. Mientras: `lsof -nP -iTCP:8090 -sTCP:LISTEN` y cambiar `API_PORT` | 2026-12-24 · sesión 1.6.1 |
 | P-024 | Benjamín | cuando se pueda | Terminar de probar `desarrollo/entorno/base-de-datos.md`: (1) registrar el servidor en la ventana de pgAdmin (sección 3) y ver que no avise que PostgreSQL 19 no es compatible; (2) en Windows, `winget install PostgreSQL.pgAdmin`. **Ya comprobado el 2026-12-23 en macOS:** pgAdmin 9.19 instalado, contenedor `healthy` con PostgreSQL 19.0 e ICU `es-MX`, y conexión sin contraseña a `127.0.0.1:5433` con el `psql` que trae pgAdmin. | Es la guía que seguirás al ver la base de datos en el sprint 2.3; si un dato está mal, conviene saberlo ahora | Seguir la sección 3 de la página y pedir «corrige base-de-datos.md con lo que falló», o cerrar el pendiente si todo salió bien | 2026-11-26 · desarrollo |
 
 ## Agendados
@@ -44,13 +44,15 @@ No están hechos. Cada uno ya está escrito en el prompt de su sesión (`prompts
 | Id | Cuándo | Qué falta | Dónde quedó escrito | Origen |
 |---|---|---|---|---|
 | P-012 | 2.1.6 | Subir `sections.maxItems` y agregar ejemplos de escalonada, doble caída, lowboy y RGN (la nodriza, de varios niveles, se decide ahí mismo) | Prompt 2.1.6 (sesión nueva) y plan, sprint 2.1 | 1.1.1 |
-| P-015 | 1.6.1 | Conectar `@cargo-3d/ui` a `apps/web` | Prompt 1.6.1 | 2026-11-21 · Voxa |
+| P-048 | 1.7.2 | Que la web publicada pueda leer las respuestas de la API: mismo dominio para las dos o CORS en Go. En desarrollo lo resuelve el proxy de Vite, que en la demo no existe (ADR-0031) | Prompt 1.7.2 | 2026-12-24 · sesión 1.6.1 |
 | P-016 | 3.2.1 y 3.5.1 | Tokens para móvil (React Native) e íconos de app para Wails y Expo | Prompts 3.2.1 y 3.5.1 | 2026-11-21 · Voxa |
 
 ## Cerrados
 
 | Id | Cerrado | Cómo se resolvió |
 |---|---|---|
+| P-015 | 2026-12-24 | Sesión 1.6.1: `apps/web` importa los estilos de `@cargo-3d/ui` y usa `Logo`, `Button` y `StatusBadge` (ADR-0014) |
+| P-035 | 2026-12-24 | Sesión 1.6.1: `packages/ui` usa TypeScript `^7.1.2`; `pnpm-lock.yaml` ya no tiene la 7.0.2 |
 | P-043 | 2026-12-24 | Sesión 1.5.3: `packages/codegen/test/openapi.test.ts` revisa que `openapi.yaml` cumpla la especificación y que cada ejemplo cumpla su esquema; corre en la CI con `pnpm test` (ADR-0030) |
 | P-034 | 2026-12-24 | Sesión 1.5.2: la API suma las unidades antes de llamar al motor y responde 413 `TOO_MANY_UNITS` al pasar de `API_MAX_UNITS` (2 000) |
 | P-039 | 2026-12-24 | Sesión 1.5.2: `Optimize(ctx, in)` revisa el `context` antes de cada unidad y la API responde 504 sin plan parcial (10 s por omisión). Probado con una carga lenta |

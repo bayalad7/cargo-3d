@@ -30,6 +30,7 @@ Usar la **última versión estable** de cada tecnología al momento de instalarl
 | @cfworker/json-schema | 4.1 | `packages/validator` (ADR-0027) | Sprint 1.4 |
 | Vite | 8 | `packages/types`, `packages/validator` (lo pide Vitest) y `apps/web` | Sprint 1.4; `apps/web`, sprint 1.6 |
 | React | 19.3 | `apps/web`, `apps/mobile` | Sprint 1.6 |
+| Testing Library (`@testing-library/react`) / jsdom | 16.3 / 31 | `apps/web` ([ADR-0031](0031-estructura-de-la-web.md)) | Sprint 1.6 |
 | Three.js / React Three Fiber / drei | 0.187 / 9.8 / 10.7 | `packages/viewer-3d` | Sprint 1.6 |
 | Tailwind CSS | 4.3 | `packages/ui` (ADR-0014) | 2026-11-21 |
 | Lucide (`lucide-react`) | 1.77 | `packages/ui` (ADR-0014) | 2026-11-21 |

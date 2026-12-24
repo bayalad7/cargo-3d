@@ -744,7 +744,9 @@ para el backend en contenedor (por ejemplo, un VPS con Docker Compose o un
 servicio administrado de contenedores) y 2 opciones de hosting estático
 para la web, con costo mensual aproximado en pesos y complejidad. Cuando
 elija, escribe el ADR y los archivos y pasos de despliegue en
-docs/src/operacion/despliegue.md. No ejecutes nada que cobre o publique
+docs/src/operacion/despliegue.md. En la demo no existe el proxy de Vite
+(ADR-0031): decide si la web y la API comparten dominio o si la API permite
+el origen de la web con CORS (P-048). No ejecutes nada que cobre o publique
 sin preguntarme.
 ```
 

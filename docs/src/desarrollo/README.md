@@ -9,12 +9,13 @@ otras secciones; la organización completa está en el [ADR-0021](../adr/0021-or
 | Si quieres… | Lee |
 |---|---|
 | Preparar una computadora nueva (una sola vez) | [Instalación del entorno](entorno/instalacion.md) |
-| Encender o apagar PostgreSQL y la API | [Levantar y detener servicios](entorno/servicios.md) |
+| Encender o apagar PostgreSQL, la API y la web | [Levantar y detener servicios](entorno/servicios.md) |
 | Ver la base de datos con pgAdmin o `psql` | [Base de datos](entorno/base-de-datos.md) |
 | Saber cómo trabajar con Claude Code y los comandos `/sesion`, `/cerrar-sesion`… | [Flujo con Claude Code](flujo/claude-code.md) |
 | Hacer commits, push o liberar una versión | [Ramas, commits y versiones](flujo/ramas-y-commits.md) |
 | Nombrar algo, elegir unidades o escribir un error | [Convenciones](convenciones.md) |
 | Entender el Go del proyecto | [Aprendizaje → Go](../aprendizaje/go/00-introduccion.md) |
+| Entender la web | [Aprendizaje → Estructura de una app de React](../aprendizaje/web/01-estructura-de-react.md) |
 
 ## Qué va en esta carpeta
 

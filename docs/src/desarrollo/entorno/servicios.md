@@ -42,6 +42,21 @@ Lo que hace el script por dentro:
   Antes de `go run`, apaga el grupo con `docker compose --profile api down`.
 - Las dos formas usan el mismo volumen `cargo-3d_db-data`: la base de datos es la misma.
 
+## La web
+
+Con la API levantada, en **otra** terminal desde la raíz del repo:
+
+```bash
+pnpm install   # la primera vez y cuando cambien las dependencias
+pnpm dev       # http://localhost:5173 (Ctrl+C para detener)
+```
+
+- La página se actualiza sola al guardar un archivo.
+- Vite reenvía `/api` a la API, en el puerto `API_PORT` de `.env` ([ADR-0031](../../adr/0031-estructura-de-la-web.md)).
+  Si cambias `.env`, reinicia `pnpm dev`.
+- Si dice «Sin conexión», abre `http://localhost:8090/health`: tiene que responder `engineVersion`. Si responde otra cosa,
+  otro programa ocupa el puerto (ver «Puerto 8090» abajo).
+
 ## Todo dentro de Docker
 
 Para probar la imagen de producción de la API, siempre desde la raíz del repo:
@@ -99,6 +114,8 @@ curl -s -X POST http://localhost:8090/plans/optimize \
 - **Puerto 8090:** la API no usa el 8080 porque suelen ocuparlo otros proyectos. Para usar otro, cambia `API_PORT` en
   `.env`: lo leen Docker y los scripts de levantar. Con `go run` suelto se cambia con `PORT=9000 go run ./backend/cmd/api`.
   Dentro del contenedor la API sigue en el 8080; solo cambia el puerto de tu computadora.
+  En macOS, `go run` puede arrancar **sin avisar** aunque otro programa ya use `127.0.0.1:8090`, y entonces unas
+  peticiones llegan a uno y otras al otro. Para ver quién escucha: `lsof -nP -iTCP:8090 -sTCP:LISTEN`.
 
 ## Pruebas en un proyecto aparte
 

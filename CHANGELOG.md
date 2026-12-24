@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Primera pantalla web (`apps/web`): muestra la versión del motor que responde la API y avisa si no hay conexión; se levanta con `pnpm dev` (sesión 1.6.1, ADR-0031).
 - Sprint 1.5 cerrado: `POST /plans/optimize` con sus límites, y tipos y cliente de TypeScript generados desde el contrato.
 - Guía de Go: capítulo 10, HTTP con la librería estándar y JSON (sesión 1.5.4).
 - Cliente de la API para TypeScript (`@cargo-3d/api-client`) y tipos generados desde `openapi.yaml`; `pnpm generate` regenera todos los tipos y `pnpm test` avisa si no están al día (sesión 1.5.3, ADR-0030).
