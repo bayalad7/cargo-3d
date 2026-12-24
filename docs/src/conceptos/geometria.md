@@ -208,10 +208,19 @@ grande que puede tener cualquiera de los seis números de una `Box`, y `Box.InRa
   del contrato es a lo más 30 000 × 30 000 = 9 × 10⁸ mm², estén o no las cajas dentro de un tramo. Es uno de los
   casos de `box_test.go`.
 
-**Cuidado con los planes que llegan de fuera.** El contrato todavía no pone máximo a las coordenadas de una
-colocación (`xMm`, `yMm`). Si un plan editado a mano trae `xMm` cerca del tope de `int64`, `xMm + dxMm` da la vuelta
-a un número negativo e `Intersects` responde «no se enciman» aunque sí se encimen. Quien reciba un plan de fuera
-llama a `InRange` **antes** de usar la caja. El máximo en el contrato entra con el validador (sesión 1.4.2, P-029).
+**Cuidado con los planes que llegan de fuera.** Desde la versión 0.2.0, el contrato pone máximos a cada colocación:
+
+| Campo | Máximo (mm) | De dónde sale |
+|---|---|---|
+| `xMm` | 60 000 | inicio del tramo + largo |
+| `yMm` | 10 500 | piso del tramo + alto + margen de arriba |
+| `zMm` | 7 000 | inicio del tramo + ancho + margen derecho |
+| `dxMm`, `dyMm`, `dzMm` | 30 000 | medida máxima de una pieza |
+
+Todos caben en `MaxGeometryMM`, y el [validador](validador.md) rechaza un plan que se pase. Pero leer un plan en Go con
+`json.Unmarshal` **no** aplica esos máximos: con `xMm` cerca del tope de `int64`, `xMm + dxMm` da la vuelta a un número
+negativo e `Intersects` responde «no se enciman» aunque sí se encimen. En Go, quien reciba un plan que nadie validó
+llama a `InRange` **antes** de usar la caja.
 
 ## Las propiedades que prueba el fuzzing
 

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "containerId": "c-40hc",
   "placements": [
     { "itemId": "tarima-alta", "instance": 0, "sectionId": "main", "xMm": 0, "yMm": 0, "zMm": 0, "dxMm": 1200, "dyMm": 2500, "dzMm": 1000, "orientation": "LWH" },

@@ -30,4 +30,4 @@ components:
         engineVersion:
           type: string
           description: Versión del contrato del motor.
-          example: 0.1.0
+          example: 0.2.0

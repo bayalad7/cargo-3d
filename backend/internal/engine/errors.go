@@ -37,7 +37,7 @@ var (
 	ErrTextTooLong = errors.New("texto demasiado largo")
 	// ErrNoItems: la lista de piezas está vacía.
 	ErrNoItems = errors.New("no hay piezas")
-	// ErrSectionCount: el equipo no trae exactamente un tramo (v0.1.0).
+	// ErrSectionCount: el equipo no trae exactamente un tramo (v0.2.0).
 	ErrSectionCount = errors.New("número de tramos inválido")
 	// ErrSectionsOverlap: dos tramos ocupan el mismo espacio.
 	ErrSectionsOverlap = errors.New("tramos encimados")

@@ -22,6 +22,7 @@
 - [Sistema de coordenadas](conceptos/sistema-coordenadas.md)
 - [Geometría de cajas](conceptos/geometria.md)
 - [Puntos extremos](conceptos/puntos-extremos.md)
+- [El validador independiente](conceptos/validador.md)
 - [Equipos y normas](conceptos/equipos-y-normas.md)
 - [Equipos personalizados](conceptos/equipos-personalizados.md)
 
@@ -97,6 +98,7 @@
 - [0024 — PostgreSQL sin contraseña en desarrollo](adr/0024-desarrollo-sin-contrasena.md)
 - [0025 — Algoritmo de puntos extremos](adr/0025-algoritmo-de-puntos-extremos.md)
 - [0026 — Tipos generados y Vitest](adr/0026-tipos-generados-y-vitest.md)
+- [0027 — Validador independiente](adr/0027-validador-independiente.md)
 
 # Experiencia de usuario
 
@@ -119,6 +121,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [23 dic · Reglas del validador y contrato 0.2.0 (1.4.2)](bitacora/2026-12-23-reglas-del-validador.md)
     - [23 dic · Paquete del validador en TypeScript (1.4.1)](bitacora/2026-12-23-paquete-del-validador.md)
     - [23 dic · Métricas del plan y cierre del sprint 1.3 (1.3.4)](bitacora/2026-12-23-metricas-del-plan.md)
     - [23 dic · Colocación por puntos extremos (1.3.3)](bitacora/2026-12-23-colocacion-por-puntos-extremos.md)

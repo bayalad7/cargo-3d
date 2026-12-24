@@ -54,12 +54,12 @@ type Box struct {
 // Go: la suma de int64 no avisa si se pasa del máximo (≈ 9,2 × 10¹⁸): da la
 // vuelta y sale un número negativo, sin error ni panic. Con una caja que pasa
 // InRange (todos sus números de a lo más MaxGeometryMM en valor absoluto) la
-// suma queda muy lejos de ese tope. El contrato todavía no pone máximo a las
-// coordenadas de una colocación: un plan que llegue de fuera con xMm cerca del
-// tope haría que maxX dé la vuelta e Intersects responda "no se enciman" aunque
-// sí se enciman. Por eso, con datos de fuera, hay que revisar InRange ANTES de
-// usar la caja (P-029; el máximo del contrato entra con el validador, sesión
-// 1.4.2).
+// suma queda muy lejos de ese tope. Desde la versión 0.2.0 el contrato pone
+// máximos a las coordenadas y medidas de una colocación, y todos caben en
+// InRange (TestPlacementLimitsFitInRange). Pero leer un plan con json.Unmarshal
+// no aplica esos máximos: con xMm cerca del tope, maxX daría la vuelta e
+// Intersects respondería "no se enciman" aunque sí. Por eso, con un plan de
+// fuera que nadie validó, hay que revisar InRange ANTES de usar la caja.
 func (b Box) maxX() int64 { return b.XMM + b.DXMM }
 func (b Box) maxY() int64 { return b.YMM + b.DYMM }
 func (b Box) maxZ() int64 { return b.ZMM + b.DZMM }

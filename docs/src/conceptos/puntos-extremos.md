@@ -41,7 +41,7 @@ piso, pared izquierda). Si el tramo tiene **margen a la izquierda** (`overhang.l
 [ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md)), se agrega también la esquina del margen,
 `(x₀, y₀, z₀ − leftMm)`: sin ella, una pieza más ancha que el tramo nunca podría rebasar por los dos lados.
 
-En la versión 0.1.0 del contrato el equipo tiene un solo tramo. Los equipos de varios tramos (escalonada, doble
+En la versión 0.2.0 del contrato el equipo tiene un solo tramo. Los equipos de varios tramos (escalonada, doble
 caída) llegan en la sesión 2.1.6, y cada tramo pondrá sus propios puntos iniciales.
 
 ### Las tres esquinas de una pieza colocada

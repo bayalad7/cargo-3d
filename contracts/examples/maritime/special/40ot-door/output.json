@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "containerId": "c-40ot-door",
   "placements": [
     { "itemId": "viga", "instance": 0, "sectionId": "main", "xMm": 0, "yMm": 0, "zMm": 2000, "dxMm": 11900, "dyMm": 200, "dzMm": 200, "orientation": "LWH" },

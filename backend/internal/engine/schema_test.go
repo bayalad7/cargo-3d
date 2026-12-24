@@ -161,3 +161,67 @@ func TestValidateRangesMatchSchema(t *testing.T) {
 		}
 	}
 }
+
+// TestPlacementLimitsFitInRange revisa los límites que el contrato pone a una
+// colocación (Placement) por los dos lados:
+//
+//   - son justo los que hacen falta: el tramo más grande con todo su margen, y
+//     la pieza más grande. Si alguien sube el largo máximo de un tramo y olvida
+//     la colocación, el contrato rechazaría planes correctos;
+//   - una caja con todos sus números en el límite pasa InRange, así que un plan
+//     que cumple el contrato nunca desborda la geometría (P-029).
+func TestPlacementLimitsFitInRange(t *testing.T) {
+	defs := schemaDefs(t)
+
+	// Go: limits es un closure: una función anónima que usa variables de la
+	// función que la rodea, aquí defs y t. Por eso puede detener la prueba con
+	// t.Fatalf en vez de leer un puntero nil si el esquema pierde un límite.
+	limits := func(def, prop string) (int64, int64) {
+		t.Helper()
+		spec := defs[def].Properties[prop]
+		if spec.Minimum == nil || spec.Maximum == nil {
+			t.Fatalf("%s.%s no tiene mínimo y máximo en el esquema", def, prop)
+		}
+		return *spec.Minimum, *spec.Maximum
+	}
+	highest := func(def, prop string) int64 {
+		t.Helper()
+		_, maximum := limits(def, prop)
+		return maximum
+	}
+
+	largestItem := max(highest("CargoItem", "lengthMm"), highest("CargoItem", "widthMm"), highest("CargoItem", "heightMm"))
+	tests := []struct {
+		prop    string
+		lowest  int64
+		highest int64
+	}{
+		{"xMm", 0, highest("Section", "xMm") + highest("Section", "lengthMm")},
+		{"yMm", 0, highest("Section", "yMm") + highest("Section", "heightMm") + highest("Overhang", "topMm")},
+		{"zMm", -highest("Overhang", "leftMm"), highest("Section", "zMm") + highest("Section", "widthMm") + highest("Overhang", "rightMm")},
+		{"dxMm", 1, largestItem},
+		{"dyMm", 1, largestItem},
+		{"dzMm", 1, largestItem},
+	}
+	for _, tt := range tests {
+		t.Run(tt.prop, func(t *testing.T) {
+			gotLowest, gotHighest := limits("Placement", tt.prop)
+			if gotLowest != tt.lowest || gotHighest != tt.highest {
+				t.Errorf("Placement.%s va de %d a %d, se esperaba de %d a %d", tt.prop, gotLowest, gotHighest, tt.lowest, tt.highest)
+			}
+		})
+	}
+
+	x, dx := highest("Placement", "xMm"), highest("Placement", "dxMm")
+	y, dy := highest("Placement", "yMm"), highest("Placement", "dyMm")
+	z, dz := highest("Placement", "zMm"), highest("Placement", "dzMm")
+	lowestZ, _ := limits("Placement", "zMm")
+	for _, box := range []Box{
+		{XMM: x, YMM: y, ZMM: z, DXMM: dx, DYMM: dy, DZMM: dz},
+		{XMM: x, YMM: y, ZMM: lowestZ, DXMM: dx, DYMM: dy, DZMM: dz},
+	} {
+		if !box.InRange() {
+			t.Errorf("la caja más grande del contrato no pasa InRange: %+v", box)
+		}
+	}
+}

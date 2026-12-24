@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "container": {
     "id": "c-40ot-door",
     "description": "Open top 40' (42U1) cargado por la puerta, ejemplo sintético; medidas ONE y Triton",

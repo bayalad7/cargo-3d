@@ -92,7 +92,7 @@ func TestContainerVolumeSumsSectionsWithoutOverhang(t *testing.T) {
 			want: 11652 * 2208 * 1955,
 		},
 		{
-			// La v0.1.0 acepta un solo tramo, pero Volume ya suma varios para la
+			// La v0.2.0 acepta un solo tramo, pero Volume ya suma varios para la
 			// plataforma escalonada del sprint 2.1.
 			name: "dos tramos se suman",
 			container: Container{Sections: []Section{

@@ -52,8 +52,8 @@ type CargoItem struct {
 	AllowedOrientations []Orientation `json:"allowedOrientations,omitempty"`
 
 	// Stackable dice si se le puede poner algo encima. Si es nil (no vino),
-	// vale true; léelo con IsStackable(). Reservado para el sprint 2.1: en la
-	// fase 1 el motor lo acepta pero no lo aplica.
+	// vale true; léelo con IsStackable(). Con false, el motor no coloca nada
+	// sobre la pieza (ADR-0025).
 	//
 	// Es *bool y no bool porque false es un valor con significado: con bool +
 	// omitempty, un "stackable": false desaparecería al volver a JSON (false es

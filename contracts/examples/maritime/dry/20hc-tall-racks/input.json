@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "container": {
     "id": "c-20hc",
     "description": "Contenedor 20' HC (25G1, código de memoria), ejemplo sintético; interior, puerta y carga Mainfreight (redondeados a cm)",

@@ -1,0 +1,464 @@
+import type { EngineInput, LoadPlan, Placement } from "@cargo-3d/types";
+import { describe, expect, test } from "vitest";
+import { type Issue, type IssueCode, validatePlan } from "../src/index.ts";
+import { item, placement, sampleInput, samplePlan, setMetrics } from "./sample.ts";
+
+/** Rompe una copia de la entrada y del plan correctos, y valida el resultado. */
+function validateBroken(breakIt: (plan: LoadPlan, input: EngineInput) => void): Issue[] {
+  const input = sampleInput();
+  const plan = samplePlan();
+  breakIt(plan, input);
+  return validatePlan(input, plan);
+}
+
+/** Código y ruta de cada problema, ordenados: el orden de la lista no es parte de lo que se promete. */
+const summary = (issues: Issue[]): string[] => issues.map(({ code, path }) => `${code} ${path}`).toSorted();
+
+// El ! le dice al compilador que el elemento existe; el ejemplo es fijo y siempre lo tiene.
+const first = (plan: LoadPlan) => plan.placements[0]!;
+const second = (plan: LoadPlan) => plan.placements[1]!;
+const top = (plan: LoadPlan) => plan.placements[2]!;
+const section = (input: EngineInput) => input.container.sections[0]!;
+
+test("un plan correcto no tiene problemas", () => {
+  expect(validatePlan(sampleInput(), samplePlan())).toEqual([]);
+});
+
+interface BrokenCase {
+  name: string;
+  breakIt: (plan: LoadPlan, input: EngineInput) => void;
+  /** Todos los problemas esperados: ni uno menos ni uno más. */
+  want: `${IssueCode} ${string}`[];
+}
+
+// Cada fila rompe una regla y exige exactamente los problemas que eso causa.
+const brokenCases: BrokenCase[] = [
+  {
+    name: "plan de otro equipo",
+    breakIt: (plan) => (plan.containerId = "c-2"),
+    want: ["CONTAINER_MISMATCH /containerId"],
+  },
+  {
+    name: "tramo que no existe",
+    breakIt: (plan) => (second(plan).sectionId = "otro"),
+    want: ["UNKNOWN_SECTION /placements/1/sectionId"],
+  },
+  {
+    name: "pieza inventada",
+    breakIt: (plan) => {
+      plan.placements.push(placement("ghost", 0, [0, 0, 500], [100, 100, 100]));
+      setMetrics(plan, { placedCount: 4, loadedVolumeMm3: 161_000_000, volumeUtilization: 0.161 });
+    },
+    want: ["UNKNOWN_ITEM /placements/3/itemId"],
+  },
+  {
+    name: "pieza inventada sin colocar",
+    breakIt: (plan) => {
+      plan.unplaced.push({ itemId: "ghost", quantity: 1, reason: "NO_SPACE_AVAILABLE" });
+      setMetrics(plan, { unplacedCount: 2 });
+    },
+    want: ["UNKNOWN_ITEM /unplaced/1/itemId"],
+  },
+  {
+    name: "orientación no permitida",
+    breakIt: (_plan, input) => (input.items[1]!.allowedOrientations = ["WLH"]),
+    want: ["ORIENTATION_NOT_ALLOWED /placements/2/orientation"],
+  },
+  {
+    name: "medidas que no son las de su orientación",
+    breakIt: (plan) => (top(plan).dyMm = 199),
+    want: ["DIMENSIONS_MISMATCH /placements/2"],
+  },
+  {
+    name: "se sale 1 mm por la puerta",
+    breakIt: (plan) => (second(plan).xMm = 501),
+    want: ["OUT_OF_BOUNDS /placements/1"],
+  },
+  {
+    name: "se sale 1 mm por la izquierda, con zMm negativo y sin margen",
+    breakIt: (plan) => (second(plan).zMm = -1),
+    want: ["OUT_OF_BOUNDS /placements/1"],
+  },
+  {
+    name: "se sale 1 mm por la derecha",
+    breakIt: (plan) => (second(plan).zMm = 601),
+    want: ["OUT_OF_BOUNDS /placements/1"],
+  },
+  {
+    name: "queda debajo del piso del tramo",
+    breakIt: (_plan, input) => (section(input).yMm = 10),
+    want: ["OUT_OF_BOUNDS /placements/0", "OUT_OF_BOUNDS /placements/1"],
+  },
+  {
+    name: "se sale 1 mm del margen izquierdo",
+    breakIt: (plan, input) => {
+      section(input).overhang = { leftMm: 50 };
+      second(plan).zMm = -51;
+    },
+    want: ["OUT_OF_BOUNDS /placements/1"],
+  },
+  {
+    name: "usa el margen y no lo dice",
+    breakIt: (plan, input) => {
+      section(input).overhang = { leftMm: 50 };
+      second(plan).zMm = -50;
+    },
+    want: ["WRONG_OUT_OF_GAUGE /placements/1/outOfGauge"],
+  },
+  {
+    name: "dice que rebasa y no rebasa",
+    breakIt: (plan) => {
+      second(plan).outOfGauge = true;
+      setMetrics(plan, { outOfGaugeCount: 1 });
+    },
+    want: ["WRONG_OUT_OF_GAUGE /placements/1/outOfGauge"],
+  },
+  {
+    name: "más ancha que la puerta",
+    breakIt: (_plan, input) => (input.container.door = { widthMm: 399, heightMm: 1000 }),
+    want: ["DOOR_TOO_SMALL /placements/0", "DOOR_TOO_SMALL /placements/1", "DOOR_TOO_SMALL /placements/2"],
+  },
+  {
+    name: "más alta que la puerta",
+    breakIt: (_plan, input) => (input.container.door = { widthMm: 1000, heightMm: 299 }),
+    want: ["DOOR_TOO_SMALL /placements/0", "DOOR_TOO_SMALL /placements/1"],
+  },
+  {
+    name: "dos piezas encimadas 1 mm",
+    breakIt: (plan) => (second(plan).xMm = 499),
+    want: ["OVERLAP /placements/0", "OVERLAP /placements/1"],
+  },
+  {
+    name: "pieza flotando 1 mm",
+    breakIt: (plan) => (top(plan).yMm = 301),
+    want: ["FLOATING /placements/2"],
+  },
+  {
+    name: "pieza a la altura correcta, pero solo toca una arista de la de abajo",
+    breakIt: (plan) => (top(plan).zMm = 400),
+    want: ["FLOATING /placements/2"],
+  },
+  {
+    name: "pieza sobre otra que no es apilable",
+    breakIt: (_plan, input) => (input.items[0]!.stackable = false),
+    want: ["ON_NON_STACKABLE /placements/2"],
+  },
+  {
+    // El contrato no deja pasar de 1 a weightUtilization, pero el sobrepeso se tiene que ver igual.
+    name: "pesa más que el máximo",
+    breakIt: (plan, input) => {
+      input.container.maxPayloadKg = 49;
+      plan.unplaced[0]!.reason = "EXCEEDS_MAX_WEIGHT";
+      setMetrics(plan, { weightUtilization: 50 / 49 });
+    },
+    want: ["OVERWEIGHT /placements", "SCHEMA_VIOLATION /metrics/weightUtilization"],
+  },
+  {
+    name: "número de unidad que no existe",
+    breakIt: (plan) => (second(plan).instance = 2),
+    want: ["INSTANCE_OUT_OF_RANGE /placements/1/instance"],
+  },
+  {
+    name: "la misma unidad dos veces",
+    breakIt: (plan) => (second(plan).instance = 0),
+    want: ["DUPLICATE_UNIT /placements/1/instance"],
+  },
+  {
+    name: "una unidad se perdió",
+    breakIt: (plan) => {
+      plan.unplaced = [];
+      setMetrics(plan, { unplacedCount: 0 });
+    },
+    want: ["QUANTITY_MISMATCH "],
+  },
+  {
+    name: "sobran unidades sin colocar",
+    breakIt: (plan) => {
+      plan.unplaced[0]!.quantity = 2;
+      setMetrics(plan, { unplacedCount: 2 });
+    },
+    want: ["QUANTITY_MISMATCH "],
+  },
+  {
+    name: "misma pieza y mismo motivo en dos grupos",
+    breakIt: (plan, input) => {
+      input.items[2]!.quantity = 2;
+      plan.unplaced.push({ itemId: "heavy", quantity: 1, reason: "WEIGHT_LIMIT_REACHED" });
+      setMetrics(plan, { unplacedCount: 2 });
+    },
+    want: ["DUPLICATE_UNPLACED /unplaced/1"],
+  },
+  { name: "métrica: colocadas", breakIt: (p) => setMetrics(p, { placedCount: 4 }), want: ["WRONG_METRIC /metrics/placedCount"] },
+  { name: "métrica: sin colocar", breakIt: (p) => setMetrics(p, { unplacedCount: 0 }), want: ["WRONG_METRIC /metrics/unplacedCount"] },
+  { name: "métrica: sobredimensionadas", breakIt: (p) => setMetrics(p, { outOfGaugeCount: 1 }), want: ["WRONG_METRIC /metrics/outOfGaugeCount"] },
+  { name: "métrica: peso", breakIt: (p) => setMetrics(p, { loadedWeightKg: 51 }), want: ["WRONG_METRIC /metrics/loadedWeightKg"] },
+  { name: "métrica: volumen", breakIt: (p) => setMetrics(p, { loadedVolumeMm3: 160_000_001 }), want: ["WRONG_METRIC /metrics/loadedVolumeMm3"] },
+  { name: "métrica: ocupación de volumen", breakIt: (p) => setMetrics(p, { volumeUtilization: 0.1602 }), want: ["WRONG_METRIC /metrics/volumeUtilization"] },
+  { name: "métrica: ocupación de peso", breakIt: (p) => setMetrics(p, { weightUtilization: 0.4998 }), want: ["WRONG_METRIC /metrics/weightUtilization"] },
+  {
+    name: "entrada con un id de pieza repetido",
+    breakIt: (_plan, input) => input.items.push(item("base", 1, 1, 1, 1, 1)),
+    want: ["DUPLICATE_ITEM_ID /items/3/id"],
+  },
+  {
+    name: "entrada con puerta y margen",
+    breakIt: (_plan, input) => {
+      input.container.door = { widthMm: 1000, heightMm: 1000 };
+      section(input).overhang = { topMm: 1 };
+    },
+    want: ["OVERHANG_WITH_DOOR /container/sections/0/overhang"],
+  },
+];
+
+test.each(brokenCases)("detecta: $name", ({ breakIt, want }) => {
+  expect(summary(validateBroken(breakIt))).toEqual(want.toSorted());
+});
+
+// Lo que está justo en el límite es válido: si una regla se pasa de estricta, estas pruebas fallan.
+const validCases: Pick<BrokenCase, "name" | "breakIt">[] = [
+  {
+    name: "una pieza que usa todo el margen izquierdo y lo dice",
+    breakIt: (plan, input) => {
+      section(input).overhang = { leftMm: 50 };
+      second(plan).zMm = -50;
+      second(plan).outOfGauge = true;
+      setMetrics(plan, { outOfGaugeCount: 1 });
+    },
+  },
+  {
+    name: "piezas pegadas a la pared de la puerta y a la pared derecha",
+    breakIt: (plan) => (second(plan).zMm = 600),
+  },
+  { name: "una puerta del tamaño exacto de la pieza", breakIt: (_p, input) => (input.container.door = { widthMm: 400, heightMm: 300 }) },
+  { name: "un equipo con puerta y margen en cero", breakIt: (_p, input) => {
+      input.container.door = { widthMm: 1000, heightMm: 1000 };
+      section(input).overhang = { topMm: 0 };
+    } },
+  { name: "una pieza apoyada solo en 1 mm (el apoyo mínimo llega en el sprint 2.1)", breakIt: (plan) => (top(plan).zMm = 399) },
+  { name: "una carga que pesa justo el máximo", breakIt: (plan, input) => {
+      input.container.maxPayloadKg = 50;
+      plan.unplaced[0]!.reason = "EXCEEDS_MAX_WEIGHT";
+      setMetrics(plan, { weightUtilization: 1 });
+    } },
+  { name: "ocupaciones redondeadas a 4 decimales", breakIt: (plan) => setMetrics(plan, { volumeUtilization: 0.16004 }) },
+];
+
+test.each(validCases)("acepta: $name", ({ breakIt }) => {
+  expect(validateBroken(breakIt)).toEqual([]);
+});
+
+describe("motivo de una pieza sin colocar", () => {
+  // heavy: 100 × 100 × 100 mm y 60 kg. En el plan ya van 50 kg.
+  const reasonCases: {
+    name: string;
+    change: (input: EngineInput) => void;
+    accepted: string[];
+    /** Solo si `change` cambia el volumen del tramo. */
+    volumeUtilization?: number;
+  }[] = [
+    {
+      name: "no cabe en ninguna orientación",
+      change: (input) => (input.items[2]!.lengthMm = 1001),
+      accepted: ["EXCEEDS_DIMENSIONS"],
+    },
+    {
+      name: "no cabe y además pesa de más: gana el primero",
+      change: (input) => Object.assign(input.items[2]!, { lengthMm: 1001, weightKg: 101 }),
+      accepted: ["EXCEEDS_DIMENSIONS"],
+    },
+    {
+      name: "cabe, pero no pasa por la puerta",
+      change: (input) => {
+        input.container.door = { widthMm: 400, heightMm: 300 };
+        Object.assign(input.items[2]!, { lengthMm: 401, widthMm: 401, heightMm: 401 });
+      },
+      accepted: ["EXCEEDS_DOOR"],
+    },
+    {
+      // Acostada a lo largo pasaría por la puerta, pero no cabe adentro: esa orientación no cuenta.
+      name: "la orientación que pasa por la puerta no cabe adentro",
+      change: (input) => {
+        input.container.door = { widthMm: 400, heightMm: 300 };
+        section(input).widthMm = 1200;
+        Object.assign(input.items[2]!, { lengthMm: 1200, widthMm: 300, heightMm: 300 });
+      },
+      volumeUtilization: 0.16 / 1.2,
+      accepted: ["EXCEEDS_DOOR"],
+    },
+    {
+      name: "mide justo lo mismo que el tramo: sí cabe",
+      change: (input) => Object.assign(input.items[2]!, { lengthMm: 1000, widthMm: 1000, heightMm: 1000 }),
+      accepted: ["WEIGHT_LIMIT_REACHED", "NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"],
+    },
+    {
+      name: "solo cabe usando el margen: sí cabe",
+      change: (input) => {
+        section(input).overhang = { topMm: 1 };
+        input.items[2]!.heightMm = 1001;
+      },
+      accepted: ["WEIGHT_LIMIT_REACHED", "NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"],
+    },
+    {
+      name: "una sola unidad pesa justo el máximo: no pesa de más",
+      change: (input) => (input.items[2]!.weightKg = 100),
+      accepted: ["WEIGHT_LIMIT_REACHED", "NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"],
+    },
+    {
+      name: "una sola unidad pesa más que el máximo",
+      change: (input) => (input.items[2]!.weightKg = 101),
+      accepted: ["EXCEEDS_MAX_WEIGHT"],
+    },
+    {
+      // En su turno pudo quedar peso y no hueco: el plan no lo dice, así que se aceptan los tres.
+      name: "al final ya no queda peso para ella",
+      change: () => {},
+      accepted: ["WEIGHT_LIMIT_REACHED", "NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"],
+    },
+    {
+      name: "todavía cabía en peso, justo hasta el máximo",
+      change: (input) => (input.items[2]!.weightKg = 50),
+      accepted: ["NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"],
+    },
+  ];
+  const reasons = [
+    "EXCEEDS_DIMENSIONS",
+    "EXCEEDS_DOOR",
+    "EXCEEDS_MAX_WEIGHT",
+    "WEIGHT_LIMIT_REACHED",
+    "NO_SPACE_AVAILABLE",
+    "TIME_LIMIT_REACHED",
+  ] as const;
+
+  test.each(reasonCases)("$name", ({ change, accepted, volumeUtilization = 0.16 }) => {
+    for (const reason of reasons) {
+      const issues = validateBroken((plan, input) => {
+        change(input);
+        plan.unplaced[0]!.reason = reason;
+        setMetrics(plan, { volumeUtilization });
+      });
+      expect(summary(issues), reason).toEqual(
+        accepted.includes(reason) ? [] : ["WRONG_UNPLACED_REASON /unplaced/0/reason"],
+      );
+    }
+  });
+});
+
+describe("contrato", () => {
+  const schemaCases: { name: string; breakIt: (plan: LoadPlan) => void; path: string }[] = [
+    // El motor en Go quita este campo al leer un plan: solo el esquema lo rechaza (P-010).
+    { name: "outOfGauge en false", breakIt: (p) => Object.assign(first(p), { outOfGauge: false }), path: "/placements/0/outOfGauge" },
+    { name: "decimales", breakIt: (p) => (first(p).xMm = 0.5), path: "/placements/0/xMm" },
+    { name: "NaN", breakIt: (p) => (first(p).xMm = Number.NaN), path: "/placements/0/xMm" },
+    { name: "infinito", breakIt: (p) => (first(p).xMm = Number.POSITIVE_INFINITY), path: "/placements/0/xMm" },
+    { name: "campo desconocido", breakIt: (p) => Object.assign(p, { color: "rojo" }), path: "/color" },
+  ];
+  test.each(schemaCases)("rechaza $name", ({ breakIt, path }) => {
+    const issues = validateBroken(breakIt);
+    expect(summary(issues)).toEqual([`SCHEMA_VIOLATION ${path}`]);
+    expect(issues[0]?.source).toBe("plan");
+  });
+
+  // Con números así de grandes, la geometría del motor en Go se desborda (P-029).
+  test.each([
+    ["xMm", 60_000],
+    ["yMm", 10_500],
+    ["zMm", 7_000],
+    ["dxMm", 30_000],
+    ["dyMm", 30_000],
+    ["dzMm", 30_000],
+  ] as const)("rechaza %s mayor que %i", (field, limit) => {
+    const pathsFor = (value: number) => {
+      const issues = validateBroken((plan) => (first(plan)[field] = value));
+      return issues.filter(({ code }) => code === "SCHEMA_VIOLATION").map(({ path }) => path);
+    };
+    expect(pathsFor(limit)).toEqual([]);
+    expect(pathsFor(limit + 1)).toEqual([`/placements/0/${field}`]);
+    expect(pathsFor(Number.MAX_SAFE_INTEGER)).toEqual([`/placements/0/${field}`]);
+  });
+
+  test.each([undefined, null, 3, "plan", []])("rechaza %j en lugar del plan o de la entrada", (value) => {
+    expect(summary(validatePlan(sampleInput(), value))).toEqual(["SCHEMA_VIOLATION "]);
+    expect(summary(validatePlan(value, samplePlan()))).toEqual(["SCHEMA_VIOLATION "]);
+  });
+
+  test("nombra los campos que faltan, y solo esos", () => {
+    const issues = validateBroken((plan) => {
+      delete (plan as Partial<LoadPlan>).unplaced;
+      delete (plan as Partial<LoadPlan>).metrics;
+      delete (first(plan) as Partial<Placement>).itemId;
+    });
+    expect(issues.map(({ path, message }) => `${path} ${message}`).toSorted()).toEqual([
+      " falta: unplaced, metrics",
+      "/placements/0 falta: itemId",
+    ]);
+  });
+
+  // No llegan de un JSON, pero sí de un objeto armado en memoria: se reportan en vez de detener el programa.
+  test("reporta un valor que no se puede escribir en JSON", () => {
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    for (const value of [cyclic, { xMm: 1n }]) {
+      expect(summary(validatePlan(sampleInput(), value))).toEqual(["SCHEMA_VIOLATION "]);
+    }
+  });
+
+  test("explica el límite que se rompió", () => {
+    const [issue] = validateBroken((plan) => (first(plan).xMm = -1));
+    expect(issue?.message).toBe("no puede ser menor que 0");
+  });
+});
+
+test("regresa todos los problemas, no solo el primero", () => {
+  const issues = validateBroken((plan) => {
+    plan.containerId = "c-2";
+    second(plan).xMm = 499;
+    top(plan).yMm = 301;
+    setMetrics(plan, { placedCount: 9 });
+  });
+
+  expect(summary(issues)).toEqual([
+    "CONTAINER_MISMATCH /containerId",
+    "FLOATING /placements/2",
+    "OVERLAP /placements/0",
+    "OVERLAP /placements/1",
+    "WRONG_METRIC /metrics/placedCount",
+  ]);
+});
+
+test("un traslape dice cuáles son las dos unidades", () => {
+  const issues = validateBroken((plan) => (second(plan).xMm = 499));
+  expect(issues).toMatchObject([
+    { path: "/placements/0", relatedPath: "/placements/1", message: "base (unidad 0) se encima con base (unidad 1)" },
+    { path: "/placements/1", relatedPath: "/placements/0", message: "base (unidad 1) se encima con base (unidad 0)" },
+  ]);
+});
+
+test("una pieza sobre carga no apilable dice sobre cuál está", () => {
+  const [issue] = validateBroken((_plan, input) => (input.items[0]!.stackable = false));
+  expect(issue).toMatchObject({
+    path: "/placements/2",
+    relatedPath: "/placements/0",
+    message: "top (unidad 0) está sobre carga no apilable: base (unidad 0)",
+  });
+});
+
+// Con un problema por pareja serían casi 4,5 millones; con uno por pieza, la lista crece igual que el plan.
+test("con todas las piezas en el mismo lugar reporta cada pieza una vez", () => {
+  const count = 3000;
+  const issues = validateBroken((plan, input) => {
+    input.items[0]!.quantity = count;
+    plan.placements = Array.from({ length: count }, (_, unit) => placement("base", unit, [0, 0, 0], [500, 300, 400]));
+  });
+
+  const clashes = issues.filter(({ code }) => code === "OVERLAP");
+  expect(clashes).toHaveLength(count);
+  expect(clashes[0]?.message).toBe("base (unidad 0) se encima con base (unidad 1) y 2998 más");
+});
+
+test("no modifica la entrada ni el plan", () => {
+  const input = sampleInput();
+  const plan = samplePlan();
+  validatePlan(input, plan);
+  expect(input).toEqual(sampleInput());
+  expect(plan).toEqual(samplePlan());
+});

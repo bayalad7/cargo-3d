@@ -7,7 +7,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
-- Tipos de TypeScript generados desde el contrato del motor (`@cargo-3d/types`) y estructura del validador independiente (`@cargo-3d/validator`), con pruebas en Vitest; todavía no valida planes (sesión 1.4.1, ADR-0026).
+- Validador independiente de planes, `validatePlan`: aplica el contrato y revisa traslapes, apoyo, tramo y margen, puerta, peso, cuentas, motivos y métricas, y regresa todos los problemas (sesión 1.4.2, ADR-0027).
+- Tipos de TypeScript generados desde el contrato del motor (`@cargo-3d/types`) y estructura del validador independiente (`@cargo-3d/validator`), con pruebas en Vitest (sesión 1.4.1, ADR-0026).
 - Sprint 1.3 cerrado: primer algoritmo del motor (puntos extremos) con ordenamiento de piezas, límite de peso y métricas del plan; los 36 fixtures de casos dan su resultado esperado (ADR-0025).
 - Métricas del plan: `Optimize` llena `LoadPlan.Metrics` (colocadas, no colocadas, sobredimensionadas, peso y volumen cargados y las ocupaciones de volumen y de peso como fracciones); CS-001 coincide con la cuenta a mano. Sección 2.1 del capítulo 02 de la guía de Go sobre fracciones (sesión 1.3.4).
 - `Optimize`, el primer algoritmo del motor: colocación por puntos extremos con dos variantes, límite de peso y revisión de que ninguna unidad se pierda; los 36 fixtures de casos dan su resultado esperado. Capítulos 05 y 05b de la guía de Go ampliados (sesión 1.3.3, ADR-0025).
@@ -84,6 +85,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Guía del flujo de trabajo con Claude Code (`docs/src/flujo-claude-code.md`).
 
 ### Cambiado
+- **Contrato del motor 0.2.0:** las colocaciones tienen medidas y coordenadas máximas; el motor rechaza entradas con `schemaVersion` 0.1.0.
+- Los ejemplos del contrato se revisan con `pnpm test`; se quitó `pnpm examples:check`.
 - El límite de peso pasa de la sesión 1.3.4 a la 1.3.3, porque 7 fixtures de fase 1 lo esperan; la 1.3.4 queda con las métricas.
 - PostgreSQL de desarrollo sin contraseña (`trust`, solo en `127.0.0.1`); producción siempre con contraseña (ADR-0024).
 - CS-010 (módulo ancho solo `LWH`) y CS-026 (panel de 2 490 mm de ancho): corregidos al convertirlos en fixtures.
@@ -94,6 +97,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Ejemplos del contrato corregidos con fuente (reefers serie Hapag, cajas refrigeradas Alzper, chasis 1 219 mm).
 
 ### Corregido
+- README principal: describía el proyecto como si siguiera en el sprint 1.1.
 - Guía de instalación: se quitó la sección de pgAdmin repetida y se agregaron `pnpm install`, `pnpm test` y `pnpm lint`.
 - Cuatro ejemplos tenían una descripción de más de 200 caracteres, que el esquema no permite.
 

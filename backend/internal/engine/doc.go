@@ -48,4 +48,4 @@ package engine
 
 // Version es la versión del contrato del motor (contracts/engine.schema.json).
 // Si el formato de entrada o salida cambia, esta versión sube.
-const Version = "0.1.0"
+const Version = "0.2.0"

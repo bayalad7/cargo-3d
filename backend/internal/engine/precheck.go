@@ -41,7 +41,7 @@ type itemCheck struct {
 // orientaciones útiles se le dan a candidatesIn: así nunca se prueba en un
 // punto una orientación que no pasaría por la puerta.
 //
-// Recorre todos los tramos, aunque en la versión 0.1.0 del contrato hay uno
+// Recorre todos los tramos, aunque en la versión 0.2.0 del contrato hay uno
 // solo (los equipos de varios tramos llegan en la sesión 2.1.6).
 func precheckItem(c Container, it CargoItem) itemCheck {
 	// fits son las orientaciones que caben en algún tramo; useful, las que

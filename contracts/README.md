@@ -55,7 +55,7 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
         z  (ancho)
   ```
 
-- **El equipo es una lista de tramos** (`sections`), cada uno una caja. En la versión 0.1.0 solo se acepta uno.
+- **El equipo es una lista de tramos** (`sections`), cada uno una caja. En la versión 0.2.0 solo se acepta uno.
 - **Orientaciones:** 6 permutaciones (`LWH`, `WLH`, `LHW`, `HLW`, `WHL`, `HWL`); la 1.ª letra va sobre `x`,
   la 2.ª sobre `z` y la 3.ª sobre `y`.
 - **Lo que no cupo no es un error:** sale en `unplaced` con su motivo (ADR-0016). Cada unidad lleva **un solo** motivo,
@@ -75,35 +75,20 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
 
 ### Versiones
 
-`schemaVersion` (hoy `0.1.0`) es la misma versión que devuelve `/health` como `engineVersion`.
+`schemaVersion` (hoy `0.2.0`) es la misma versión que devuelve `/health` como `engineVersion`.
 Agregar campos opcionales o relajar un límite sube el número menor; quitar o renombrar campos, o agregar
 valores a un `enum` de salida, rompe a los clientes y se anuncia en el `CHANGELOG.md`.
 
 ### Validar los ejemplos
 
-El proyecto no instala un validador de JSON Schema (no hay ADR que lo justifique). Para revisarlos a mano,
-con Node instalado y fuera del repo:
+`packages/validator` revisa el esquema y las reglas físicas (traslapes, apoyo, tramo y margen, puerta, peso, motivos
+y métricas) de todos los ejemplos, válidos e inválidos:
 
 ```bash
-npm i ajv@8          # en una carpeta temporal
+pnpm --filter @cargo-3d/validator test
 ```
 
-```js
-const Ajv = require("ajv/dist/2020");
-const ajv = new Ajv({ strict: true, allErrors: true });
-ajv.addSchema(require("./engine.schema.json"));
-const validate = ajv.getSchema("urn:cargo-3d:engine:0.1.0#/$defs/EngineInput"); // o .../LoadPlan
-console.log(validate(require("./examples/maritime/dry/20dv-heavy/input.json")), validate.errors);
-```
-
-Las **reglas físicas** (traslapes, apoyo, tramo y margen, puerta, peso, motivos y métricas) se revisan sin instalar
-nada:
-
-```bash
-node scripts/contratos/check-examples.mjs   # o: pnpm examples:check
-```
-
-Es provisional: desde la sesión 1.4.2, `packages/validator` hace las dos revisiones.
+Qué revisa y qué no puede comprobar: [El validador independiente](../docs/src/conceptos/validador.md).
 
 ### Ejemplos
 

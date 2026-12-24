@@ -113,5 +113,5 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 | Caso | Por qué | Cuándo |
 |---|---|---|
 | [CS-016](../../docs/src/casos/carretera/plataforma/cs-016-40fb-sin-altura-de-cama.md) | La entrada no se puede armar: falta la altura de cama del `40fb` | 2.3 (equipos de la empresa) |
-| [CS-023](../../docs/src/casos/restricciones/peso-por-eje/cs-023-rollos-de-acero-concentrados.md) | El contrato 0.1.0 no tiene campos de peso por eje ni centro de gravedad | 2.1 |
-| [CS-029](../../docs/src/casos/carretera/plataforma/cs-029-escalonada-dos-tramos.md) | Necesita dos tramos y el contrato 0.1.0 acepta uno (P-012) | 2.1.6 |
+| [CS-023](../../docs/src/casos/restricciones/peso-por-eje/cs-023-rollos-de-acero-concentrados.md) | El contrato 0.2.0 no tiene campos de peso por eje ni centro de gravedad | 2.1 |
+| [CS-029](../../docs/src/casos/carretera/plataforma/cs-029-escalonada-dos-tramos.md) | Necesita dos tramos y el contrato 0.2.0 acepta uno (P-012) | 2.1.6 |

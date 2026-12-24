@@ -1,0 +1,364 @@
+import type { CargoItem, Container, EngineInput, LoadPlan, Metrics, Placement, UnplacedReason } from "@cargo-3d/types";
+import {
+  type Box,
+  isInside,
+  orientationsOf,
+  overlaps,
+  rotatedSize,
+  sectionBox,
+  sectionBoxWithOverhang,
+  sharedFootprint,
+} from "./geometry.ts";
+import type { Issue, IssueCode } from "./issue.ts";
+import { type ParseResult, parseDocument } from "./schema.ts";
+
+/** Diferencia máxima entre la ocupación del plan y la calculada (el contrato la fija en 0,0001). */
+const utilizationTolerance = 1e-4;
+
+/** Una colocación con lo que hace falta para revisarla. */
+interface PlacedPiece {
+  /** JSON Pointer de la colocación: `/placements/3`. */
+  path: string;
+  placement: Placement;
+  /** La pieza de la entrada, o `undefined` si el plan inventó el id. */
+  item: CargoItem | undefined;
+  box: Box;
+}
+
+/** Anota un problema del plan. */
+type Report = (code: IssueCode, path: string, message: string, relatedPath?: string) => void;
+
+/**
+ * Revisa un plan de carga contra la entrada que lo produjo y regresa **todos** los problemas que encuentra.
+ * Una lista vacía significa que el plan es válido.
+ *
+ * **Cómo funciona:**
+ *
+ * 1. La entrada y el plan se comprueban contra el contrato. Si algo falla, se regresan esos problemas y no se
+ *    sigue: con datos mal formados, la geometría daría resultados sin sentido. La excepción son las métricas,
+ *    que ninguna otra regla usa.
+ * 2. En la entrada se revisa lo que el esquema no puede expresar (ids repetidos, puerta con margen).
+ * 3. En el plan se revisan referencias, geometría, peso, cuentas, motivos y métricas.
+ *
+ * **Por qué así:** los parámetros son `unknown` porque el validador no confía en nadie: puede recibir un JSON de
+ * la API o un plan movido a mano. No reutiliza código del motor (docs/src/conceptos/validador.md).
+ *
+ * @param input Lo que recibió el motor (`EngineInput`).
+ * @param plan Lo que devolvió (`LoadPlan`).
+ */
+export function validatePlan(input: unknown, plan: unknown): Issue[] {
+  const parsedInput = parseDocument("EngineInput", input);
+  const parsedPlan = parseDocument("LoadPlan", plan);
+  const planIssues = parsedPlan.ok ? [] : parsedPlan.issues;
+  const lists = planLists(parsedPlan);
+  if (!parsedInput.ok || !lists) return [...(parsedInput.ok ? [] : parsedInput.issues), ...planIssues];
+
+  // Con un id repetido no se sabe a qué pieza se refiere el plan: no se puede juzgar.
+  const inputIssues = checkInput(parsedInput.value);
+  if (inputIssues.length > 0) return [...inputIssues, ...planIssues];
+
+  return [...planIssues, ...checkPlan(parsedInput.value, lists, parsedPlan.ok ? parsedPlan.value.metrics : undefined)];
+}
+
+/** El plan sin sus métricas: lo que usan todas las reglas menos la de métricas. */
+type PlanLists = Omit<LoadPlan, "metrics">;
+
+/**
+ * El plan, si se puede revisar: cuando cumple el contrato o cuando solo fallan sus métricas.
+ *
+ * **Por qué así:** un plan con sobrepeso tiene `weightUtilization` mayor que 1, que el contrato no permite. Si
+ * eso detuviera la revisión, nunca se vería el problema de verdad: que la carga pesa de más.
+ */
+function planLists(parsed: ParseResult<LoadPlan>): PlanLists | undefined {
+  if (parsed.ok) return parsed.value;
+  const onlyMetrics = parsed.issues.every(({ path }) => path === "/metrics" || path.startsWith("/metrics/"));
+  return onlyMetrics ? (parsed.document as PlanLists) : undefined;
+}
+
+function checkInput({ container, items }: EngineInput): Issue[] {
+  const issues: Issue[] = [];
+  const seen = new Set<string>();
+  items.forEach(({ id }, index) => {
+    if (seen.has(id)) {
+      const message = `el id ${id} está repetido`;
+      issues.push({ code: "DUPLICATE_ITEM_ID", source: "input", path: `/items/${index}/id`, message });
+    }
+    seen.add(id);
+  });
+
+  // Un equipo cerrado no puede rebasar su techo ni sus paredes (ADR-0017).
+  container.sections.forEach(({ overhang = {} }, index) => {
+    if (container.door && Object.values(overhang).some((mm) => mm > 0)) {
+      issues.push({
+        code: "OVERHANG_WITH_DOOR",
+        source: "input",
+        path: `/container/sections/${index}/overhang`,
+        message: "un equipo con puerta no puede tener margen de sobredimensión",
+      });
+    }
+  });
+  return issues;
+}
+
+/** `metrics` es `undefined` si no cumplió el contrato: sus problemas ya están reportados. */
+function checkPlan(input: EngineInput, plan: PlanLists, metrics: Metrics | undefined): Issue[] {
+  const issues: Issue[] = [];
+  const report: Report = (code, path, message, relatedPath) => {
+    // relatedPath se agrega solo si existe: un campo opcional se omite, no se deja en undefined.
+    issues.push({ code, source: "plan", path, message, ...(relatedPath === undefined ? {} : { relatedPath }) });
+  };
+
+  const items = new Map(input.items.map((item) => [item.id, item]));
+  const pieces = plan.placements.map((placement, index): PlacedPiece => {
+    const item = items.get(placement.itemId);
+    // Las medidas salen de la entrada, no del plan: son las que la pieza tiene de verdad.
+    const size = item
+      ? rotatedSize(item, placement.orientation)
+      : { dx: placement.dxMm, dy: placement.dyMm, dz: placement.dzMm };
+    const box = { x: placement.xMm, y: placement.yMm, z: placement.zMm, ...size };
+    return { path: `/placements/${index}`, placement, item, box };
+  });
+
+  if (plan.containerId !== input.container.id) {
+    report("CONTAINER_MISMATCH", "/containerId", `el equipo de la entrada es ${input.container.id}`);
+  }
+  for (const piece of pieces) checkPlacement(piece, input.container, report);
+  checkOverlaps(pieces, report);
+  checkSupport(pieces, input.container, report);
+
+  const loadedKg = pieces.reduce((sum, { item }) => sum + (item?.weightKg ?? 0), 0);
+  if (loadedKg > input.container.maxPayloadKg) {
+    const limit = input.container.maxPayloadKg;
+    report("OVERWEIGHT", "/placements", `la carga pesa ${loadedKg} kg y el máximo es ${limit} kg`);
+  }
+  checkUnits(pieces, plan, input, report);
+  checkUnplaced(plan, items, input.container, loadedKg, report);
+  if (metrics) checkMetrics(metrics, plan, pieces, input.container, loadedKg, report);
+  return issues;
+}
+
+/** Reglas de una colocación que no dependen de las demás. */
+function checkPlacement({ path, placement, item, box }: PlacedPiece, container: Container, report: Report): void {
+  if (!item) {
+    report("UNKNOWN_ITEM", `${path}/itemId`, `la pieza ${placement.itemId} no está en la entrada`);
+  } else {
+    if (!orientationsOf(item).includes(placement.orientation)) {
+      report("ORIENTATION_NOT_ALLOWED", `${path}/orientation`, `${item.id} no permite ${placement.orientation}`);
+    }
+    if (box.dx !== placement.dxMm || box.dy !== placement.dyMm || box.dz !== placement.dzMm) {
+      const expected = `${box.dx} × ${box.dy} × ${box.dz}`;
+      report("DIMENSIONS_MISMATCH", path, `con ${placement.orientation} mide ${expected} mm (x, y, z)`);
+    }
+  }
+
+  const { door } = container;
+  if (door && !fitsDoor(box, door)) {
+    report("DOOR_TOO_SMALL", path, `así girada no pasa por la puerta de ${door.widthMm} × ${door.heightMm} mm`);
+  }
+
+  const section = container.sections.find(({ id }) => id === placement.sectionId);
+  if (!section) {
+    report("UNKNOWN_SECTION", `${path}/sectionId`, `el tramo ${placement.sectionId} no existe`);
+    return;
+  }
+  if (!isInside(box, sectionBoxWithOverhang(section))) {
+    report("OUT_OF_BOUNDS", path, `se sale del tramo ${section.id} y de su margen`);
+    return;
+  }
+  // Dentro del margen pero fuera del tramo nominal: viaja sobredimensionada y el plan debe decirlo.
+  const outOfGauge = !isInside(box, sectionBox(section));
+  if (outOfGauge !== (placement.outOfGauge === true)) {
+    const message = outOfGauge ? "rebasa el tramo: debe llevar outOfGauge" : "no rebasa el tramo: sobra outOfGauge";
+    report("WRONG_OUT_OF_GAUGE", `${path}/outOfGauge`, message);
+  }
+}
+
+/** La pieza entra a lo largo de x: la puerta limita su ancho (z) y su alto (y). */
+const fitsDoor = ({ dy, dz }: { dy: number; dz: number }, door: NonNullable<Container["door"]>): boolean =>
+  dz <= door.widthMm && dy <= door.heightMm;
+
+/** Nombre de una colocación para los mensajes: «base (unidad 0)». */
+const unitName = ({ placement }: PlacedPiece): string => `${placement.itemId} (unidad ${placement.instance})`;
+
+/** Describe un grupo por su primera pieza: «base (unidad 1) y 3 más». */
+const namesOf = (first: PlacedPiece, total: number): string =>
+  total > 1 ? `${unitName(first)} y ${total - 1} más` : unitName(first);
+
+/**
+ * Ninguna pieza ocupa el espacio de otra. Reporta un problema por cada **pieza** encimada, no por cada pareja.
+ *
+ * **Por qué así:** con 10 000 piezas en el mismo lugar hay casi 50 millones de parejas, y la lista agotaría la
+ * memoria. Por pieza, la lista nunca es más larga que el plan, y todas las afectadas quedan marcadas.
+ *
+ * **Cómo funciona:** con las piezas ordenadas por x, cada una se compara solo hasta la primera que empieza
+ * después de donde ella termina.
+ */
+function checkOverlaps(pieces: readonly PlacedPiece[], report: Report): void {
+  // Por cada pieza encimada: una con la que choca y con cuántas choca en total.
+  const clashes = new Map<PlacedPiece, { other: PlacedPiece; total: number }>();
+  const addClash = (piece: PlacedPiece, other: PlacedPiece) => {
+    const clash = clashes.get(piece);
+    if (clash) clash.total++;
+    else clashes.set(piece, { other, total: 1 });
+  };
+
+  const byX = pieces.toSorted((a, b) => a.box.x - b.box.x);
+  byX.forEach((a, index) => {
+    for (let next = index + 1; next < byX.length; next++) {
+      const b = byX[next];
+      if (!b || b.box.x >= a.box.x + a.box.dx) break;
+      if (overlaps(a.box, b.box)) {
+        addClash(a, b);
+        addClash(b, a);
+      }
+    }
+  });
+
+  for (const piece of pieces) {
+    const clash = clashes.get(piece);
+    if (!clash) continue;
+    const message = `${unitName(piece)} se encima con ${namesOf(clash.other, clash.total)}`;
+    report("OVERLAP", piece.path, message, clash.other.path);
+  }
+}
+
+/**
+ * Cada pieza está en el piso de su tramo o apoyada en otra, y nada queda sobre una pieza no apilable.
+ *
+ * **Por qué así:** flotar es no tener **ningún** apoyo (ADR-0025 y ADR-0027). El apoyo mínimo por porcentaje
+ * llega en el sprint 2.1.
+ */
+function checkSupport(pieces: readonly PlacedPiece[], container: Container, report: Report): void {
+  // Piezas agrupadas por la altura de su cara de arriba: solo esas pueden sostener a otra que empieza ahí.
+  const byTop = new Map<number, PlacedPiece[]>();
+  for (const piece of pieces) {
+    const top = piece.box.y + piece.box.dy;
+    const group = byTop.get(top);
+    if (group) group.push(piece);
+    else byTop.set(top, [piece]);
+  }
+
+  for (const piece of pieces) {
+    const { path, placement, box } = piece;
+    const below = (byTop.get(box.y) ?? []).filter((other) => sharedFootprint(box, other.box) > 0);
+    const nonStackable = below.filter(({ item }) => item?.stackable === false);
+    if (nonStackable[0]) {
+      const supports = namesOf(nonStackable[0], nonStackable.length);
+      report("ON_NON_STACKABLE", path, `${unitName(piece)} está sobre carga no apilable: ${supports}`, nonStackable[0].path);
+    }
+    // Sin tramo no hay piso contra qué comparar; eso ya lo reportó checkPlacement.
+    const section = container.sections.find(({ id }) => id === placement.sectionId);
+    if (section && box.y > section.yMm && below.length === 0) {
+      report("FLOATING", path, `flota a ${box.y - section.yMm} mm del piso, sin nada debajo`);
+    }
+  }
+}
+
+/** Cada unidad de la entrada aparece exactamente una vez, colocada o sin colocar. */
+function checkUnits(pieces: readonly PlacedPiece[], plan: PlanLists, input: EngineInput, report: Report): void {
+  const seen = new Set<string>();
+  const counted = new Map<string, number>();
+  const count = (itemId: string, quantity: number) => counted.set(itemId, (counted.get(itemId) ?? 0) + quantity);
+
+  for (const { path, placement, item } of pieces) {
+    const unit = `${placement.itemId}/${placement.instance}`;
+    if (seen.has(unit)) report("DUPLICATE_UNIT", `${path}/instance`, `la unidad ${unit} ya está colocada`);
+    seen.add(unit);
+    if (item && placement.instance >= item.quantity) {
+      const message = `${item.id} tiene ${item.quantity} unidades: de 0 a ${item.quantity - 1}`;
+      report("INSTANCE_OUT_OF_RANGE", `${path}/instance`, message);
+    }
+    count(placement.itemId, 1);
+  }
+  for (const { itemId, quantity } of plan.unplaced) count(itemId, quantity);
+
+  for (const { id, quantity } of input.items) {
+    const total = counted.get(id) ?? 0;
+    if (total !== quantity) {
+      report("QUANTITY_MISMATCH", "", `${id}: la entrada trae ${quantity} unidades y el plan cuenta ${total}`);
+    }
+  }
+}
+
+/** Cada grupo sin colocar existe en la entrada, no se repite y lleva el motivo que le toca. */
+function checkUnplaced(
+  plan: PlanLists,
+  items: ReadonlyMap<string, CargoItem>,
+  container: Container,
+  loadedKg: number,
+  report: Report,
+): void {
+  const seen = new Set<string>();
+  plan.unplaced.forEach(({ itemId, reason }, index) => {
+    const path = `/unplaced/${index}`;
+    const group = `${itemId}/${reason}`;
+    if (seen.has(group)) report("DUPLICATE_UNPLACED", path, `${itemId} ya aparece con el motivo ${reason}`);
+    seen.add(group);
+
+    const item = items.get(itemId);
+    if (!item) {
+      report("UNKNOWN_ITEM", `${path}/itemId`, `la pieza ${itemId} no está en la entrada`);
+      return;
+    }
+    const accepted = acceptedReasons(item, container, loadedKg);
+    if (!accepted.includes(reason)) {
+      report("WRONG_UNPLACED_REASON", `${path}/reason`, `dice ${reason} y le toca ${accepted.join(" o ")}`);
+    }
+  });
+}
+
+/**
+ * Motivos que puede llevar una pieza sin colocar (ADR-0016 y ADR-0027).
+ *
+ * **Cómo funciona:** los tres primeros dependen solo de la pieza y del equipo, así que hay una única respuesta
+ * correcta. Los demás dependen del momento en que le tocó turno, que el plan no dice:
+ *
+ * - falta de hueco y falta de tiempo no se pueden demostrar, y se aceptan;
+ * - falta de peso sí se puede desmentir: la carga solo crece, así que si al final la pieza todavía cabía en
+ *   peso, también cabía en su turno.
+ */
+function acceptedReasons(item: CargoItem, container: Container, loadedKg: number): UnplacedReason[] {
+  const spaces = container.sections.map(sectionBoxWithOverhang);
+  const fitting = orientationsOf(item)
+    .map((orientation) => rotatedSize(item, orientation))
+    .filter(({ dx, dy, dz }) => spaces.some((space) => dx <= space.dx && dy <= space.dy && dz <= space.dz));
+  if (fitting.length === 0) return ["EXCEEDS_DIMENSIONS"];
+
+  const { door, maxPayloadKg } = container;
+  if (door && !fitting.some((size) => fitsDoor(size, door))) return ["EXCEEDS_DOOR"];
+  if (item.weightKg > maxPayloadKg) return ["EXCEEDS_MAX_WEIGHT"];
+
+  const outOfWeight = loadedKg + item.weightKg > maxPayloadKg;
+  return [...(outOfWeight ? ["WEIGHT_LIMIT_REACHED" as const] : []), "NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"];
+}
+
+/** Las métricas del plan coinciden con lo que dicen sus propias listas y la entrada. */
+function checkMetrics(
+  metrics: Metrics,
+  plan: PlanLists,
+  pieces: readonly PlacedPiece[],
+  container: Container,
+  loadedKg: number,
+  report: Report,
+): void {
+  const volumeOf = ({ dx, dy, dz }: Box) => dx * dy * dz;
+  const loadedVolumeMm3 = pieces.reduce((sum, { box }) => sum + volumeOf(box), 0);
+  const capacityMm3 = container.sections.reduce((sum, section) => sum + volumeOf(sectionBox(section)), 0);
+
+  const expected: Metrics = {
+    placedCount: plan.placements.length,
+    unplacedCount: plan.unplaced.reduce((sum, { quantity }) => sum + quantity, 0),
+    outOfGaugeCount: plan.placements.filter(({ outOfGauge }) => outOfGauge).length,
+    loadedWeightKg: loadedKg,
+    loadedVolumeMm3,
+    volumeUtilization: loadedVolumeMm3 / capacityMm3,
+    weightUtilization: loadedKg / container.maxPayloadKg,
+  };
+  // Object.keys regresa string[]; aquí se sabe que son los nombres de Metrics.
+  for (const name of Object.keys(expected) as (keyof Metrics)[]) {
+    const tolerance = name.endsWith("Utilization") ? utilizationTolerance : 0;
+    if (Math.abs(metrics[name] - expected[name]) > tolerance) {
+      report("WRONG_METRIC", `/metrics/${name}`, `dice ${metrics[name]} y debería ser ${expected[name]}`);
+    }
+  }
+}

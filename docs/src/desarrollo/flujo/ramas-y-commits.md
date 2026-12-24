@@ -29,7 +29,6 @@ editar ──► revisar en local ──► commit en develop ──► git push
    go test ./backend/...
    pnpm test                 # si tocaste packages/ o contracts/
    pnpm lint                 # igual: revisa los tipos
-   pnpm examples:check       # si tocaste contracts/
    mdbook build docs         # si tocaste docs/
    ```
 

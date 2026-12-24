@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "container": {
     "id": "c-40rh",
     "description": "Contenedor 40' HC refrigerado (45R1), ejemplo sintético; ficha Hapag-Lloyd. Alto 2425 = alto interior, no línea de carga (Maersk: 2415, otra serie)",

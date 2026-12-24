@@ -3,9 +3,9 @@
 Planeación de carga 3D para contenedores marítimos, cajas secas y plataformas,
 pensada para el mercado mexicano.
 
-> **Estado:** fase 1 — prueba de concepto, sprint 1.1. Servidor con `/health`, contrato del motor v0.1.0 y
-> catálogo de equipos listos; el motor en Go empieza en la sesión 1.1.2. Mientras no hay cargas reales se trabaja
-> con casos de uso simulados ([ADR-0020](docs/src/adr/0020-casos-simulados.md)).
+> **Estado:** fase 1 — prueba de concepto. El motor en Go acomoda los casos de uso simulados
+> ([ADR-0020](docs/src/adr/0020-casos-simulados.md)) y un validador independiente revisa sus planes; faltan el endpoint
+> y el visor web. Avance al día: sección «Estado» de [`CLAUDE.md`](CLAUDE.md) y [plan](docs/src/plan.md).
 
 ## Arquitectura en una frase
 
@@ -52,7 +52,7 @@ Para programar el backend: `Ctrl+Shift+B` en VS Code o `scripts/servicios/levant
 | Equipos personalizados por empresa | [ADR-0019](docs/src/adr/0019-equipos-personalizados.md) |
 
 ```bash
-pnpm examples:check     # revisa las reglas físicas de los ejemplos
+pnpm test               # revisa los ejemplos con el validador (y el resto de los paquetes)
 pnpm examples:render    # vuelve a dibujar equipo.svg de cada ejemplo
 ```
 

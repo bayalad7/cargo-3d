@@ -131,7 +131,7 @@ func TestDecodeInputRejectsWhatEncodingJSONWouldAccept(t *testing.T) {
 		},
 		{
 			name:  "llave repetida",
-			raw:   `{"schemaVersion":"0.1.0","schemaVersion":"0.1.0","container":{},"items":[]}`,
+			raw:   `{"schemaVersion":"0.2.0","schemaVersion":"0.2.0","container":{},"items":[]}`,
 			kind:  ErrMalformedJSON,
 			inMsg: "repetida",
 		},

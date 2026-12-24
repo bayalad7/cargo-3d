@@ -10,7 +10,7 @@ import (
 const (
 	maxIDLength          = 64
 	maxDescriptionLength = 200 // en caracteres
-	maxSections          = 1   // v0.1.0 (P-012 lo sube)
+	maxSections          = 1   // v0.2.0 (P-012 lo sube)
 )
 
 // Validate revisa que la entrada cumpla el contrato antes de calcular. Regresa

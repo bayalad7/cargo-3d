@@ -86,7 +86,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 | Orientaciones `LHW`, `HLW`, `WHL`, `HWL` | `road/dry-van/53dv-contract-coverage` | ✅ |
 | `allowedOrientations` ausente (se permiten las 6) | `20dv-heavy`, `48fb-steel`, `53fb-long-pipes`, `53dv-contract-coverage` | ✅ |
 | Piezas apiladas, con apoyo completo | `53dv-stacked`, `53dv-contract-coverage` | ✅ |
-| `stackable`, `maxLoadOnTopKg`, `deliverySequence` | `53dv-contract-coverage` (y `stackable` en varios) | ✅ (el motor los aplica hasta el sprint 2.1) |
+| `stackable`, `maxLoadOnTopKg`, `deliverySequence` | `53dv-contract-coverage` (y `stackable` en varios) | ✅ (el motor ya aplica `stackable`; los otros dos, desde el sprint 2.1) |
 | `description` ausente en una pieza | `53dv-contract-coverage` | ✅ |
 | Todo cabe (`unplaced` vacío) | `40dv-gma-pallets`, `53dv-contract-coverage` | ✅ |
 | `EXCEEDS_DIMENSIONS` | `20dv-heavy`, `40rh-epal-pallets`, `48fb-steel`, `40ot-roof`, `20fr-in-gauge` y otros | ✅ |
@@ -117,8 +117,8 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
    - peso cargado ≤ `maxPayloadKg`; colocadas + no colocadas = `quantity` de cada pieza;
    - cada `reason` es el primero que se cumple en el orden del contrato;
    - métricas exactas (las ocupaciones con 4 decimales).
-5. **Valida** contra el esquema con ajv (ver `contracts/README.md`). Las reglas físicas del paso 4 se revisan
-   con `node scripts/contratos/check-examples.mjs` (provisional, hasta la sesión 1.4.2).
+5. **Valida** con `pnpm --filter @cargo-3d/validator test`: revisa el esquema y las reglas físicas del paso 4 en todas
+   las carpetas de ejemplos.
 6. **Genera su imagen** con `pnpm examples:render` (escribe `equipo.svg` en cada caso; si el tipo de equipo es nuevo,
    agrégalo en `scripts/contratos/render-examples.mjs`).
 7. **Actualiza este archivo** (estado ⏳ → ✅ y la tabla de cobertura del contrato) y la tabla de casos de

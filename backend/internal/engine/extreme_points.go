@@ -28,7 +28,7 @@ type placedBox struct {
 // que tienen receptor de puntero (*packer): con receptor por valor cambiarían
 // una copia y el cambio se perdería (capítulo 06 de la guía).
 type packer struct {
-	// section es el tramo donde se acomoda (uno solo en la versión 0.1.0 del
+	// section es el tramo donde se acomoda (uno solo en la versión 0.2.0 del
 	// contrato).
 	section Section
 

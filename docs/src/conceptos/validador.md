@@ -1,0 +1,84 @@
+# El validador independiente
+
+El motor propone un plan; el validador comprueba que se pueda cargar. Vive en `packages/validator`, está escrito en
+TypeScript y **no usa código del motor**: si los dos compartieran una función con un error, los dos dirían que todo
+está bien. Decisiones: [ADR-0027](../adr/0027-validador-independiente.md).
+
+```ts
+import { validatePlan } from "@cargo-3d/validator";
+
+const issues = validatePlan(input, plan); // lista vacía = plan válido
+```
+
+Cada problema dice qué regla se rompió, dónde y por qué:
+
+```json
+{
+  "code": "OVERLAP",
+  "source": "plan",
+  "path": "/placements/0",
+  "relatedPath": "/placements/1",
+  "message": "base (unidad 0) se encima con base (unidad 1)"
+}
+```
+
+## En qué orden revisa
+
+```text
+entrada y plan ──► 1. contrato ──► 2. entrada ──► 3. plan ──► todos los problemas
+                        │               │
+                        └─ si falla,    └─ si falla,
+                           se detiene      se detiene
+```
+
+1. **Contrato.** Aplica `contracts/engine.schema.json` completo. Con datos mal formados la geometría no tendría
+   sentido, así que ahí termina. Excepción: si solo fallan las métricas, sigue con lo demás.
+2. **Entrada.** Lo que el esquema no puede expresar. Con dos piezas del mismo id no se sabría a cuál se refiere el plan.
+3. **Plan.** Aplica todas las reglas y junta todos los problemas.
+
+## Las reglas
+
+| Código | Qué significa |
+|---|---|
+| `SCHEMA_VIOLATION` | La entrada o el plan no cumplen el contrato |
+| `DUPLICATE_ITEM_ID` | Dos piezas de la entrada con el mismo id |
+| `OVERHANG_WITH_DOOR` | Un equipo con puerta trae margen de sobredimensión ([ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md)) |
+| `CONTAINER_MISMATCH` | El plan es de otro equipo |
+| `UNKNOWN_ITEM`, `UNKNOWN_SECTION` | El plan menciona una pieza o un tramo que no existe |
+| `ORIENTATION_NOT_ALLOWED` | La pieza no permite ese giro |
+| `DIMENSIONS_MISMATCH` | Las medidas del plan no son las de la pieza con ese giro |
+| `OUT_OF_BOUNDS` | Se sale del tramo y de su margen |
+| `WRONG_OUT_OF_GAUGE` | Rebasa el tramo y no lo dice, o lo dice sin rebasar |
+| `DOOR_TOO_SMALL` | Así girada no pasa por la puerta |
+| `OVERLAP` | Ocupa el espacio de otra pieza; tocarse no cuenta |
+| `FLOATING` | No está en el piso ni toca nada debajo |
+| `ON_NON_STACKABLE` | Está sobre una pieza que no acepta nada encima |
+| `OVERWEIGHT` | La carga pesa más que `maxPayloadKg` |
+| `INSTANCE_OUT_OF_RANGE`, `DUPLICATE_UNIT` | Número de unidad que no existe o repetido |
+| `QUANTITY_MISMATCH` | Colocadas más no colocadas no suman la cantidad de la entrada |
+| `DUPLICATE_UNPLACED` | La misma pieza con el mismo motivo en dos grupos |
+| `WRONG_UNPLACED_REASON` | El motivo se puede desmentir (ver abajo) |
+| `WRONG_METRIC` | Una métrica no coincide con las listas del plan |
+
+`OVERLAP` y `ON_NON_STACKABLE` salen **una vez por pieza afectada**: `relatedPath` apunta a la primera con la que hay
+problema y el mensaje dice cuántas más hay. Dos piezas encimadas dan dos problemas, uno en cada una. Así la lista no
+crece con el número de parejas, que con 10 000 piezas en el mismo lugar serían casi 50 millones.
+
+Las medidas de cada pieza se toman **de la entrada**, no del plan. Si el plan miente en una medida, se reporta, y las
+demás reglas usan la verdadera.
+
+## Lo que no puede comprobar
+
+- **Que de verdad no había hueco.** Demostrarlo sería resolver el problema de acomodo. `NO_SPACE_AVAILABLE` y
+  `TIME_LIMIT_REACHED` se aceptan siempre que la pieza sí quepa en el equipo vacío.
+- **Qué pasó en el turno de la pieza.** El motor decide el motivo cuando le toca a cada pieza, y el plan solo muestra
+  el final. Ejemplo: a una tarima de 60 kg le tocó turno con peso de sobra y sin hueco, y después entraron piezas
+  chicas que agotaron el peso. Su motivo correcto es `NO_SPACE_AVAILABLE`, aunque al final tampoco cupiera en peso.
+  `WEIGHT_LIMIT_REACHED` sí se puede desmentir: la carga solo crece, así que si la pieza cabe en peso al final, también
+  cabía en su turno.
+- **Que el plan sea bueno.** Un equipo casi vacío puede ser un plan válido.
+
+## Lo que llega después
+
+El apoyo mínimo por porcentaje, el peso que aguanta cada pieza encima, el peso por eje y el orden de descarga llegan
+en el sprint 2.1. Los equipos de varios tramos, en la sesión 2.1.6: ahí se agregan los tramos encimados o repetidos.

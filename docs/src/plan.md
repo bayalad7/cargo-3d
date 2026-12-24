@@ -135,7 +135,7 @@ en segundos y la web la muestra en 3D.
 
 ### Sprint 1.4 — Validador independiente y banco de pruebas
 
-- [ ] `packages/validator` en TypeScript: sin traslapes, todo dentro del equipo, peso respetado.
+- [x] `packages/validator` en TypeScript: sin traslapes, todo dentro del equipo, peso respetado.
 - [ ] Banco de pruebas con BR1 a BR15 en `engine/fixtures/br/` y los casos simulados.
 - [ ] Benchmarks con `testing.B` y línea base de ocupación registrada en la bitácora.
 - [ ] Guía de Go: capítulos 07 y 08.

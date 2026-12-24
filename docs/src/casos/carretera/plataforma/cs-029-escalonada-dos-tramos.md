@@ -5,7 +5,7 @@
 | **Estado** | Simulado (2026-11-25) |
 | **Categoría** | Carretera › Plataforma |
 | **Equipo** | Plataforma escalonada (*step deck*) 53' — equipo de la empresa (**simulado**) |
-| **Fase en que aplica** | 2.1.6 (varios tramos, P-012); el contrato 0.1.0 acepta un solo tramo |
+| **Fase en que aplica** | 2.1.6 (varios tramos, P-012); el contrato 0.2.0 acepta un solo tramo |
 | **Motivos esperados** | `EXCEEDS_DIMENSIONS` (si se modela con un solo tramo) |
 
 ## Situación
@@ -40,7 +40,7 @@ x = 16 155 (ADR-0015).
   tramo `alto` en un solo nivel (2 a lo largo: 2 400 ≤ 3 353; 2 a lo ancho: 2 000 ≤ 2 590), o en el bajo si conviene
   al peso por eje. Todo colocado:
   17 000 kg.
-- **Modelada como un solo tramo** con el alto menor (2 726), como obliga hoy el contrato 0.1.0: la prensa queda con
+- **Modelada como un solo tramo** con el alto menor (2 726), como obliga hoy el contrato 0.2.0: la prensa queda con
   `EXCEEDS_DIMENSIONS`. Con el alto mayor (3 234) en un solo tramo, el plan sería imposible: una caja podría quedar
   sobre el cuello con más alto del permitido.
 - Ninguna pieza puede quedar encima del escalón (cruzando los dos tramos).

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "containerId": "c-48dv",
   "placements": [
     { "itemId": "tarima", "instance": 0, "sectionId": "main", "xMm": 0, "yMm": 0, "zMm": 0, "dxMm": 1000, "dyMm": 1400, "dzMm": 1200, "orientation": "WLH" },

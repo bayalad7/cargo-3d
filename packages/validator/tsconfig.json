@@ -8,6 +8,8 @@
     // Cómo se resuelven los import. "bundler": como lo hacen Vite y Vitest.
     "module": "ESNext",
     "moduleResolution": "bundler",
+    // Permite importar el esquema del contrato (.json).
+    "resolveJsonModule": true,
     // Node corre los .ts directamente y exige la extensión en el import (./archivo.ts).
     "allowImportingTsExtensions": true,
     // Node solo borra los tipos: prohíbe la sintaxis que habría que traducir (enum, namespace).

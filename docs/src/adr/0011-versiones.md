@@ -26,6 +26,7 @@ Usar la **última versión estable** de cada tecnología al momento de instalarl
 | TypeScript | 7.1 | `package.json` de cada app o paquete | Sprint 1.4 |
 | Vitest | 5.1 | `package.json` de cada paquete con pruebas (ADR-0026) | Sprint 1.4 |
 | json-schema-to-typescript | 16 | `packages/types` (ADR-0026) | Sprint 1.4 |
+| @cfworker/json-schema | 4.1 | `packages/validator` (ADR-0027) | Sprint 1.4 |
 | Vite | 8 | `packages/types`, `packages/validator` (lo pide Vitest) y `apps/web` | Sprint 1.4; `apps/web`, sprint 1.6 |
 | React | 19.3 | `apps/web`, `apps/mobile` | Sprint 1.6 |
 | Three.js / React Three Fiber / drei | 0.187 / 9.8 / 10.7 | `packages/viewer-3d` | Sprint 1.6 |

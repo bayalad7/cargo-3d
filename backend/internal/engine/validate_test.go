@@ -45,7 +45,7 @@ func TestValidateReportsEachProblem(t *testing.T) {
 		kind   error                 // categoría esperada
 		path   string                // campo esperado
 	}{
-		{"versión distinta", func(in *EngineInput) { in.SchemaVersion = "0.2.0" }, ErrSchemaVersion, "schemaVersion"},
+		{"versión distinta", func(in *EngineInput) { in.SchemaVersion = Version + "-otra" }, ErrSchemaVersion, "schemaVersion"},
 		{"id de equipo vacío", func(in *EngineInput) { in.Container.ID = "" }, ErrInvalidID, "container.id"},
 		{"id con acento", func(in *EngineInput) { in.Container.ID = "camión" }, ErrInvalidID, "container.id"},
 		{"id de 65 caracteres", func(in *EngineInput) { in.Container.ID = strings.Repeat("a", 65) }, ErrInvalidID, "container.id"},
@@ -202,7 +202,7 @@ func TestSectionsOverlapTouchingIsNotOverlap(t *testing.T) {
 }
 
 // TestValidateReportsOverlappingSections revisa que dos tramos encimados se
-// reporten (además de que la v0.1.0 solo admite uno).
+// reporten (además de que la v0.2.0 solo admite uno).
 func TestValidateReportsOverlappingSections(t *testing.T) {
 	in := validInput()
 	in.Container.Door = nil

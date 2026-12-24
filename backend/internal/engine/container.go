@@ -60,7 +60,7 @@ package engine
 //
 // # Cómo funciona
 //
-// El espacio útil son sus Sections (en la v0.1.0, exactamente una). La puerta,
+// El espacio útil son sus Sections (en la v0.2.0, exactamente una). La puerta,
 // si existe, limita qué orientaciones pueden entrar. MaxPayloadKG es el único
 // límite de peso que el motor conoce.
 //

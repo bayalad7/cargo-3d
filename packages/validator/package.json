@@ -13,7 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@cargo-3d/types": "workspace:*"
+    "@cargo-3d/types": "workspace:*",
+    "@cfworker/json-schema": "^4.1.9"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

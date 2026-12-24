@@ -35,7 +35,7 @@ Una caja reparte en Colima, Guadalajara y León, en ese orden.
 
 ## Por qué
 
-- `deliverySequence` = 1 se descarga primero (contrato 0.1.0, reservado para la 2.1).
+- `deliverySequence` = 1 se descarga primero (contrato 0.2.0, reservado para la 2.1).
 
 ## Qué validar con datos reales
 

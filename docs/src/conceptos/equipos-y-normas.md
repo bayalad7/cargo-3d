@@ -138,7 +138,7 @@ de 2008; su vigencia se revisa en la sesión 2.1.5 (P-023).
 ## Plataformas con varios tramos
 
 La escalonada, la doble caída, la cama baja y el RGN tienen pisos a distinta altura: cada tramo lleva su propia altura
-útil. El contrato 0.1.0 solo acepta un tramo; los demás llegan en la sesión 2.1.6.
+útil. El contrato 0.2.0 solo acepta un tramo; los demás llegan en la sesión 2.1.6.
 
 ## Pallets
 

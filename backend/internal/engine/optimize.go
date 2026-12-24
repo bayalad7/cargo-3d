@@ -69,7 +69,7 @@ func Optimize(in EngineInput) (LoadPlan, error) {
 		return LoadPlan{}, err
 	}
 
-	// En la versión 0.1.0 del contrato hay exactamente un tramo (Validate lo
+	// En la versión 0.2.0 del contrato hay exactamente un tramo (Validate lo
 	// revisa con ErrSectionCount), así que Sections[0] siempre existe.
 	section := in.Container.Sections[0]
 

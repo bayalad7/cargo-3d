@@ -8,7 +8,7 @@
  */
 export type Orientation = "LWH" | "WLH" | "LHW" | "HLW" | "WHL" | "HWL";
 /**
- * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). Los motivos de restricciones futuras (apilado, ejes, centro de gravedad) se agregan cuando existan.
+ * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (apilado, ejes, centro de gravedad) se agregan cuando existan.
  */
 export type UnplacedReason =
   | "EXCEEDS_DIMENSIONS"
@@ -47,7 +47,7 @@ export interface EngineInput {
   /**
    * Versión de este contrato. Si no coincide con la del motor, la entrada se rechaza.
    */
-  schemaVersion: "0.1.0";
+  schemaVersion: "0.2.0";
   container: Container;
   /**
    * Piezas por acomodar. Cada elemento es un tipo de pieza con su cantidad. Los ids no se pueden repetir (lo revisa la validación del motor; JSON Schema no puede expresarlo).
@@ -69,7 +69,7 @@ export interface Container {
    */
   description?: string;
   /**
-   * Espacios de carga del equipo, cada uno como una caja alineada a los ejes. Un contenedor o una caja seca tienen un solo tramo; una plataforma escalonada o de doble caída tendrá varios. En la versión 0.1.0 solo se acepta un tramo; subir el límite después es compatible.
+   * Espacios de carga del equipo, cada uno como una caja alineada a los ejes. Un contenedor o una caja seca tienen un solo tramo; una plataforma escalonada o de doble caída tendrá varios. En la versión 0.2.0 solo se acepta un tramo; subir el límite después es compatible.
    *
    * @minItems 1
    * @maxItems 1
@@ -189,7 +189,7 @@ export interface CargoItem {
    */
   allowedOrientations?: Orientation[];
   /**
-   * Si se le puede poner algo encima. Reservado para el sprint 2.1: en la fase 1 el motor lo acepta pero no lo aplica.
+   * Si se le puede poner algo encima. Con false, el motor no coloca nada sobre la pieza. Cuánto peso aguanta (maxLoadOnTopKg) se aplica desde el sprint 2.1.
    */
   stackable?: boolean;
   /**
@@ -208,7 +208,7 @@ export interface LoadPlan {
   /**
    * Versión del contrato con que se generó el plan.
    */
-  schemaVersion: "0.1.0";
+  schemaVersion: "0.2.0";
   /**
    * El id del equipo de la entrada.
    */

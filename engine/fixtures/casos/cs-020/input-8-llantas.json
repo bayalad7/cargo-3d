@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "container": {
     "id": "c-torton",
     "description": "Tortón C3 con caja seca, equipo de la empresa simulado (ADR-0020); 8 llantas",

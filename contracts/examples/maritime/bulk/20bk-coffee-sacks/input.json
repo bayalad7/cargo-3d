@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "container": {
     "id": "c-20bk",
     "description": "Contenedor 20' bulk (22B0), ejemplo sintético; carga de sacos por la puerta (el granel suelto entra por las escotillas); medidas, tara y carga útil de la ficha Triton",
