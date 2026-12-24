@@ -49,7 +49,7 @@ func BenchmarkOptimize(b *testing.B) {
 			var plan LoadPlan
 			for b.Loop() {
 				var err error
-				plan, err = Optimize(load.in)
+				plan, err = Optimize(b.Context(), load.in)
 				if err != nil {
 					b.Fatal(err)
 				}

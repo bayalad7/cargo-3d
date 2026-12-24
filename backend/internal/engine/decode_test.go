@@ -178,6 +178,62 @@ func TestDecodeInputErrorKeepsTheCause(t *testing.T) {
 	}
 }
 
+// TestDecodeInputExplainsBadJSONInSpanish revisa que cada JSON que no se puede
+// leer diga en qué campo está el problema y qué se esperaba, sin los mensajes de
+// encoding/json: la API los muestra tal cual.
+func TestDecodeInputExplainsBadJSONInSpanish(t *testing.T) {
+	tests := []struct {
+		name    string
+		edit    func(doc map[string]any)
+		raw     string
+		path    string
+		message string // parte del mensaje
+	}{
+		{name: "decimal en un entero", edit: func(doc map[string]any) { item(doc)["quantity"] = 1.5 }, path: "items[0].quantity", message: "número entero"},
+		{name: "texto en un entero", edit: func(doc map[string]any) { item(doc)["quantity"] = "5" }, path: "items[0].quantity", message: "número entero"},
+		{name: "número en un sí o no", edit: func(doc map[string]any) { item(doc)["stackable"] = 1 }, path: "items[0].stackable", message: "true o false"},
+		{name: "número en un texto", edit: func(doc map[string]any) { item(doc)["allowedOrientations"] = []any{"LWH", 5} }, path: "items[0].allowedOrientations[1]", message: "un texto"},
+		{name: "texto en una lista", edit: func(doc map[string]any) { doc["items"] = "x" }, path: "items", message: "una lista"},
+		{name: "texto en un objeto", edit: func(doc map[string]any) { doc["container"] = "x" }, path: "container", message: "un objeto"},
+		{name: "una lista en lugar del documento", raw: `[1]`, path: "(raíz)", message: "un objeto"},
+		{name: "faltan los dos puntos", raw: `{"schemaVersion" 1}`, path: "schemaVersion", message: "cerca del byte 18"},
+		{name: "coma de más", raw: `{"schemaVersion":"0.2.0",}`, path: "(raíz)", message: "cerca del byte 25"},
+		{name: "cortado", raw: `{`, path: "(raíz)", message: "incompleto"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			raw := tt.raw
+			if tt.edit != nil {
+				raw = editedJSON(t, tt.edit)
+			}
+			_, err := DecodeInput(strings.NewReader(raw))
+			var field *FieldError
+			if !errors.As(err, &field) {
+				t.Fatalf("se esperaba un *FieldError, llegó: %v", err)
+			}
+			if field.Path != tt.path || !strings.Contains(field.Message, tt.message) {
+				t.Errorf("problema en %q: %q; se esperaba en %q y que diga %q", field.Path, field.Message, tt.path, tt.message)
+			}
+			if !errors.Is(err, ErrMalformedJSON) {
+				t.Errorf("el error también debe ser ErrMalformedJSON: %v", err)
+			}
+		})
+	}
+}
+
+// TestDecodeInputDoesNotEchoHugeKeys: una llave desconocida enorme se recorta en
+// la ruta del error; si no, la respuesta sería tan grande como la petición.
+func TestDecodeInputDoesNotEchoHugeKeys(t *testing.T) {
+	_, err := DecodeInput(strings.NewReader(`{"` + strings.Repeat("é", 1_000_000) + `":1}`))
+	var field *FieldError
+	if !errors.As(err, &field) {
+		t.Fatalf("se esperaba un *FieldError: %v", err)
+	}
+	if len(field.Path) > 200 || !strings.HasSuffix(field.Path, "…") {
+		t.Errorf("la ruta mide %d bytes; debería ser corta y terminar en «…»", len(field.Path))
+	}
+}
+
 // FuzzDecodeInput prueba que ninguna entrada, por rara que sea, detenga el
 // programa: DecodeInput siempre regresa (entrada, nil) o (vacío, error).
 //

@@ -33,7 +33,7 @@ para evitar errores de redondeo. Cuando haya ambigüedad, la unidad va en el nom
 
 ## Errores
 
-- Se devuelven como último valor: `func Optimize(in Input) (LoadPlan, error)`.
+- Se devuelven como último valor: `func Optimize(ctx context.Context, in EngineInput) (LoadPlan, error)`.
 - Se revisan siempre: `if err != nil { return ..., err }`.
 - Se envuelven con contexto: `fmt.Errorf("leyendo carga %s: %w", name, err)`.
 - Los mensajes de error van en español y en minúsculas, sin punto final (convención de Go).

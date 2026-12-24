@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"fmt"
 	"slices"
 )
@@ -63,7 +64,23 @@ var variants = []variant{
 // Nunca hace panic: una entrada mala o un error del algoritmo salen como
 // error. El resultado es determinista: con la misma entrada, el mismo plan,
 // aunque las piezas vengan en otro orden.
-func Optimize(in EngineInput) (LoadPlan, error) {
+//
+// # Cómo se detiene
+//
+// Una carga grande puede tardar más de un minuto (P-041). ctx le pone límite:
+// si se cancela o se le acaba el tiempo, Optimize regresa un error que cumple
+// errors.Is con context.Canceled o context.DeadlineExceeded, y ningún plan. No
+// entrega la mejor variante terminada porque el resultado dependería de qué tan
+// rápido corrió (ADR-0029).
+//
+// # Nota de aprendizaje: context.Context
+//
+// Un Context lleva la orden de «ya no sigas» desde quien pide un trabajo hasta
+// quien lo hace. Por convención es el primer parámetro y se llama ctx. No
+// detiene nada por sí mismo: la función tiene que preguntar, con ctx.Err(), y
+// salir. Quien no necesita límite pasa context.Background(), que nunca se
+// cancela.
+func Optimize(ctx context.Context, in EngineInput) (LoadPlan, error) {
 	// 1. La entrada puede venir de DecodeInput (ya validada) o armada a mano
 	// en Go; se valida aquí también para que Optimize nunca trabaje con
 	// datos que no cumplen el contrato. Validar cuesta poco junto al acomodo.
@@ -97,7 +114,10 @@ func Optimize(in EngineInput) (LoadPlan, error) {
 		ordered := slices.Clone(units)
 		sortUnits(ordered, v.order)
 
-		result := runPass(in.Container, section, ordered, checks, v.reverseOrientations)
+		result, err := runPass(ctx, in.Container, section, ordered, checks, v.reverseOrientations)
+		if err != nil {
+			return LoadPlan{}, err
+		}
 		if best == nil || result.betterThan(best) {
 			best = result
 		}
@@ -124,7 +144,11 @@ func Optimize(in EngineInput) (LoadPlan, error) {
 //
 // checks es la revisión previa de cada pieza (por id); si reverse es true,
 // las orientaciones útiles se prueban en orden inverso.
-func runPass(c Container, section Section, units []unit, checks map[string]itemCheck, reverse bool) *packer {
+//
+// Antes de cada unidad revisa ctx, y si ya se canceló regresa su error. No basta
+// con revisarlo entre variantes: una sola pasada puede tardar decenas de
+// segundos. Preguntar cuesta unos nanosegundos y colocar una unidad, miles.
+func runPass(ctx context.Context, c Container, section Section, units []unit, checks map[string]itemCheck, reverse bool) (*packer, error) {
 	p := newPacker(c, section)
 
 	// orientations guarda, por pieza, las orientaciones útiles en el orden de
@@ -143,10 +167,16 @@ func runPass(c Container, section Section, units []unit, checks map[string]itemC
 	}
 
 	for _, u := range units {
+		// Go: ctx.Err() es nil mientras se pueda seguir; después es
+		// context.Canceled o context.DeadlineExceeded. %w lo envuelve para que
+		// quien llama lo reconozca con errors.Is (capítulo 04).
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("el cálculo se detuvo: %w", err)
+		}
 		p.pack(u, orientations[u.item.ID], checks[u.item.ID].reason)
 	}
 
-	return p
+	return p, nil
 }
 
 // betterThan dice si el resultado de la pasada p es mejor que el de other

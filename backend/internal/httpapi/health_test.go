@@ -14,7 +14,7 @@ func TestHealthReturnsOK(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	// Pasamos la petición por el enrutador real, sin levantar un servidor.
-	NewRouter().ServeHTTP(rec, req)
+	testRouter(testConfig()).ServeHTTP(rec, req)
 
 	// Revisamos el código HTTP.
 	if rec.Code != http.StatusOK {
@@ -38,7 +38,7 @@ func TestHealthRejectsPost(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/health", nil)
 	rec := httptest.NewRecorder()
 
-	NewRouter().ServeHTTP(rec, req)
+	testRouter(testConfig()).ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("se esperaba 405, se obtuvo %d", rec.Code)

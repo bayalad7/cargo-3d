@@ -174,7 +174,7 @@ func TestPassPrefersNominalOverMargin(t *testing.T) {
 		t.Errorf("puntos iniciales = %+v, quería la esquina del margen y la del tramo %+v", p.points, want)
 	}
 
-	plan, err := Optimize(in)
+	plan, err := Optimize(t.Context(), in)
 	if err != nil {
 		t.Fatalf("Optimize regresó un error: %v", err)
 	}
@@ -216,7 +216,7 @@ func TestPassStopsWhenWeightRunsOut(t *testing.T) {
 		},
 	}
 
-	plan, err := Optimize(in)
+	plan, err := Optimize(t.Context(), in)
 	if err != nil {
 		t.Fatalf("Optimize regresó un error: %v", err)
 	}
@@ -283,7 +283,10 @@ func TestRememberingWhatDidNotFitNeverChangesThePlan(t *testing.T) {
 					rng.Shuffle(len(units), func(i, j int) { units[i], units[j] = units[j], units[i] })
 				}
 
-				got := runPass(in.Container, in.Container.Sections[0], units, checks, false)
+				got, err := runPass(t.Context(), in.Container, in.Container.Sections[0], units, checks, false)
+				if err != nil {
+					t.Fatal(err)
+				}
 
 				want := newPacker(in.Container, in.Container.Sections[0])
 				for _, u := range units {

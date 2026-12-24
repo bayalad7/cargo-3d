@@ -24,7 +24,8 @@ const maxJSONDepth = 16
 //
 //   - ErrMalformedJSON si el JSON no se puede leer como EngineInput, o
 //     ErrMissingField si falta un campo obligatorio. Se detiene en el primer
-//     problema: con un JSON roto no se puede seguir leyendo.
+//     problema: con un JSON roto no se puede seguir leyendo. Trae un
+//     *FieldError con el campo, salvo si falló la lectura de r.
 //   - un *ValidationError con todos los problemas si se pudo leer, pero no
 //     cumple las reglas (ver Validate).
 //
@@ -68,7 +69,7 @@ func DecodeInput(r io.Reader) (EngineInput, error) {
 	decoder.DisallowUnknownFields()
 	var in EngineInput
 	if err := decoder.Decode(&in); err != nil {
-		return EngineInput{}, fmt.Errorf("%w: %w", ErrMalformedJSON, err)
+		return EngineInput{}, jsonError(err, "")
 	}
 
 	if err := in.Validate(); err != nil {
@@ -147,7 +148,7 @@ func scanJSON(data []byte) error {
 	}
 	// Después del objeto solo puede venir el fin del texto.
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return &FieldError{Message: "hay contenido después del objeto JSON", Kind: ErrMalformedJSON}
+		return &FieldError{Path: RootPath, Message: "hay contenido después del objeto JSON", Kind: ErrMalformedJSON}
 	}
 	return nil
 }
@@ -172,7 +173,7 @@ func scanValue(decoder *json.Decoder, path string, depth int, t reflect.Type) er
 		if errors.Is(err, io.EOF) {
 			return &FieldError{Path: displayPath(path), Message: "el JSON está vacío o incompleto", Kind: ErrMalformedJSON}
 		}
-		return fmt.Errorf("%w: %w", ErrMalformedJSON, err)
+		return jsonError(err, path)
 	}
 
 	// "switch tok := token.(type)" pregunta de qué tipo es el valor guardado en
@@ -212,7 +213,7 @@ func scanObject(decoder *json.Decoder, path string, depth int, st reflect.Type) 
 	for decoder.More() {
 		token, err := decoder.Token()
 		if err != nil {
-			return fmt.Errorf("%w: %w", ErrMalformedJSON, err)
+			return jsonError(err, path)
 		}
 		// Dentro de un objeto, el token antes de cada valor es su llave: un
 		// string. "key, ok := token.(string)" saca el string de la interfaz;
@@ -221,7 +222,14 @@ func scanObject(decoder *json.Decoder, path string, depth int, st reflect.Type) 
 		if !ok {
 			return &FieldError{Path: displayPath(path), Message: "llave inesperada", Kind: ErrMalformedJSON}
 		}
-		keyPath := joinKey(path, key)
+		// La llave la escribe quien manda la entrada y va en la ruta del error:
+		// se recorta para que una de un millón de caracteres no regrese completa.
+		// Las del contrato son cortas y nunca cambian.
+		shownKey, cut := clip(key)
+		if cut {
+			shownKey += "…"
+		}
+		keyPath := joinKey(path, shownKey)
 
 		var fieldType reflect.Type
 		if fields != nil {
@@ -242,7 +250,7 @@ func scanObject(decoder *json.Decoder, path string, depth int, st reflect.Type) 
 	}
 	// Lee el } que cierra.
 	if _, err := decoder.Token(); err != nil {
-		return fmt.Errorf("%w: %w", ErrMalformedJSON, err)
+		return jsonError(err, path)
 	}
 
 	// Los obligatorios que no vinieron, en orden alfabético para que el
@@ -270,9 +278,71 @@ func scanArray(decoder *json.Decoder, path string, depth int, elem reflect.Type)
 	}
 	// Lee el ] que cierra.
 	if _, err := decoder.Token(); err != nil {
-		return fmt.Errorf("%w: %w", ErrMalformedJSON, err)
+		return jsonError(err, path)
 	}
 	return nil
+}
+
+// jsonError convierte un error de encoding/json en un *FieldError con la ruta
+// del campo y un mensaje en español. path es dónde iba la lectura; se usa si el
+// error no dice en qué campo está.
+//
+// # Por qué así
+//
+// Los mensajes de encoding/json son para quien programa: están en inglés y
+// nombran tipos de Go. La API muestra estos problemas a quien capturó la carga.
+//
+// El error original no se pierde: el resultado envuelve a los dos, y errors.As
+// encuentra tanto el *FieldError como el *json.SyntaxError.
+func jsonError(err error, path string) error {
+	field := &FieldError{Path: displayPath(path), Message: "el JSON no se puede leer", Kind: ErrMalformedJSON}
+
+	// Go: errors.As busca en la cadena un error de ese tipo y lo guarda en la
+	// variable. Estos dos tipos son de la librería estándar.
+	var wrongType *json.UnmarshalTypeError
+	var syntax *json.SyntaxError
+	switch {
+	case errors.As(err, &wrongType):
+		// Field trae la ruta como "items.0.quantity".
+		field.Path = displayPath(contractPath(wrongType.Field))
+		field.Message = "debe ser " + describeType(wrongType.Type)
+	case errors.As(err, &syntax):
+		field.Message = fmt.Sprintf("el JSON está mal escrito o incompleto cerca del byte %d", syntax.Offset)
+	}
+	return fmt.Errorf("%w: %w", field, err)
+}
+
+// contractPath cambia una ruta de encoding/json al formato de FieldError:
+// "items.0.quantity" → "items[0].quantity".
+func contractPath(field string) string {
+	path := ""
+	for part := range strings.SplitSeq(field, ".") {
+		// Ningún campo del contrato es un número: si lo parece, es un índice.
+		if _, err := strconv.Atoi(part); err == nil {
+			path += "[" + part + "]"
+			continue
+		}
+		path = joinKey(path, part)
+	}
+	return path
+}
+
+// describeType dice en español qué valor de JSON corresponde a un tipo del
+// contrato.
+func describeType(t reflect.Type) string {
+	switch t.Kind() {
+	case reflect.Int64:
+		return "un número entero de hasta 18 cifras, sin punto decimal ni exponente"
+	case reflect.String:
+		return "un texto"
+	case reflect.Bool:
+		return "true o false"
+	case reflect.Slice:
+		return "una lista"
+	case reflect.Struct:
+		return "un objeto"
+	}
+	return "de otro tipo"
 }
 
 // joinKey arma la ruta de un campo: "items[0]" + "weightKg" = "items[0].weightKg".
@@ -283,10 +353,14 @@ func joinKey(path, key string) string {
 	return path + "." + key
 }
 
-// displayPath regresa path, o "(raíz)" si es la raíz del documento.
+// RootPath es el FieldError.Path de un problema que es del documento completo y
+// no de un campo. Está exportado para que la API lo reconozca.
+const RootPath = "(raíz)"
+
+// displayPath regresa path, o RootPath si es la raíz del documento.
 func displayPath(path string) string {
 	if path == "" {
-		return "(raíz)"
+		return RootPath
 	}
 	return path
 }

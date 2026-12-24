@@ -78,7 +78,7 @@ El algoritmo completo, con ejemplo, está en [Puntos extremos](../conceptos/punt
   - Las pasadas dan una primera línea base contra la cual medir la metaheurística.
 - **Negativas / costos:**
   - El peor caso es `O(n³)` por pasada; con 1 000 unidades se midieron 0,34 s si hay 100 tipos y 2,0 s si todas
-    son distintas (sesión 1.4.4; con dos pasadas eran 0,84 s). Falta un límite de tiempo antes de la API (P-039). Con cajas chicas de tipos
+    son distintas (sesión 1.4.4; con dos pasadas eran 0,84 s). El límite de tiempo lo pone la API (ADR-0029). Con cajas chicas de tipos
     parecidos tarda mucho más: 3 000 unidades, 77 s (sesión 1.5.1, P-041; ADR-0029).
   - Una pieza sobredimensionada rebasa desde la esquina del margen en lugar de quedar centrada (se revisa en la
     2.1.5, con P-023).

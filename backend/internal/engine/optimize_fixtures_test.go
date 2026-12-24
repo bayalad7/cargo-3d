@@ -48,7 +48,7 @@ func TestOptimizeMatchesCaseFixtures(t *testing.T) {
 			}
 			exp := decodeStrict[caseExpectation](t, strings.TrimSuffix(inputPath, ".json")+".expect.json")
 
-			plan, err := Optimize(in)
+			plan, err := Optimize(t.Context(), in)
 			if err != nil {
 				t.Fatalf("Optimize regresó un error: %v", err)
 			}

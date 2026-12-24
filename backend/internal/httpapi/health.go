@@ -1,5 +1,3 @@
-// Package httpapi expone el backend por HTTP: rutas, validación de peticiones y
-// respuestas JSON. Es la capa "API" del contrato contracts/openapi.yaml.
 package httpapi
 
 // Los imports de la librería estándar no necesitan instalarse.
@@ -18,24 +16,6 @@ import (
 type HealthResponse struct {
 	Status        string `json:"status"`
 	EngineVersion string `json:"engineVersion"`
-}
-
-// NewRouter crea el enrutador con todas las rutas de la API.
-//
-// # Por qué así
-//
-// Desde Go 1.22, el enrutador de la librería estándar (http.ServeMux) entiende
-// métodos y parámetros ("GET /health", "GET /plans/{id}"), así que no
-// necesitamos un framework. Ver docs/src/adr/0006-api-con-libreria-estandar.md.
-func NewRouter() *http.ServeMux {
-	// := declara una variable e infiere su tipo (aquí, *http.ServeMux).
-	// El * significa "puntero": una referencia al enrutador, no una copia.
-	mux := http.NewServeMux()
-
-	// Registramos la ruta. handleHealth es una función que pasamos como valor.
-	mux.HandleFunc("GET /health", handleHealth)
-
-	return mux
 }
 
 // handleHealth responde si el servidor está vivo. Docker y el balanceador lo usan

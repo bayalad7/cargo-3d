@@ -5,7 +5,7 @@ Los servicios del proyecto corren en Docker, en un solo grupo llamado `cargo-3d`
 | Contenedor | Imagen | Puerto en tu computadora | Cuándo corre |
 |---|---|---|---|
 | `cargo-3d-db-1` | `postgres:19` | `127.0.0.1:5433` | Siempre que trabajes con datos |
-| `cargo-3d-api-1` | `cargo-3d-api` (se construye del `backend/Dockerfile`) | `127.0.0.1:8080` | Solo con `--profile api` |
+| `cargo-3d-api-1` | `cargo-3d-api` (se construye del `backend/Dockerfile`) | `127.0.0.1:8090` | Solo con `--profile api` |
 
 Requisito: haber copiado `.env.example` a `.env` ([Instalación del entorno](instalacion.md#3-docker)). Los scripts lo
 hacen solos si falta. Con `docker compose` directo y sin `.env`, el contenedor de PostgreSQL arranca y se detiene, porque
@@ -38,7 +38,7 @@ Lo que hace el script por dentro:
 
 - `docker compose up -d db` levanta solo PostgreSQL (el mismo contenedor `cargo-3d-db-1`, no uno nuevo)
   y la API se corre con `go run ./backend/cmd/api`.
-- No mezcles las dos formas al mismo tiempo: `go run` y el contenedor de la API usan el puerto 8080.
+- No mezcles las dos formas al mismo tiempo: `go run` y el contenedor de la API usan el puerto 8090.
   Antes de `go run`, apaga el grupo con `docker compose --profile api down`.
 - Las dos formas usan el mismo volumen `cargo-3d_db-data`: la base de datos es la misma.
 
@@ -57,11 +57,34 @@ En Docker Desktop aparece **un solo grupo** con dos contenedores:
 ```
 ▾ cargo-3d
     ├─ cargo-3d-db-1    postgres:19    (127.0.0.1:5433)
-    └─ cargo-3d-api-1   cargo-3d-api   (127.0.0.1:8080)
+    └─ cargo-3d-api-1   cargo-3d-api   (127.0.0.1:8090)
 ```
 
 Para liberar la imagen de la API y la caché de construcción:
 `docker compose --profile api down --rmi local` y `docker builder prune -f`.
+
+## Topes de la API
+
+`POST /plans/optimize` rechaza lo que pasa de estos topes ([ADR-0029](../../adr/0029-limites-de-la-api.md)). Se cambian
+en `.env`, y los usan tanto los scripts de levantar como Docker:
+
+| Variable | Por omisión | Qué pasa al superarlo |
+|---|---|---|
+| `API_MAX_BODY_BYTES` | `1048576` (1 MiB) | 413 `BODY_TOO_LARGE` |
+| `API_MAX_UNITS` | `2000` unidades, sumando todas las piezas | 413 `TOO_MANY_UNITS` |
+| `API_OPTIMIZE_TIMEOUT` | `10s` | 504 `TIME_LIMIT_EXCEEDED` |
+
+- Un valor inválido (`2,000`, `10` sin unidad de tiempo) impide que la API arranque; el motivo sale en su log.
+- Al arrancar, la API escribe en el log los topes que está usando.
+- `go run ./backend/cmd/api` **no** lee `.env`; para probar otro tope sin los scripts:
+  `API_OPTIMIZE_TIMEOUT=1s go run ./backend/cmd/api`.
+
+Para probar el endpoint:
+
+```bash
+curl -s -X POST http://localhost:8090/plans/optimize \
+  --data @contracts/examples/maritime/dry/20dv-heavy/input.json
+```
 
 ## Reglas para no llenar el disco
 
@@ -73,6 +96,9 @@ Para liberar la imagen de la API y la caché de construcción:
 - Los contenedores no arrancan solos al abrir Docker: solo corren cuando los levantas.
 - **Puerto 5433:** PostgreSQL de Docker usa el 5433 de tu computadora para no chocar con un PostgreSQL
   instalado en el sistema (que ocupa el 5432). Si el 5433 también está ocupado, cambia `POSTGRES_PORT` en `.env`.
+- **Puerto 8090:** la API no usa el 8080 porque suelen ocuparlo otros proyectos. Para usar otro, cambia `API_PORT` en
+  `.env`: lo leen Docker y los scripts de levantar. Con `go run` suelto se cambia con `PORT=9000 go run ./backend/cmd/api`.
+  Dentro del contenedor la API sigue en el 8080; solo cambia el puerto de tu computadora.
 
 ## Pruebas en un proyecto aparte
 

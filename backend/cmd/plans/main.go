@@ -9,6 +9,7 @@ package main
 import (
 	"bufio"         // escribir de a bloques en lugar de línea por línea
 	"bytes"         // leer bytes como si fueran un archivo
+	"context"       // Optimize lo pide; aquí no hay límite de tiempo
 	"encoding/json" // escribir los planes en JSON
 	"errors"        // juntar varios errores en uno (errors.Join)
 	"flag"          // leer las opciones de la línea de comandos
@@ -175,7 +176,8 @@ func solve(data []byte) (engine.LoadPlan, error) {
 	if err != nil {
 		return engine.LoadPlan{}, err
 	}
-	return engine.Optimize(in)
+	// Background nunca se cancela: en el banco no hay prisa.
+	return engine.Optimize(context.Background(), in)
 }
 
 // writeLines guarda los elementos de values en path, uno por línea (JSONL).

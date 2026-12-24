@@ -4,7 +4,7 @@
 # Qué hace, en orden:
 #   1. Revisa que Docker esté corriendo; en macOS abre Docker Desktop u OrbStack y espera a que esté listo.
 #   2. Crea .env desde .env.example si todavía no existe.
-#   3. Apaga el contenedor de la API si estaba encendido (usa el mismo puerto 8080 que go run).
+#   3. Apaga el contenedor de la API si estaba encendido (usa el mismo puerto que go run).
 #   4. Levanta solo PostgreSQL (contenedor cargo-3d-db-1) y espera a que esté "healthy".
 #   5. Corre la API con `go run` en esta terminal (Ctrl+C para detenerla).
 #   6. Al detener la API, detiene también PostgreSQL (los datos se conservan en el volumen).
@@ -64,7 +64,7 @@ DB_NAME="$(env_value POSTGRES_DB cargo3d)"
 DB_PASS="$(env_value POSTGRES_PASSWORD '')"
 DB_PORT="$(env_value POSTGRES_PORT 5433)"
 
-# --- 3. Contenedor de la API apagado (libera el puerto 8080) ---
+# --- 3. Contenedor de la API apagado (libera su puerto) ---
 docker compose --profile api rm --stop --force api >/dev/null 2>&1 || true
 
 # --- 4. PostgreSQL ---
@@ -84,7 +84,11 @@ trap cleanup EXIT
 
 # --- 5. API con go run ---
 export DATABASE_URL="postgres://${DB_USER}:${DB_PASS}@localhost:${DB_PORT}/${DB_NAME}?sslmode=disable"
-export PORT="${PORT:-8080}"
+export PORT="${PORT:-$(env_value API_PORT 8090)}"
+# Topes de la API (ADR-0029): los de .env, si no vienen ya en el entorno. Vacíos = valor por omisión.
+for name in API_MAX_BODY_BYTES API_MAX_UNITS API_OPTIMIZE_TIMEOUT; do
+  export "$name=${!name:-$(env_value "$name" '')}"
+done
 
 printf '\n\033[32mListo. API en http://localhost:%s/health  (Ctrl+C para detener)\033[0m\n\n' "$PORT"
 go run ./backend/cmd/api || true

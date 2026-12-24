@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"         // leer bytes como si fueran un archivo
+	"context"       // Optimize lo pide; aquí no hay límite de tiempo
 	"fmt"           // armar los renglones
 	"io"            // io.Writer
 	"os"            // escribir los archivos
@@ -88,7 +89,7 @@ func measure(c bankCase) (measurement, error) {
 		// Go: time.Now guarda también un reloj que nunca retrocede, y
 		// time.Since lo usa: un ajuste de la hora no estropea la medida.
 		start := time.Now()
-		plan, err := engine.Optimize(in)
+		plan, err := engine.Optimize(context.Background(), in)
 		elapsed := time.Since(start)
 		if err != nil {
 			return measurement{}, err

@@ -2,11 +2,13 @@ package engine
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // handExampleInput es el ejemplo a mano de docs/src/conceptos/puntos-extremos.md
@@ -35,7 +37,7 @@ func handExampleInput() EngineInput {
 // no cabe; c encima de b, después de descartar el punto sobre a (no apilable)
 // y el punto que flota.
 func TestOptimizeHandExampleMatchesDocument(t *testing.T) {
-	plan, err := Optimize(handExampleInput())
+	plan, err := Optimize(t.Context(), handExampleInput())
 	if err != nil {
 		t.Fatalf("Optimize regresó un error: %v", err)
 	}
@@ -85,7 +87,11 @@ func runVariant(t *testing.T, in EngineInput, v variant) *packer {
 	}
 	units := expandUnits(in.Items)
 	sortUnits(units, v.order)
-	return runPass(in.Container, in.Container.Sections[0], units, checks, v.reverseOrientations)
+	p, err := runPass(t.Context(), in.Container, in.Container.Sections[0], units, checks, v.reverseOrientations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 // TestOptimizeCS006SecondVariantWins revisa el caso que obligó a usar dos
@@ -124,7 +130,7 @@ func TestOptimizeCS006SecondVariantWins(t *testing.T) {
 		})
 	}
 
-	plan, err := Optimize(in)
+	plan, err := Optimize(t.Context(), in)
 	if err != nil {
 		t.Fatalf("Optimize regresó un error: %v", err)
 	}
@@ -143,7 +149,7 @@ func TestBaseAreaVariantWinsWhenVolumeOrderLosesSpace(t *testing.T) {
 	for _, v := range variants[:2] {
 		byVolumeOnly = max(byVolumeOnly, runVariant(t, in, v).loadedVolumeMM3)
 	}
-	plan, err := Optimize(in)
+	plan, err := Optimize(t.Context(), in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +213,7 @@ func TestStoppingEarlyNeverChangesThePlan(t *testing.T) {
 			}
 		}
 
-		plan, err := Optimize(in)
+		plan, err := Optimize(t.Context(), in)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -256,7 +262,7 @@ func TestOptimizeIsDeterministic(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			first, err := Optimize(tt.in)
+			first, err := Optimize(t.Context(), tt.in)
 			if err != nil {
 				t.Fatalf("Optimize regresó un error: %v", err)
 			}
@@ -282,7 +288,7 @@ func TestOptimizeIsDeterministic(t *testing.T) {
 				{name: "piezas rotadas", in: withItems(rotated)},
 			}
 			for _, o := range others {
-				got, err := Optimize(o.in)
+				got, err := Optimize(t.Context(), o.in)
 				if err != nil {
 					t.Fatalf("%s: Optimize regresó un error: %v", o.name, err)
 				}
@@ -325,7 +331,7 @@ func TestOptimizeRejectsInvalidInput(t *testing.T) {
 			// tt.change recibe un puntero para cambiar in, no una copia.
 			tt.change(&in)
 
-			plan, err := Optimize(in)
+			plan, err := Optimize(t.Context(), in)
 			if !errors.Is(err, tt.want) {
 				t.Errorf("error = %v, quería uno de categoría %v", err, tt.want)
 			}
@@ -435,7 +441,7 @@ func TestOptimizeKeepsNonStackableOutFromUnderPlacedCargo(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			plan, err := Optimize(EngineInput{
+			plan, err := Optimize(t.Context(), EngineInput{
 				SchemaVersion: Version,
 				Container: Container{
 					ID:           "mini",
@@ -459,5 +465,51 @@ func TestOptimizeKeepsNonStackableOutFromUnderPlacedCargo(t *testing.T) {
 				t.Errorf("la tercera colocación es %s en x = %d, y = %d; se esperaba last en x = %d, y = 0", last.ItemID, last.XMM, last.YMM, tt.wantX)
 			}
 		})
+	}
+}
+
+// slowInput es una carga creíble que tarda mucho: 3 000 cajas chicas de 30
+// tipos casi iguales en una caja de 53'. Sin límite pasa de un minuto (P-041).
+func slowInput() EngineInput {
+	in := syntheticInput(30, 100)
+	for i := range in.Items {
+		n := int64(i)
+		in.Items[i].LengthMM, in.Items[i].WidthMM, in.Items[i].HeightMM = 400+n, 300+n%7, 300+n%5
+	}
+	return in
+}
+
+// TestOptimizeStopsInTheMiddleOfAPass revisa que el límite de tiempo detenga el
+// cálculo dentro de una pasada, no al terminarla, y que no salga un plan a
+// medias.
+func TestOptimizeStopsInTheMiddleOfAPass(t *testing.T) {
+	const limit = 100 * time.Millisecond
+	ctx, cancel := context.WithTimeout(t.Context(), limit)
+	defer cancel()
+
+	start := time.Now()
+	plan, err := Optimize(ctx, slowInput())
+	elapsed := time.Since(start)
+
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("error = %v, quería context.DeadlineExceeded", err)
+	}
+	if len(plan.Placements) != 0 || plan.ContainerID != "" {
+		t.Errorf("con error, el plan debe salir vacío; trae %d colocaciones", len(plan.Placements))
+	}
+	// Con margen amplio, para que no falle en una computadora lenta u ocupada.
+	if elapsed > 5*time.Second {
+		t.Errorf("se detuvo %v después de empezar; el límite era %v", elapsed, limit)
+	}
+}
+
+// TestOptimizeDoesNotStartWhenCanceled: con un ctx ya cancelado no hay plan, ni
+// siquiera con una carga chica.
+func TestOptimizeDoesNotStartWhenCanceled(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	if _, err := Optimize(ctx, handExampleInput()); !errors.Is(err, context.Canceled) {
+		t.Errorf("error = %v, quería context.Canceled", err)
 	}
 }

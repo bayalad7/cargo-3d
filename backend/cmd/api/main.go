@@ -20,25 +20,21 @@ func main() {
 	// Logger que escribe JSON: fácil de leer para Docker y servicios de logs.
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
-	// El puerto viene de la variable de entorno PORT (Docker la define).
-	// Si no existe, usamos 8080. Nunca escribimos configuración fija en el código.
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
+	// La configuración viene de variables de entorno (config.go). os.Getenv se
+	// pasa sin paréntesis: es la función, no su resultado.
+	cfg, err := loadConfig(os.Getenv)
+	if err != nil {
+		logger.Error("configuración inválida", "error", err)
+		os.Exit(1)
 	}
 
-	// Configuramos el servidor con tiempos límite: sin ellos, un cliente lento
-	// podría dejar conexiones abiertas para siempre.
-	srv := &http.Server{
-		Addr:              ":" + port,
-		Handler:           httpapi.NewRouter(),
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	srv := newServer(cfg, logger)
 
 	// "go" lanza la función en una goroutine: una tarea ligera que corre en paralelo.
 	// Así el servidor atiende peticiones mientras main espera la señal de apagado.
 	go func() {
-		logger.Info("servidor iniciado", "port", port)
+		logger.Info("servidor iniciado", "port", cfg.port,
+			"maxBodyBytes", cfg.api.MaxBodyBytes, "maxUnits", cfg.api.MaxUnits, "optimizeTimeout", cfg.api.OptimizeTimeout.String())
 		// ListenAndServe bloquea hasta que el servidor se detiene.
 		// ErrServerClosed es normal al apagar; cualquier otro error es grave.
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -55,11 +51,35 @@ func main() {
 	// <-ctx.Done() se queda esperando hasta que llegue una de esas señales.
 	<-ctx.Done()
 
-	// Apagado ordenado: damos hasta 10 segundos para terminar las peticiones en curso.
+	// Apagado ordenado: se espera a las peticiones en curso, lo que puede durar
+	// un cálculo más un margen para responder.
 	logger.Info("apagando el servidor")
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.api.OptimizeTimeout+5*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("apagado forzado", "error", err)
+	}
+}
+
+// networkTimeout es cuánto se espera a que un cliente mande su petición o
+// reciba la respuesta completa.
+const networkTimeout = 30 * time.Second
+
+// newServer arma el servidor HTTP con sus tiempos límite. Sin ellos, un cliente
+// lento podría dejar conexiones abiertas para siempre.
+func newServer(cfg config, logger *slog.Logger) *http.Server {
+	return &http.Server{
+		Addr:    ":" + cfg.port,
+		Handler: httpapi.NewRouter(cfg.api, logger),
+
+		// Leer los encabezados, y leer la petición completa.
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       networkTimeout,
+		// WriteTimeout corre desde que se leyeron los encabezados, no desde que
+		// se empieza a escribir: tiene que alcanzar para leer el cuerpo,
+		// calcular y mandar la respuesta. Si fuera menor, el 504 nunca llegaría.
+		WriteTimeout: networkTimeout + cfg.api.OptimizeTimeout + networkTimeout,
+		// Una conexión abierta que no pide nada se cierra.
+		IdleTimeout: 2 * time.Minute,
 	}
 }

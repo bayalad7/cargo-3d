@@ -66,7 +66,7 @@ func TestComputeMetricsMatchesContractExamples(t *testing.T) {
 //	peso cargado          20 × 500               = 10 000 kg
 //	ocupación de peso     10 000 / 28 130        ≈ 0,35549
 func TestOptimizeMetricsMatchCS001ByHand(t *testing.T) {
-	plan, err := Optimize(fixtureInput(t, "cs-001/input.json"))
+	plan, err := Optimize(t.Context(), fixtureInput(t, "cs-001/input.json"))
 	if err != nil {
 		t.Fatalf("Optimize regresó un error: %v", err)
 	}
@@ -158,7 +158,7 @@ func TestOptimizeFillsMetricsInEdgeCases(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			plan, err := Optimize(tt.in)
+			plan, err := Optimize(t.Context(), tt.in)
 			if err != nil {
 				t.Fatalf("Optimize regresó un error: %v", err)
 			}

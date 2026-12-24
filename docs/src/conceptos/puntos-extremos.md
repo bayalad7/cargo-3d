@@ -319,8 +319,8 @@ lo estimado; las otras dos, dentro.
 
 **El peor caso empeoró.** Las variantes 3 y 4 duplican las pasadas, y las mejoras de tiempo solo lo compensan cuando hay
 piezas repetidas o cuando todo cabe. Con 1 000 piezas distintas que no caben, un plan tarda 2 s, el doble que antes. Se
-aceptó por la ocupación que ganan; antes de abrir la API a cargas de cualquier tamaño hace falta un límite de tiempo
-(P-039).
+aceptó por la ocupación que ganan. Desde la sesión 1.5.2, `Optimize` recibe un `context`, lo revisa antes de cada unidad
+y se detiene sin dar un plan a medias; la API le pone 10 s ([ADR-0029](../adr/0029-limites-de-la-api.md)).
 
 **No es el peor caso real** (medido en la 1.5.1): con cajas chicas de 30 tipos parecidos en una caja de 53', 1 020
 unidades tardan 3,8 s y 3 000, 77 s. Acelerarlo es P-041.
@@ -484,7 +484,7 @@ aquí.
 
 | Sección | Pieza | Archivo |
 |---|---|---|
-| Entrada | `Optimize(in EngineInput) (LoadPlan, error)`: valida, revisa, corre las variantes y elige | `optimize.go` |
+| Entrada | `Optimize(ctx context.Context, in EngineInput) (LoadPlan, error)`: valida, revisa, corre las variantes y elige | `optimize.go` |
 | §1 | `newPacker` (puntos iniciales), `packer.addPoints`, `projectDown`, `projectBack`, `projectLeft`, `sortPoints` | `extreme_points.go` |
 | §1 | `Section.marginBox` (el tramo con su margen) y `Box.containsPoint` (punto dentro de una caja, semiabierto) | `container.go`, `box.go` |
 | §2 | `packer.best` (la primera candidata normal válida gana) y `packer.valid` (reglas 3 a 5) | `extreme_points.go` |

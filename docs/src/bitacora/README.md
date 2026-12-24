@@ -9,6 +9,7 @@ con su título, la sesión de `prompts.md` (o «Fuera del plan») y el área, y 
 
 | Fecha | Tema | Sesión | Área | Pendientes |
 |---|---|---|---|---|
+| 2026-12-24 | [Implementación de POST /plans/optimize](2026-12-24-endpoint-de-optimizacion.md) | 1.5.2 | api, motor, infra, docs | P-034, P-039, P-042, P-044, P-045, P-046 |
 | 2026-12-24 | [Contrato de POST /plans/optimize](2026-12-24-contrato-del-endpoint.md) | 1.5.1 | contratos, docs | P-034, P-039, P-041, P-042, P-043 |
 | 2026-12-24 | [Capítulos de interfaces y benchmarks; cierre del sprint 1.4](2026-12-24-guia-interfaces-y-benchmarks.md) | 1.4.5 y cierre del sprint | docs, motor | P-031 |
 | 2026-12-24 | [Benchmarks y línea base](2026-12-24-linea-base.md) | 1.4.4 | motor, docs | P-030, P-033, P-038, P-039, P-040 |

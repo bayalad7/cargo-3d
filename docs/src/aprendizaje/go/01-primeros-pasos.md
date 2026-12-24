@@ -36,7 +36,7 @@ descarga: Go lo resuelve en tu disco (ver [Módulos e imports](01b-modulos-e-imp
 El punto de entrada. Fíjate en cuatro ideas nuevas, todas comentadas en el archivo:
 
 1. `package main` + `func main()`: así Go sabe que esto produce un ejecutable.
-2. `os.Getenv("PORT")`: la configuración viene de variables de entorno, no del código.
+2. `loadConfig(os.Getenv)`, en `config.go`: la configuración viene de variables de entorno, no del código.
 3. `go func() { ... }()`: una **goroutine**; el servidor atiende peticiones en paralelo mientras
    `main` espera la orden de apagado.
 4. `defer stop()`: deja programada la llamada a `stop()` para cuando `main` termine, ya sea con `return` o por un
@@ -71,8 +71,8 @@ la prueba corre en milisegundos.
 
 ## Ejercicio
 
-1. Corre `go test ./backend/...`. Deben pasar 3 pruebas.
-2. Corre `go run ./backend/cmd/api` y abre `http://localhost:8080/health` en el navegador.
+1. Corre `go test ./backend/...`. Todos los paquetes con pruebas deben decir `ok`.
+2. Corre `go run ./backend/cmd/api` y abre `http://localhost:8090/health` en el navegador.
 3. Agrega un campo `Name string \`json:"name"\`` a `HealthResponse` con el valor `"cargo-3d"`,
    actualiza `contracts/openapi.yaml` primero (regla 10) y luego el código. Corre las pruebas.
 4. Rompe a propósito el `if Version == ""` de `doc_test.go` cambiándolo a `!=`, lee el error y regrésalo.

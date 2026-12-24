@@ -258,3 +258,26 @@ func TestValidateDoesNotEchoHugeValues(t *testing.T) {
 		t.Errorf("el mensaje debería marcar el recorte con «…»: %v", err)
 	}
 }
+
+// TestValidateReviewsAFewSectionsEvenWithThousands: con 12 000 tramos encimados,
+// lo que cabe en una petición de 1 MiB, el número de problemas no crece con el
+// cuadrado de los tramos. Antes eran más de 70 millones y agotaban la memoria.
+func TestValidateReviewsAFewSectionsEvenWithThousands(t *testing.T) {
+	in := validInput()
+	section := in.Container.Sections[0]
+	in.Container.Sections = make([]Section, 12_000)
+	for i := range in.Container.Sections {
+		in.Container.Sections[i] = section // todos en el mismo lugar y con el mismo id
+	}
+
+	var verr *ValidationError
+	if err := in.Validate(); !errors.As(err, &verr) {
+		t.Fatalf("se esperaba un *ValidationError: %v", err)
+	}
+	if !hasProblem(verr, "container.sections", ErrSectionCount) {
+		t.Error("falta el problema del número de tramos")
+	}
+	if n := len(verr.Problems); n > 100 {
+		t.Errorf("trae %d problemas; con 10 tramos revisados deberían ser menos de 100", n)
+	}
+}

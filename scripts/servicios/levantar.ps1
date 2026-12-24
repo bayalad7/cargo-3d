@@ -3,7 +3,7 @@
 # Qué hace, en orden:
 #   1. Revisa que Docker esté corriendo; si no, abre Docker Desktop y espera a que esté listo.
 #   2. Crea .env desde .env.example si todavía no existe.
-#   3. Apaga el contenedor de la API si estaba encendido (usa el mismo puerto 8080 que go run).
+#   3. Apaga el contenedor de la API si estaba encendido (usa el mismo puerto que go run).
 #   4. Levanta solo PostgreSQL (contenedor cargo-3d-db-1) y espera a que esté "healthy".
 #   5. Corre la API con `go run` en esta ventana (Ctrl+C para detenerla).
 #   6. Al detener la API, detiene también PostgreSQL (los datos se conservan en el volumen).
@@ -76,7 +76,7 @@ $dbName = Get-EnvValue 'POSTGRES_DB' 'cargo3d'
 $dbPass = Get-EnvValue 'POSTGRES_PASSWORD' ''
 $dbPort = Get-EnvValue 'POSTGRES_PORT' '5433'
 
-# --- 3. Contenedor de la API apagado (libera el puerto 8080) ---
+# --- 3. Contenedor de la API apagado (libera su puerto) ---
 & docker compose --profile api rm --stop --force api 2>&1 | Out-Null
 
 # --- 4. PostgreSQL ---
@@ -86,7 +86,13 @@ if ($LASTEXITCODE -ne 0) { Stop-WithError "PostgreSQL no arrancó. ¿El puerto $
 
 # --- 5. API con go run ---
 $env:DATABASE_URL = "postgres://${dbUser}:${dbPass}@localhost:${dbPort}/${dbName}?sslmode=disable"
-if (-not $env:PORT) { $env:PORT = '8080' }
+if (-not $env:PORT) { $env:PORT = Get-EnvValue 'API_PORT' '8090' }
+# Topes de la API (ADR-0029): los de .env, si no vienen ya en el entorno. Vacíos = valor por omisión.
+foreach ($name in 'API_MAX_BODY_BYTES', 'API_MAX_UNITS', 'API_OPTIMIZE_TIMEOUT') {
+    if (-not [Environment]::GetEnvironmentVariable($name)) {
+        [Environment]::SetEnvironmentVariable($name, (Get-EnvValue $name ''))
+    }
+}
 
 Write-Host ''
 Write-Host "Listo. API en http://localhost:$($env:PORT)/health  (Ctrl+C para detener)" -ForegroundColor Green

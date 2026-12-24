@@ -133,7 +133,7 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 	}
 	for n := 1; n <= 300; n++ {
 		in := randomInput(1, n)
-		plan, err := engine.Optimize(in) // Optimize valida la entrada
+		plan, err := engine.Optimize(t.Context(), in) // Optimize valida la entrada
 		if err != nil {
 			t.Fatalf("entrada %d: %v", n, err)
 		}

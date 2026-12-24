@@ -125,6 +125,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [24 dic · Implementación de POST /plans/optimize (1.5.2)](bitacora/2026-12-24-endpoint-de-optimizacion.md)
     - [24 dic · Contrato de POST /plans/optimize (1.5.1)](bitacora/2026-12-24-contrato-del-endpoint.md)
     - [24 dic · Capítulos de interfaces y benchmarks; cierre del sprint 1.4 (1.4.5)](bitacora/2026-12-24-guia-interfaces-y-benchmarks.md)
     - [24 dic · Benchmarks y línea base (1.4.4)](bitacora/2026-12-24-linea-base.md)

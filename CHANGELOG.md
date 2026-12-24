@@ -7,7 +7,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
-- Contrato de `POST /plans/optimize` (API 0.2.0): recibe la entrada del motor y devuelve el plan, con sus errores 400, 413, 500 y 504 (sesión 1.5.1, ADR-0029). Aún sin implementar.
+- `POST /plans/optimize`: la API recibe una carga y devuelve su plan, con topes de tamaño, unidades y tiempo configurables (sesión 1.5.2).
+- Contrato de `POST /plans/optimize` (API 0.2.0): recibe la entrada del motor y devuelve el plan, con sus errores 400, 413, 500 y 504 (sesión 1.5.1, ADR-0029).
 - Sprint 1.4 cerrado: validador independiente, banco de pruebas de 9 536 planes sin errores y línea base (ocupación media de 79,83 % en BR1 a BR15).
 - Guía de Go: capítulo 07 (interfaces) y parte 2 del capítulo 08 (benchmarks y línea base) (sesión 1.4.5).
 - Benchmarks del motor y línea base de ocupación y tiempo de los casos y BR1 a BR15 (`go run ./backend/cmd/plans -report`, `engine/baseline/`) (sesión 1.4.4).
@@ -90,6 +91,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Guía del flujo de trabajo con Claude Code (`docs/src/flujo-claude-code.md`).
 
 ### Cambiado
+- La API escucha en el puerto 8090 de la computadora en lugar del 8080 (`API_PORT`).
+- `Optimize` recibe un `context` y se detiene al cancelarse o acabarse el tiempo.
 - El motor prueba cuatro variantes en lugar de dos (también por área de base): la ocupación media en BR1 a BR15 sube de 79,22 a 79,83 %. Con muchas piezas iguales o cuando todo cabe tarda menos que antes; con 1 000 piezas todas distintas tarda el doble, 2 s (sesión 1.4.4).
 - **Contrato del motor 0.2.0:** las colocaciones tienen medidas y coordenadas máximas; el motor rechaza entradas con `schemaVersion` 0.1.0.
 - Los ejemplos del contrato se revisan con `pnpm test`; se quitó `pnpm examples:check`.
@@ -103,6 +106,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Ejemplos del contrato corregidos con fuente (reefers serie Hapag, cajas refrigeradas Alzper, chasis 1 219 mm).
 
 ### Corregido
+- Una entrada con miles de tramos ya no pide memoria en proporción al cuadrado, y los errores de lectura del JSON salen en español y con su campo (sesión 1.5.2).
 - El motor ya no coloca una pieza no apilable justo debajo de otra ya colocada, que quedaba apoyada en ella (sesión 1.4.3).
 - README principal: describía el proyecto como si siguiera en el sprint 1.1.
 - Guía de instalación: se quitó la sección de pgAdmin repetida y se agregaron `pnpm install`, `pnpm test` y `pnpm lint`.

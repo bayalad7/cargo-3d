@@ -11,6 +11,7 @@ const (
 	maxIDLength          = 64
 	maxDescriptionLength = 200 // en caracteres
 	maxSections          = 1   // v0.2.0 (P-012 lo sube)
+	maxReviewedSections  = 10  // cuántos tramos se revisan a lo más, aunque vengan más
 )
 
 // Validate revisa que la entrada cumpla el contrato antes de calcular. Regresa
@@ -134,15 +135,24 @@ const maxEcho = 64
 // short regresa el texto entre comillas, recortado a maxEcho caracteres con
 // «…» si es más largo. Así un id de un millón de caracteres no produce un
 // mensaje de error de un millón de caracteres.
+func short(text string) string {
+	clipped, cut := clip(text)
+	if cut {
+		return fmt.Sprintf("%q…", clipped)
+	}
+	return fmt.Sprintf("%q", text)
+}
+
+// clip recorta text a maxEcho caracteres y dice si hubo que recortar.
 //
 // Go: convertir un string a []rune lo separa en caracteres (runas), así el
 // corte nunca parte un carácter de varios bytes a la mitad.
-func short(text string) string {
+func clip(text string) (clipped string, cut bool) {
 	runes := []rune(text)
 	if len(runes) <= maxEcho {
-		return fmt.Sprintf("%q", text)
+		return text, false
 	}
-	return fmt.Sprintf("%q…", string(runes[:maxEcho]))
+	return string(runes[:maxEcho]), true
 }
 
 // isIDByte dice si b es un byte permitido en un id.
@@ -173,8 +183,14 @@ func (v *validator) container(c Container) {
 	if n := len(c.Sections); n < 1 || n > maxSections {
 		v.add("container.sections", ErrSectionCount, "trae %d tramos y la versión %s admite %d", n, Version, maxSections)
 	}
-	sectionIDs := make(map[string]int, len(c.Sections))
-	for i, s := range c.Sections {
+
+	// Abajo se compara cada tramo con los demás, así que el trabajo crece con
+	// el cuadrado: una petición de 1 MiB con 12 000 tramos encimados pedía unos
+	// 10 GB de memoria. Con más de maxSections la entrada ya es inválida; se
+	// revisan los primeros solo para dar mensajes útiles.
+	sections := c.Sections[:min(len(c.Sections), maxReviewedSections)]
+	sectionIDs := make(map[string]int, len(sections))
+	for i, s := range sections {
 		path := fmt.Sprintf("container.sections[%d]", i)
 		v.section(path, s)
 		if first, ok := sectionIDs[s.ID]; ok {
@@ -192,8 +208,8 @@ func (v *validator) container(c Container) {
 		}
 
 		// Cada par de tramos se compara una sola vez: j empieza después de i.
-		for j := i + 1; j < len(c.Sections); j++ {
-			if sectionsOverlap(s, c.Sections[j]) {
+		for j := i + 1; j < len(sections); j++ {
+			if sectionsOverlap(s, sections[j]) {
 				v.add(path, ErrSectionsOverlap, "se encima con container.sections[%d]", j)
 			}
 		}
