@@ -5,8 +5,8 @@ Este capítulo usa el ordenamiento de unidades de la sesión 1.3.2, en `backend/
 en `optimize.go` y `extreme_points.go` (§4 a §6). Todo lo que se afirma se probó con
 Go 1.27 con un programa aparte antes de escribirlo.
 
-El algoritmo de puntos extremos coloca las unidades en un orden, y ese orden tiene que poder cambiar: la fase 1 usa
-volumen, pero la metaheurística de la 2.2 probará otros ([Puntos extremos](../../conceptos/puntos-extremos.md) §3).
+El algoritmo de puntos extremos coloca las unidades en un orden, y ese orden tiene que poder cambiar: `Optimize`
+prueba por volumen y por área de base, y la metaheurística de la 2.2 probará otros ([Puntos extremos](../../conceptos/puntos-extremos.md) §3).
 En Go, la forma más directa de hacer una «estrategia intercambiable» es una **función guardada en una variable**.
 
 ## 1. Una función es un valor
@@ -36,8 +36,9 @@ variable que guarda una función, y se llama igual que cualquier otra: `order(a,
 (§4 del concepto) eligen una estrategia y la pasan; agregar otra es escribir una función nueva con la misma firma.
 
 ```go
-sortUnits(units, byVolume)   // fase 1
-sortUnits(units, byWeight)   // cuando el peso se acaba antes que el espacio
+sortUnits(units, byVolume)   // variantes 1 y 2 de Optimize
+sortUnits(units, byBaseArea) // variantes 3 y 4
+sortUnits(units, byWeight)   // sin usar todavía: cuando el peso se acaba antes que el espacio
 ```
 
 ### Trampa: el valor cero de una función es `nil`

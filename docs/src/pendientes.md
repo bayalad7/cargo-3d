@@ -40,7 +40,6 @@ No están hechos. Cada uno ya está escrito en el prompt de su sesión (`prompts
 
 | Id | Cuándo | Qué falta | Dónde quedó escrito | Origen |
 |---|---|---|---|---|
-| P-031 | 1.4.5 | Completar la parte 2 del capítulo 08 de la guía de Go (benchmarks con `testing.B`, `-bench`, `-benchmem`, cómo leer los resultados y la línea base de la 1.4.4; incluye el costo del mapa `seen` de `Candidates`, P-030) y marcarlo como terminado en `00-introduccion.md` | Prompt 1.4.5; `aprendizaje/go/08-pruebas-de-tabla-y-fuzzing.md` | 2026-11-27 · sesión 1.2.3 |
 | P-012 | 2.1.6 | Subir `sections.maxItems` y agregar ejemplos de escalonada, doble caída, lowboy y RGN (la nodriza, de varios niveles, se decide ahí mismo) | Prompt 2.1.6 (sesión nueva) y plan, sprint 2.1 | 1.1.1 |
 | P-015 | 1.6.1 | Conectar `@cargo-3d/ui` a `apps/web` | Prompt 1.6.1 | 2026-11-21 · Voxa |
 | P-016 | 3.2.1 y 3.5.1 | Tokens para móvil (React Native) e íconos de app para Wails y Expo | Prompts 3.2.1 y 3.5.1 | 2026-11-21 · Voxa |
@@ -49,6 +48,7 @@ No están hechos. Cada uno ya está escrito en el prompt de su sesión (`prompts
 
 | Id | Cerrado | Cómo se resolvió |
 |---|---|---|
+| P-031 | 2026-12-24 | Sesión 1.4.5: parte 2 del capítulo 08 (benchmarks, cómo leerlos y compararlos, línea base y el costo del mapa de `candidatesIn`) y el capítulo marcado como terminado |
 | P-030 | 2026-12-24 | Sesión 1.4.4: `candidatesIn` quita repetidas recorriendo la lista, sin mapa (de 240 a 160 ns con seis giros, de 89 a 40 ns con la cúbica), y los planes no cambian. Los métodos de `CargoItem` siguen con receptor de valor: por puntero el plan completo no tarda menos (capítulos 05 y 06) |
 | P-033 | 2026-12-24 | Sesión 1.4.4: se agregaron las dos variantes por área de base (ocupación media de BR 79,22 → 79,83 %) y el recuerdo de la pieza que no cupo, que sí es exacto porque se borra al colocar cualquier pieza (`TestRememberingWhatDidNotFitNeverChangesThePlan`) |
 | P-038 | 2026-12-24 | La CI del commit 41a9619 quedó en verde en GitHub, con el job «TypeScript y banco de pruebas». La parte de `release.yml` pasó a P-040 |

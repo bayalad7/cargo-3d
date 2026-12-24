@@ -109,9 +109,10 @@ func expandUnits(items []CargoItem) []unit {
 // el programa con panic. Por eso sortUnits lo revisa antes de usarlo.
 type unitOrder func(a, b unit) int
 
-// byVolume ordena de mayor a menor volumen (largo × ancho × alto). Es la
-// estrategia de la fase 1: lo grande primero deja los huecos chicos para lo
-// chico (docs/src/conceptos/puntos-extremos.md §3).
+// byVolume ordena de mayor a menor volumen (largo × ancho × alto): lo grande
+// primero deja los huecos chicos para lo chico. La usan dos de las cuatro
+// variantes de Optimize; las otras dos usan byBaseArea
+// (docs/src/conceptos/puntos-extremos.md §3 y §4).
 func byVolume(a, b unit) int {
 	// Go: cmp.Compare(x, y) regresa -1 si x < y, 0 si son iguales y +1 si
 	// x > y. Se compara b contra a (al revés) para que el MAYOR vaya primero.

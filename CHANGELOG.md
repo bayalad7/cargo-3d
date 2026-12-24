@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Guía de Go: capítulo 07 (interfaces) y parte 2 del capítulo 08 (benchmarks y línea base) (sesión 1.4.5).
 - Benchmarks del motor y línea base de ocupación y tiempo de los casos y BR1 a BR15 (`go run ./backend/cmd/plans -report`, `engine/baseline/`) (sesión 1.4.4).
 - Banco de pruebas, `pnpm bank`: el motor acomoda los 36 casos, las 1 500 instancias académicas BR1 a BR15 (`engine/fixtures/br/`) y 8 000 entradas al azar, y el validador revisa cada plan. Corre en la CI y antes de publicar, junto con los tipos y las pruebas de TypeScript (sesión 1.4.3, ADR-0028).
 - Validador independiente de planes, `validatePlan`: aplica el contrato y revisa traslapes, apoyo, tramo y margen, puerta, peso, cuentas, motivos y métricas, y regresa todos los problemas (sesión 1.4.2, ADR-0027).

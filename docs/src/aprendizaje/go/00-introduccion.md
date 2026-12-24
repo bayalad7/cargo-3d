@@ -18,7 +18,7 @@ Un resumen de lo que más se usa en el backend. Cada idea se explica a fondo en 
 |---|---|---|
 | Tipos con campos | `type Container struct { ... }` + métodos `func (c Container) Volume() int64` | Los datos se arman con structs y composición (un struct dentro de otro) |
 | Copias | `b := a` con un struct | Copia los campos; los campos puntero y slice siguen compartiendo sus datos ([capítulo 02](02-structs-y-tipos.md)) |
-| Interfaces | `type Constraint interface { ... }` | Un tipo cumple una interfaz con solo tener sus métodos; no se declara en ningún lado |
+| Interfaces | `func DecodeInput(r io.Reader) …` | Un tipo cumple una interfaz con solo tener sus métodos; no se declara en ningún lado. Una interfaz con un `nil` adentro no es `nil` ([capítulo 07](07-interfaces.md)) |
 | Valor cero | `0`, `""`, `false`, `nil`, o devolver `(valor, ok bool)` | Toda variable nace con un valor definido, pero no siempre usable: escribir en un mapa `nil` o leer un puntero `nil` detiene el programa |
 | Errores | `return nil, err` + `if err != nil` | Los errores son valores que se devuelven y se revisan donde ocurren |
 | Visibilidad | Mayúscula = exportado, minúscula = no exportado | Está en el nombre y es por **paquete** |
@@ -34,6 +34,7 @@ Un resumen de lo que más se usa en el backend. Cada idea se explica a fondo en 
 | Punteros | `*T`, `&x`, `*p` y `new(valor)` | `nil` es el valor cero; desreferenciarlo detiene el programa. Se usan para opcionales («no vino» ≠ 0) y para que un método cambie el original; con receptor de puntero, solo `*T` cumple la interfaz ([capítulo 06](06-punteros.md)) |
 | Funciones como valores | `type unitOrder func(a, b unit) int` y `sortUnits(units, byVolume)` | Una función se guarda y se pasa como cualquier valor; su valor cero es `nil` y llamarlo detiene el programa. `cmp.Or` calcula todos sus argumentos ([capítulo 05b](05b-funciones-como-valores.md)) |
 | Fuzzing | `func FuzzX(f *testing.F)` + `go test -run '^$' -fuzz '^FuzzX$' -fuzztime 1m` | Go inventa entradas y busca una que rompa una propiedad; un solo `Fuzz…` por corrida; lo que falla se guarda en `testdata/fuzz/` ([capítulo 08](08-pruebas-de-tabla-y-fuzzing.md)) |
+| Benchmarks | `func BenchmarkX(b *testing.B)` con `for b.Loop()` + `go test -run '^$' -bench X -benchmem` | Mide tiempo y memoria por vuelta; se repite con `-count` antes de comparar, y solo habla de las entradas que mide ([capítulo 08](08-pruebas-de-tabla-y-fuzzing.md)) |
 | Desbordamiento | `int64` cerca de 9,2 × 10¹⁸ | Una suma o un producto que se pasa del máximo da la vuelta sin aviso: ni error ni `panic` ([capítulo 02](02-structs-y-tipos.md); límites de `Box` en [Geometría de cajas](../../conceptos/geometria.md)) |
 | Fracciones | `float64(part) / float64(whole)` en `fraction` | Dos enteros se dividen truncando (`10000 / 28130` da 0); entre 0, un entero detiene el programa y un `float64` da `+Inf` o `NaN`, que `encoding/json` no puede escribir ([capítulo 02](02-structs-y-tipos.md), sección 2.1) |
 
@@ -48,8 +49,8 @@ Un resumen de lo que más se usa en el backend. Cada idea se explica a fondo en 
 - [x] 05 — [Slices, mapas y ciclos](05-slices-maps-y-ciclos.md) (candidatas por orientación)
 - [x] 06 — [Punteros](06-punteros.md): cuándo `*Container` y cuándo `Container` (opcionales, `LoadPlan`, errores)
 - [x] 05b — [Funciones como valores y ordenamiento](05b-funciones-como-valores.md) (estrategias de orden de las piezas)
-- [ ] 07 — Interfaces (restricciones intercambiables)
-- [ ] 08 — [Pruebas de tabla y fuzzing](08-pruebas-de-tabla-y-fuzzing.md): parte 1 escrita (sesión 1.2.3); la parte 2, benchmarks, se escribe en la sesión 1.4.5
+- [x] 07 — [Interfaces](07-interfaces.md) (`error`, `io.Reader`, `io.Writer` y las estrategias de orden)
+- [x] 08 — [Pruebas de tabla, fuzzing y benchmarks](08-pruebas-de-tabla-y-fuzzing.md) (geometría y `Optimize`)
 - [ ] 09 — Goroutines, canales y `context` (metaheurística en paralelo)
 - [ ] 10 — HTTP con la librería estándar y JSON
 - [ ] 11 — PostgreSQL con pgx y sqlc
