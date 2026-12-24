@@ -251,8 +251,8 @@ pnpm --filter @cargo-3d/ui build:preview   # compila la vista previa (abrir pack
   Escrito con datos sintéticos; catálogo canónico en `contracts/equipment.json` (26 equipos, cada uno con su ejemplo o la razón de no tenerlo) y `equipo.svg` en cada ejemplo.
 - **Datos:** no hay cargas reales; se usan los 29 casos simulados de `docs/src/casos/` (ADR-0020), convertidos en 36 fixtures
   en `engine/fixtures/casos/` (sesión 1.1.5). Las pruebas con cargas reales empiezan con la v0.2.0 (P-022).
-- **Siguiente paso:** sesión 1.4.3 (instancias BR y banco de pruebas; P-036). Necesita las instancias en `docs/datos/br/` (P-037).
+- **Siguiente paso:** sesión 1.4.3 (instancias BR y banco de pruebas; P-036). Las instancias ya están en `docs/datos/br/` (origen y formato en su `LEEME.md`).
 - **Sistema de diseño:** base lista en `packages/ui` (2026-11-21, fuera del plan); se conecta a `apps/web` en el sprint 1.6.
-- **Pendientes:** registro completo en `docs/src/pendientes.md` (P-001 a P-037). Los de Benjamín más urgentes:
-  P-037 (instancias BR en `docs/datos/br/`, antes de la 1.4.3) y P-022 (empresa para las pruebas reales, v0.2.0).
+- **Pendientes:** registro completo en `docs/src/pendientes.md` (P-001 a P-037). El de Benjamín más urgente:
+  P-022 (empresa para las pruebas reales, v0.2.0).
 - **Última sesión:** 2026-12-23, sesión 1.4.2 (reglas del validador y contrato 0.2.0). Antes, el mismo día: sesión 1.4.1 (paquete del validador y tipos generados) y cierre del sprint 1.3 (sesión 1.3.5), tras la sesión 1.3.4 (métricas del plan; sección 2.1 de la guía). Antes, el mismo día: sesión 1.3.3 (`Optimize`: colocación por puntos extremos), sesión 1.3.2 (ordenamiento de piezas, capítulo 05b) y sesión 1.3.1 (diseño del algoritmo de puntos extremos, ADR-0025; el prototipo comprobó los 29 fixtures de fase 1). Antes: 2026-11-27, cierre del sprint 1.2 (tras la sesión 1.2.4: capítulo 06, punteros). Antes, el mismo día: sesión 1.2.3 (fuzzing); el 2026-11-26: sesiones 1.1.2 a 1.2.2, ADR-0022, 0023 y 0024.

@@ -510,8 +510,11 @@ Primero propón el plan.
 ### 1.4.3 — Banco de pruebas con instancias BR
 
 - **Modelo:** `opus` / `high`
-- **Necesitas:** las instancias BR1 a BR15 de Bischoff y Ratcliff descargadas de la OR-Library en
-  `docs/datos/br/` (Claude Code te ayuda a encontrarlas si no las tienes).
+- **Necesitas:** las instancias BR1 a BR15 en `docs/datos/br/` (Claude Code te ayuda a descargarlas si no
+  las tienes). BR1 a BR10 están en la OR-Library
+  (<https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/br.zip>); BR11 a BR15, en el repositorio
+  `Oscar-Oliveira/OR-Datasets` de GitHub (`Cutting-and-Packing/3D/Datasets/BR/original.zip`). Las dos fuentes
+  tienen licencia MIT: los fixtures que se suban deben conservar sus avisos.
 
 **Prompt:**
 
