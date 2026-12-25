@@ -156,7 +156,7 @@ en segundos y la web la muestra en 3D.
 ### Sprint 1.7 — Integración continua, Docker y demo
 
 - [x] GitHub Actions para Go y Docker: `ci.yml` (`gofmt`, `go vet`, `go test -race`, build de la imagen) y `release.yml` (ADR-0013).
-- [ ] Job de la web en `ci.yml` (lint, pruebas y build con pnpm).
+- [x] Job de la web en `ci.yml` (lint, pruebas y build con pnpm).
 - [ ] Demo publicada: backend en un contenedor y web en hosting estático.
 
 ### Criterio de terminado

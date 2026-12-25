@@ -25,8 +25,8 @@
 - A propósito: con una hoja de estilos inexistente solo falló el build; con una imagen inexistente en `index.html` el
   build **no** falló.
 - `release.yml` solo se revisó como YAML (P-040).
-- «Terminada cuando» (todos los jobs en verde tras el push): **falta comprobarlo** (P-063).
+- «Terminada cuando» (todos los jobs en verde tras el push): cumplido en el commit 81ceca7; la CI tardó 1 min 40 s.
 
 ## Pendientes
 
-P-063 nuevo; P-040 actualizado.
+P-063 nuevo y cerrado el mismo día; P-040 actualizado.

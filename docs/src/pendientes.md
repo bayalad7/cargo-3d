@@ -46,7 +46,6 @@ Reglas:
 | P-060 | Decisión | 2.6 | Enterarse de un plan rechazado por el validador sin depender de que la persona mande el reporte | Hoy una falla del motor en el patio puede pasar sin que nadie lo sepa | Decidir aviso automático (necesita permiso para usar datos de la carga) o un contador sin datos; leer ADR-0034 y `apps/web/src/PlanAlert.tsx` | 2026-12-24 · sesión 1.6.4 |
 | P-061 | Claude | cuando se pueda | Pruebas en un navegador real dentro del repo: accesibilidad con `axe-core`, cortes de red y el dibujo | Las revisiones de la 1.6.3 y 1.6.4 se hicieron con scripts temporales que se pierden; jsdom no ve el dibujo ni el contraste | Valorar Playwright en `apps/web` (ADR-0031 lo descartó por el costo en la CI) y anotarlo en un ADR; casos en las bitácoras de la 1.6.3 y 1.6.4 | 2026-12-24 · sesión 1.6.4 |
 | P-062 | Benjamín | 2.6 | Pegar una carga desde Excel de escritorio (Windows) | Se comprobó con Google Sheets, que copia parecido; las empresas del piloto usarán Excel, con formatos de miles y celdas combinadas | En Windows, abrir la web por la red (`pnpm --filter @cargo-3d/web dev --host` en la Mac) o en la demo publicada, y pegar la tabla del caso CS-006: `epal` 10 de 12 y `tarima-alta` 0 de 1 | 2026-12-24 · cierre del sprint 1.6 |
-| P-063 | Claude | 1.7.2 | Comprobar en GitHub que la CI queda en verde con el build de la web y entonces marcar su casilla del sprint 1.7 en `plan.md` | Es el «Terminada cuando» de la 1.7.1; en la sesión solo se probó en una copia local | Después del push: `gh run list --branch develop --limit 1`; si falla, `gh run view --log-failed`. Si está en verde, marcar «Job de la web en `ci.yml`» y mover este id a «Cerrados» | 2026-12-25 · sesión 1.7.1 |
 
 ## Agendados
 
@@ -62,6 +61,7 @@ No están hechos. Cada uno ya está escrito en el prompt de su sesión (`prompts
 
 | Id | Cerrado | Cómo se resolvió |
 |---|---|---|
+| P-063 | 2026-12-25 | La CI del commit 81ceca7 quedó en verde en GitHub, con el paso «Build de la web (Vite)»; casilla del sprint 1.7 marcada en `plan.md` |
 | P-051 | 2026-12-24 | Benjamín probó el visor en Chrome, Safari y un celular real: todo bien |
 | P-052 | 2026-12-24 | Benjamín pegó una tabla desde Google Sheets y se acomodó. No fue con Excel de escritorio: esa parte pasó a P-062 |
 | P-058 | 2026-12-24 | Benjamín usó la captura con VoiceOver: todo bien |
