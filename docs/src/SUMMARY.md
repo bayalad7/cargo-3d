@@ -135,7 +135,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
-    - [24 dic · Validador en la web y revisión (1.6.4)](bitacora/2026-12-24-validador-en-la-web.md)
+    - [24 dic · Validador en la web y revisión; cierre del sprint 1.6 (1.6.4)](bitacora/2026-12-24-validador-en-la-web.md)
     - [24 dic · Captura de la carga y cálculo (1.6.3)](bitacora/2026-12-24-captura-de-la-carga.md)
     - [24 dic · Paquete del visor 3D (1.6.2)](bitacora/2026-12-24-visor-3d.md)
     - [24 dic · Estructura de la web (1.6.1)](bitacora/2026-12-24-estructura-de-la-web.md)

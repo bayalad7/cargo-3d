@@ -39,4 +39,40 @@
 
 ## Pendientes
 
-P-059, P-060 y P-061 nuevos. P-051, P-052 y P-058 siguen abiertos: se hacen antes de cerrar el sprint 1.6.
+P-059, P-060 y P-061 nuevos. En el cierre del sprint: P-051, P-052 y P-058 cerrados, y P-062 nuevo.
+
+## Cierre del sprint 1.6
+
+**Sesión:** 1.6.4, cierre del sprint (`/cerrar-sprint 1.6`) · **Área:** web, ui, docs
+
+Se revisó el checklist del sprint 1.6 (Visor web mínimo) contra el repositorio. Todas las tareas tienen evidencia:
+
+| Tarea | Evidencia |
+|---|---|
+| `apps/web` con Vite, React y React Three Fiber | `apps/web` (sesión 1.6.1) y el visor dentro de `PlanResult.tsx` (1.6.3); ADR-0031 |
+| Captura de equipo y piezas, pegar desde Excel y llamada a la API | `EquipmentForm.tsx`, `PiecesTable.tsx`, `paste.ts` y `useOptimize.ts`; `paste.test.ts` pega la tabla de cada caso y la compara con su fixture; ADR-0033 (1.6.3) |
+| Visor 3D en `packages/viewer-3d` | `LoadPlanViewer`, con 62 pruebas; ADR-0032 (1.6.2) |
+
+Fuera del checklist: el validador en la web y la revisión de fallas y accesibilidad (ADR-0034, 1.6.4), y los capítulos 01 a 04 de
+la guía web.
+
+### Pruebas a mano de Benjamín
+
+Las tres salieron bien, según su confirmación:
+
+- pegar una tabla desde **Google Sheets** y verla acomodada; esta Mac no tiene Excel, que queda en P-062;
+- el visor en Chrome, Safari y un celular real;
+- la captura con VoiceOver.
+
+### Mediciones
+
+- **De «Calcular plan» al dibujo:** entre 49 y 66 ms en CS-001, 006, 007, 011, 022 y 025 (Firefox sin ventana, con la API y
+  la web en la misma Mac, una medición por caso). El criterio de la fase pide menos de 2 s con la red incluida: falta medirlo
+  con la demo publicada (sesión 1.7.2).
+- **Pruebas de TypeScript:** 402 (176 de la web, 136 del validador y el banco, 62 del visor, 18 del generador, 8 del cliente y
+  2 de tipos). Al cerrar el sprint 1.5 eran 164.
+- **Banco de pruebas:** 9 536 planes, todos aprobados por el validador (sesión 1.6.4).
+- **Peso de la web:** 364 kB de JavaScript comprimidos, en un solo archivo (P-053).
+- **CI:** en verde en el commit `6043f46`.
+
+La fase 1 sigue abierta: falta el sprint 1.7.

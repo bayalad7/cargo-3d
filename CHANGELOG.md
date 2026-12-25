@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Sprint 1.6 cerrado: la web captura una carga, la calcula y muestra el plan en 3D, revisado por el validador.
 - En la web: cada plan pasa por el validador; si tiene errores se avisa que no se use y se puede descargar un reporte (sesión 1.6.4, ADR-0034).
 - En la web: elegir equipo, capturar piezas o pegarlas desde Excel, calcular el plan y verlo en 3D con sus métricas; los errores se marcan en su celda (sesión 1.6.3, ADR-0033).
 - Sistema de diseño: campos de texto y de selección, casilla y tabla.
