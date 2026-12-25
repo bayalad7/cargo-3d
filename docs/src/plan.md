@@ -90,11 +90,11 @@ Fase 0 · Cimientos ............................................ Terminada
    │  Backend Go con /health, Docker, contratos, 13 ADR, CI y guía de Go.
    ◇  Puerta: entorno verificado y casos de uso simulados documentados (ADR-0020)
    ▼
-Fase 1 · Prueba de concepto ........................ EN CURSO · 6 a 8 semanas
+Fase 1 · Prueba de concepto ................................... Terminada
    │  Motor de puntos extremos en Go, validador TS, endpoint y visor 3D web.
    ◇  Puerta: un caso simulado acomodado en menos de 2 s y sin errores del validador
    ▼
-Fase 2 · MVP y piloto ........................................ 10 a 14 semanas
+Fase 2 · MVP y piloto ............................. SIGUE · 10 a 14 semanas
    │  Restricciones, metaheurística paralela, PostgreSQL, equipos por empresa, PDF y pruebas reales.
    ◇  Puerta: 4 semanas de pruebas con cargas reales sin volver al método anterior
    ▼

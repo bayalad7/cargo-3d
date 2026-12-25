@@ -3,9 +3,9 @@
 Planeación de carga 3D para contenedores marítimos, cajas secas y plataformas,
 pensada para el mercado mexicano.
 
-> **Estado:** fase 1 — prueba de concepto. El motor en Go acomoda los casos de uso simulados
-> ([ADR-0020](docs/src/adr/0020-casos-simulados.md)) y un validador independiente revisa sus planes; la API ya
-> los calcula y falta el visor web. Avance al día: sección «Estado» de [`CLAUDE.md`](CLAUDE.md) y [plan](docs/src/plan.md).
+> **Estado:** fase 1 (prueba de concepto) terminada; sigue la fase 2. La web captura una carga, el motor en Go la acomoda
+> y el plan se ve en 3D, revisado por un validador independiente. Por ahora corre solo en local.
+> Avance al día: sección «Estado» de [`CLAUDE.md`](CLAUDE.md) y [plan](docs/src/plan.md).
 
 ## Arquitectura en una frase
 

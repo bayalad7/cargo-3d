@@ -9,6 +9,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ### Agregado
 - La API calcula a la vez un plan por núcleo; si no hay lugar en 2 s responde 503 `SERVER_BUSY` (API 0.3.0, `API_MAX_CONCURRENT`, sesión 1.7.1b).
 - La CI y la publicación de versiones compilan la web: si no empaqueta, el cambio queda en rojo y no se publica (sesión 1.7.1).
+- Fase 1 (prueba de concepto) terminada: un caso simulado se acomoda y se muestra en menos de 2 segundos, y el validador no encuentra errores en el banco de pruebas.
 - Sprint 1.7 cerrado: la CI revisa Go, la imagen de Docker, TypeScript, la web y el banco de pruebas en cada cambio.
 - Sprint 1.6 cerrado: la web captura una carga, la calcula y muestra el plan en 3D, revisado por el validador.
 - En la web: cada plan pasa por el validador; si tiene errores se avisa que no se use y se puede descargar un reporte (sesión 1.6.4, ADR-0034).
