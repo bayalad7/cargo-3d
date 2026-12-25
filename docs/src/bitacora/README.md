@@ -9,6 +9,7 @@ con su título, la sesión de `prompts.md` (o «Fuera del plan») y el área, y 
 
 | Fecha | Tema | Sesión | Área | Pendientes |
 |---|---|---|---|---|
+| 2026-12-25 | [Versión v0.1.0](2026-12-25-version-0-1-0.md) | 1.7.4 | docs, infra | P-040, P-069 |
 | 2026-12-25 | [Cierre de la fase 1](2026-12-25-cierre-de-la-fase-1.md) | 1.7.3 | docs | P-066 |
 | 2026-12-25 | [La demo publicada pasa al sprint 2.6; cierre del sprint 1.7](2026-12-25-demo-en-pausa.md) | 1.7.2 y cierre del sprint | infra, docs | P-040, P-048, P-064, P-065, P-066, P-068 |
 | 2026-12-25 | [Preparar la demo](2026-12-25-preparar-la-demo.md) | 1.7.1b | api, web, ui, contratos, infra, docs | P-044, P-046, P-049, P-050, P-053, P-064 a P-067 |

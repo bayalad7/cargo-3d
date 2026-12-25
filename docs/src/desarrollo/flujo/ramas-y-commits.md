@@ -74,15 +74,13 @@ Se hace al cumplir el criterio de terminado de una fase (por ejemplo, `v0.1.0` a
 
 1. En `develop`, en `CHANGELOG.md`, cambia `## [Sin publicar]` por `## [X.Y.Z] - AAAA-MM-DD` y deja una sección
    `## [Sin publicar]` vacía arriba. Haz el commit (`docs: cierra la version X.Y.Z en el changelog`) y el push.
-2. Une `develop` a `main` sin commits propios en `main` (avance rápido) y etiqueta:
+2. Con la CI en verde y `git status` sin cambios, une `develop` a `main` sin commits propios en `main` (avance rápido) y
+   etiqueta. Los comandos van unidos con `&&`: si uno falla, los siguientes no corren.
 
    ```bash
-   git switch main && git pull
-   git merge --ff-only develop
-   git push origin main
-   git tag -a vX.Y.Z -m "vX.Y.Z"
-   git push origin vX.Y.Z
-   git switch develop
+   git switch main && git pull && git merge --ff-only develop && git push origin main \
+     && git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z \
+     && git switch develop
    ```
 
 3. La etiqueta dispara `.github/workflows/release.yml`: revisa que la etiqueta esté en `main` y que el

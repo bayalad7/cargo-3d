@@ -135,6 +135,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [25 dic · Versión v0.1.0 (1.7.4)](bitacora/2026-12-25-version-0-1-0.md)
     - [25 dic · Cierre de la fase 1 (1.7.3)](bitacora/2026-12-25-cierre-de-la-fase-1.md)
     - [25 dic · La demo publicada pasa al sprint 2.6; cierre del sprint 1.7 (1.7.2)](bitacora/2026-12-25-demo-en-pausa.md)
     - [25 dic · Preparar la demo (1.7.1b)](bitacora/2026-12-25-preparar-la-demo.md)

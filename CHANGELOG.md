@@ -6,6 +6,9 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 
 ## [Sin publicar]
 
+### Cambiado
+- Los comandos para publicar una versión van unidos con `&&`: si un paso falla, no se etiqueta ni se sube nada más.
+
 ## [0.1.0] - 2026-12-25
 
 Primera versión: la prueba de concepto (fase 1). Corre solo en local; todavía no hay una dirección pública.

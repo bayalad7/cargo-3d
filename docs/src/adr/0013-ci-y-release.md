@@ -30,12 +30,11 @@ Dos workflows de GitHub Actions en `.github/workflows/`:
 
 ```bash
 git switch develop && git pull
-# En develop: CHANGELOG "## [Sin publicar]" -> "## [0.1.0] - AAAA-MM-DD"; commit y push.
-git switch main && git pull
-git merge --ff-only develop             # main queda igual que develop
-git tag -a v0.1.0 -m "v0.1.0"
-git push origin main v0.1.0             # el push de la etiqueta dispara release.yml
-git switch develop                      # y se sigue trabajando en develop
+# En develop: CHANGELOG "## [Sin publicar]" -> "## [X.Y.Z] - AAAA-MM-DD"; commit, push y esperar la CI en verde.
+# Con && , si un paso falla no corren los siguientes (así no se etiqueta un commit equivocado).
+git switch main && git pull && git merge --ff-only develop && git push origin main \
+  && git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z \
+  && git switch develop   # subir la etiqueta dispara release.yml; después se sigue en develop
 ```
 
 ## Alternativas consideradas
