@@ -13,7 +13,7 @@
 #
 # Para PRUEBAS usa un proyecto aparte y bórralo al terminar (ver "Reglas de Docker" en CLAUDE.md):
 #   docker compose -p cargo3d-test up -d db
-#   docker compose -p cargo3d-test --profile api down -v --rmi all --remove-orphans
+#   docker compose -p cargo3d-test --profile api down -v --rmi local --remove-orphans
 #
 # Las credenciales vienen de .env (copia .env.example a .env). Nunca subas .env al repo.
 # En desarrollo no hay contraseña (ADR-0024); en producción siempre.
@@ -72,7 +72,8 @@ services:
       API_MAX_BODY_BYTES: ${API_MAX_BODY_BYTES:-}
       API_MAX_UNITS: ${API_MAX_UNITS:-}
       API_OPTIMIZE_TIMEOUT: ${API_OPTIMIZE_TIMEOUT:-}
-    # Al apagar, la API espera al cálculo en curso (hasta 10 s) más 5 s. Docker la mataría a los 10 s.
+      API_MAX_CONCURRENT: ${API_MAX_CONCURRENT:-}
+    # Al apagar, la API espera a las peticiones en curso (2 s de fila y 10 de cálculo) más 5 s. Docker la mataría a los 10 s.
     # Si subes API_OPTIMIZE_TIMEOUT, sube también este valor.
     stop_grace_period: 20s
     ports:

@@ -88,6 +88,7 @@ en `.env`, y los usan tanto los scripts de levantar como Docker:
 | `API_MAX_BODY_BYTES` | `1048576` (1 MiB) | 413 `BODY_TOO_LARGE` |
 | `API_MAX_UNITS` | `2000` unidades, sumando todas las piezas | 413 `TOO_MANY_UNITS` |
 | `API_OPTIMIZE_TIMEOUT` | `10s` | 504 `TIME_LIMIT_EXCEEDED` |
+| `API_MAX_CONCURRENT` | Uno por núcleo | Espera hasta 2 s un lugar; si no hay, 503 `SERVER_BUSY` |
 
 - Un valor inválido (`2,000`, `10` sin unidad de tiempo) impide que la API arranque; el motivo sale en su log.
 - Al arrancar, la API escribe en el log los topes que está usando.
@@ -114,8 +115,8 @@ curl -s -X POST http://localhost:8090/plans/optimize \
 - **Puerto 8090:** la API no usa el 8080 porque suelen ocuparlo otros proyectos. Para usar otro, cambia `API_PORT` en
   `.env`: lo leen Docker y los scripts de levantar. Con `go run` suelto se cambia con `PORT=9000 go run ./backend/cmd/api`.
   Dentro del contenedor la API sigue en el 8080; solo cambia el puerto de tu computadora.
-  En macOS, `go run` puede arrancar **sin avisar** aunque otro programa ya use `127.0.0.1:8090`, y entonces unas
-  peticiones llegan a uno y otras al otro. Para ver quién escucha: `lsof -nP -iTCP:8090 -sTCP:LISTEN`.
+  Si otro programa ya atiende ese puerto, la API no arranca y lo dice en su log («no se puede usar el puerto»). Para ver
+  quién es, en macOS y Linux: `lsof -nP -iTCP:8090 -sTCP:LISTEN`.
 
 ## Pruebas en un proyecto aparte
 
@@ -124,10 +125,23 @@ se crea se borra al terminar**, pase o falle (reglas completas en «Reglas de Do
 
 ```bash
 docker system df && docker image ls                    # 1. anotar lo que ya existe
-docker compose -p cargo3d-test up -d db                 # 2. probar (o: --profile api up -d --build)
-docker compose -p cargo3d-test --profile api down -v --rmi all --remove-orphans   # 3. limpiar
-docker builder prune -f
+export POSTGRES_PORT=15433 API_PORT=18091              # otros puertos: los de desarrollo pueden estar ocupados
+
+# 2. probar solo PostgreSQL…
+docker compose -p cargo3d-test up -d db
+#    …o también la API, construida con un builder temporal
+docker buildx create --name cargo3d-test --driver docker-container
+BUILDX_BUILDER=cargo3d-test docker compose -p cargo3d-test --profile api up -d --build
+
+# 3. limpiar
+docker compose -p cargo3d-test --profile api down -v --rmi local --remove-orphans
+docker buildx rm cargo3d-test                           # solo si lo creaste
+docker image rm moby/buildkit:buildx-stable-1 postgres:19   # cada una, solo si no existía antes
+
 docker system df                                        # 4. confirmar que quedó como al inicio
 ```
+
+El **builder temporal** guarda aparte la caché de construcción, y al borrarlo se va toda. En una prueba no se usa
+`--rmi all` ni `docker builder prune`: alcanzan imágenes y caché de tus otros proyectos.
 
 Nunca uses `docker system prune -a --volumes`: borraría también el volumen con tu base de datos de desarrollo.

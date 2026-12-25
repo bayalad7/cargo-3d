@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- La API calcula a la vez un plan por núcleo; si no hay lugar en 2 s responde 503 `SERVER_BUSY` (API 0.3.0, `API_MAX_CONCURRENT`, sesión 1.7.1b).
 - La CI y la publicación de versiones compilan la web: si no empaqueta, el cambio queda en rojo y no se publica (sesión 1.7.1).
 - Sprint 1.6 cerrado: la web captura una carga, la calcula y muestra el plan en 3D, revisado por el validador.
 - En la web: cada plan pasa por el validador; si tiene errores se avisa que no se use y se puede descargar un reporte (sesión 1.6.4, ADR-0034).
@@ -102,6 +103,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Guía del flujo de trabajo con Claude Code (`docs/src/flujo-claude-code.md`).
 
 ### Cambiado
+- La web abre con 113 kB de JavaScript en lugar de 364 (comprimidos): el visor 3D se descarga al calcular (sesión 1.7.1b).
+- Las fuentes del sistema de diseño las sirve la propia app; ya no dependen de Google ni de internet.
 - Los mensajes del validador cuentan las unidades desde 1, como el visor 3D.
 - La web dice «servidor» en lugar de «API».
 - La API escucha en el puerto 8090 de la computadora en lugar del 8080 (`API_PORT`).
@@ -119,6 +122,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Ejemplos del contrato corregidos con fuente (reefers serie Hapag, cajas refrigeradas Alzper, chasis 1 219 mm).
 
 ### Corregido
+- La API ya no arranca en un puerto que otro programa atiende; antes, en macOS, quedaban los dos encendidos sin aviso.
 - Una falla al dibujar el plan ya no deja la página en blanco ni borra lo capturado.
 - La web ya no dice «Conectado» cuando el cálculo no llega al servidor.
 - Una entrada con miles de tramos ya no pide memoria en proporción al cuadrado, y los errores de lectura del JSON salen en español y con su campo (sesión 1.5.2).

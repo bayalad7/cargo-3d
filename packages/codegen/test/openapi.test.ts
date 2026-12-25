@@ -50,7 +50,7 @@ test("cada petición y respuesta de /plans/optimize tiene un ejemplo", () => {
   const covered = new Set(examples.map(({ name }) => name.split(":")[0]));
 
   expect([...covered].toSorted()).toEqual(
-    ["200", "400", "413", "500", "504", "petición"].map((part) => `POST /plans/optimize ${part}`),
+    ["200", "400", "413", "500", "503", "504", "petición"].map((part) => `POST /plans/optimize ${part}`),
   );
 });
 

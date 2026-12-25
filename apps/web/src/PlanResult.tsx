@@ -1,11 +1,12 @@
 import type { EngineInput, LoadPlan, UnplacedReason } from "@cargo-3d/types";
 import { Icon, StatusBadge, appIcons, type LucideIcon } from "@cargo-3d/ui";
-import { LoadPlanViewer, formatInteger, formatKg, pieceColor } from "@cargo-3d/viewer-3d";
-import { useMemo, type Ref } from "react";
+import { formatInteger, formatKg, pieceColor } from "@cargo-3d/viewer-3d/light";
+import { Suspense, useMemo, type Ref } from "react";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { formatPercent } from "./numbers.ts";
 import { PlanAlert } from "./PlanAlert.tsx";
 import type { PlanCheck } from "./planCheck.ts";
+import { PlanViewer } from "./viewer.tsx";
 
 /** Por qué no se acomodó una pieza. Al ser un `Record` del tipo del contrato, un motivo nuevo sin texto no compila. */
 const REASONS: Readonly<Record<UnplacedReason, string>> = {
@@ -131,9 +132,17 @@ function PlanDetails({ input, plan }: Pick<PlanResultProps, "input" | "plan">) {
       <div className="h-120 overflow-hidden rounded-md border border-line">
         <ErrorBoundary
           resetKey={plan}
-          fallback={<p className="p-4">No se pudo mostrar la vista 3D. La lista de piezas sigue abajo.</p>}
+          fallback={
+            // Recargar hace falta si se publicó otra versión: el archivo del visor que pide esta página ya no existe.
+            <p className="p-4">
+              No se pudo mostrar la vista 3D. La lista de piezas sigue abajo. Vuelve a calcular; si sigue igual, copia tus piezas y
+              recarga la página.
+            </p>
+          }
         >
-          <LoadPlanViewer input={input} plan={plan} />
+          <Suspense fallback={<p className="p-4 text-ink-muted">Cargando la vista 3D…</p>}>
+            <PlanViewer input={input} plan={plan} />
+          </Suspense>
         </ErrorBoundary>
       </div>
 

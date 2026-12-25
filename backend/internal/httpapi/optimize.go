@@ -17,7 +17,8 @@ import (
 //  1. Lee el cuerpo, sin pasar de MaxBodyBytes (413) y con las reglas del
 //     contrato (400).
 //  2. Cuenta las unidades y rechaza las que pasan de MaxUnits (413).
-//  3. Calcula el plan con OptimizeTimeout como límite (504).
+//  3. Espera un lugar para calcular (503 si no se libera ninguno) y calcula el
+//     plan con OptimizeTimeout como límite (504). Está en slots.go.
 //
 // # Por qué así
 //
@@ -49,24 +50,22 @@ func (s *server) handleOptimize(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Go: context.WithTimeout crea un contexto hijo de r.Context(). Se cancela
-	// con lo primero que pase: se acaba el tiempo, o el cliente se desconecta
-	// (eso cancela el de la petición). cancel libera el temporizador; se llama
-	// siempre, por eso va en un defer.
-	ctx, cancel := context.WithTimeout(r.Context(), s.cfg.OptimizeTimeout)
-	defer cancel()
-
-	plan, err := s.optimize(ctx, in)
+	// r.Context() se cancela cuando el cliente se desconecta.
+	plan, err := s.calculate(r.Context(), in)
 	switch {
 	case err == nil:
 		s.writeJSON(w, r, http.StatusOK, plan)
+	case errors.Is(err, errServerBusy):
+		// Al log: si sale seguido, el servidor necesita más núcleos.
+		s.logger.WarnContext(r.Context(), "sin lugar para otro cálculo", "path", r.URL.Path, "maxConcurrent", s.cfg.MaxConcurrent)
+		s.writeError(w, r, http.StatusServiceUnavailable, codeServerBusy, "El servidor está calculando otros planes")
 	case errors.Is(err, context.DeadlineExceeded):
 		// %v escribe un float64 sin ceros de más: 10 y no 10.000000.
 		s.writeError(w, r, http.StatusGatewayTimeout, codeTimeLimitExceeded,
 			fmt.Sprintf("El cálculo pasó del máximo de %v segundos", s.cfg.OptimizeTimeout.Seconds()))
 	case errors.Is(err, context.Canceled):
 		// El cliente ya no está: no hay a quién responder.
-		s.logger.InfoContext(r.Context(), "el cliente se desconectó durante el cálculo", "path", r.URL.Path)
+		s.logger.InfoContext(r.Context(), "el cliente se desconectó antes de tener el plan", "path", r.URL.Path)
 	default:
 		// La entrada ya pasó la validación, así que es una falla del motor (por
 		// ejemplo, engine.ErrPlanAccounting). El detalle va al log; al cliente

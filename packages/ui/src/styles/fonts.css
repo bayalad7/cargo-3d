@@ -1,10 +1,29 @@
 /*
- * fonts.css — Familias tipográficas del sistema Voxa (licencia OFL, Google Fonts).
+ * fonts.css — Familias tipográficas del sistema Voxa, servidas por la propia app.
  *
  * Inter Tight: interfaz (400, 500, 600 y 700). IBM Plex Mono: pesos, medidas y coordenadas (500).
  *
- * Por qué separado: una app sin internet (escritorio en el patio) puede no importar este
- * archivo y servir las fuentes desde sus propios archivos; los tokens ya traen respaldo
- * (`system-ui`, `ui-monospace`). Debe importarse ANTES que cualquier otra regla.
+ * Por qué no desde Google Fonts: Firefox no aplica ningún estilo hasta que responde un @import externo,
+ * y sin internet (patio, escritorio) la página se veía con la letra del sistema.
+ *
+ * Los archivos están en `src/fonts/`, cada uno con su licencia OFL. Salen de los paquetes 6.0.0 de Fontsource
+ * (`@fontsource-variable/inter-tight` y `@fontsource/ibm-plex-mono`). Traen los caracteres del español y de Europa
+ * occidental; una letra que no esté se ve con el respaldo de los tokens (`system-ui`, `ui-monospace`).
+ *
+ * `font-display: swap`: el texto se ve de inmediato con el respaldo y cambia al llegar la fuente.
  */
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter+Tight:wght@400;500;600;700&display=swap");
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 100 900; /* Un solo archivo variable trae todos los pesos. */
+  font-display: swap;
+  src: url("../fonts/inter-tight-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-mono-latin-500.woff2") format("woff2");
+}

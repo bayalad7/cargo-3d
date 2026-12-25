@@ -113,8 +113,9 @@ Un `<canvas>` no sigue al CSS. `useThemeColors` lee cada token con un elemento o
 `light-dark(…)`, y los vuelve a leer cuando cambia el tema.
 
 También los vuelve a leer cuando una hoja de estilos termina de cargar. Firefox no aplica una hoja hasta que responden sus
-`@import`, y la del sistema de diseño importa las fuentes de Google. En la primera visita el visor leía los colores antes que
-eso y dibujaba todo en negro; al recargar, con las fuentes ya guardadas, se veía bien.
+`@import`, y la del sistema de diseño importaba las fuentes de Google. En la primera visita el visor leía los colores antes que
+eso y dibujaba todo en negro; al recargar, con las fuentes ya guardadas, se veía bien. Desde la sesión 1.7.1b las fuentes las
+sirve la app y ese `@import` ya no existe, pero la protección se queda: una hoja puede tardar por otras razones.
 
 ## 10. Probar sin navegador
 

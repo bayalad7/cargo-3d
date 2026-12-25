@@ -14,6 +14,7 @@ import { Button, Logo, StatusBadge, appIcons } from "@cargo-3d/ui";
 | Archivo | Qué es |
 |---|---|
 | `src/styles/tokens.css` | **Fuente única de verdad**: colores claro/oscuro, tipografía, espaciado, radios, sombras |
+| `src/styles/fonts.css`, `src/fonts/` | Inter Tight e IBM Plex Mono, servidas por la app, con su licencia OFL |
 | `src/styles/components.css` | Clases `vx-` (las del sistema oficial, más `.vx-data`) |
 | `src/brand/` | Logo Vóxel: `Logo.tsx` y los SVG con colores fijos |
 | `src/icons.ts` | `appIcons`: un ícono de Lucide por concepto del dominio |

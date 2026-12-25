@@ -21,6 +21,8 @@ decidir qué recibe, cómo dibujar hasta 2 000 piezas (el tope de la API, ADR-00
    pinta del amarillo de la marca.
 7. **Las cuentas viven en `scene.ts`,** sin Three.js ni React, y la escena se prueba con `@react-three/test-renderer`, sin
    navegador.
+8. **El paquete tiene dos entradas** (sesión 1.7.1b). La principal trae el visor con Three.js, y la web la descarga con
+   `import()` al presionar «Calcular plan». `@cargo-3d/viewer-3d/light` trae los formatos y los colores, sin Three.js.
 
 ## Alternativas consideradas
 
@@ -31,12 +33,15 @@ decidir qué recibe, cómo dibujar hasta 2 000 piezas (el tope de la API, ADR-00
 | **Controles de Three.js (elegida)** | Ya vienen con `three` | Hay que conectarlos a React (unas 30 líneas) |
 | `drei` | Controles, textos y aristas listos | 19 dependencias para usar una parte mínima |
 | Agregar las medidas del equipo al `LoadPlan` | Un solo dato para el visor | Repite la entrada en la respuesta y cambia el contrato |
+| **Descargar el visor al calcular (elegida)** | La página abre con 113 kB de JavaScript en lugar de 364 (comprimidos) | La primera vista 3D necesita otra descarga, de 251 kB |
+| Descargarlo al abrir, en segundo plano | Estaría listo antes | Gasta datos del celular aunque no se calcule nada |
 | Colores calculados según el número de tipos | Nunca se repiten | Se parecen cada vez más y no se pueden revisar de antemano |
 
 ## Consecuencias
 
 - **Positivas:** el visor no depende de la API ni del tamaño de la carga, y la web y el escritorio usan el mismo.
-- **Negativas / costos:** `three` agrega peso a la página. R3F 9.8 usa `THREE.Clock`, que Three.js 0.188 ya marca como
+- **Negativas / costos:** si se corta la descarga del visor, la vista 3D no sale; la lista y las métricas sí, y el siguiente
+  cálculo lo intenta de nuevo (probado en Chrome y Firefox). R3F 9.8 usa `THREE.Clock`, que Three.js 0.188 ya marca como
   obsoleto: sale un aviso en la consola, sin efecto. El aspecto no lo cubren las pruebas: se revisa con la página de
   ejemplo.
 - **Qué tendríamos que hacer para revertirla:** todo está dentro de `packages/viewer-3d`; quien lo usa solo conoce

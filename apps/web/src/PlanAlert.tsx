@@ -1,6 +1,6 @@
 import type { EngineInput, LoadPlan } from "@cargo-3d/types";
 import { Button, appIcons } from "@cargo-3d/ui";
-import { formatInteger } from "@cargo-3d/viewer-3d";
+import { formatInteger } from "@cargo-3d/viewer-3d/light";
 import { buildReport, describeIssues, type PlanCheck } from "./planCheck.ts";
 
 /** Cuántos problemas se listan. Un error del motor suele repetirse en cientos de piezas; el reporte los lleva todos. */

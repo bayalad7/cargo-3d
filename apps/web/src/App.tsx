@@ -11,6 +11,7 @@ import { checkPlan, type PlanCheck } from "./planCheck.ts";
 import { PlanResult } from "./PlanResult.tsx";
 import { fetchEngineVersion, useEngineVersion, type Connection } from "./useEngineVersion.ts";
 import { useOptimize } from "./useOptimize.ts";
+import { loadViewer } from "./viewer.tsx";
 
 /** Cómo se ve cada estado de la conexión: el color de la píldora y su texto. */
 const badges: Readonly<Record<Connection["status"], { status: Status; label: string }>> = {
@@ -74,6 +75,8 @@ export function App({ api }: AppProps) {
     const built = buildInput(load);
     dispatch({ type: "showErrors", errors: "errors" in built ? built.errors : NO_ERRORS });
     if ("errors" in built) return;
+    // El visor se descarga mientras la API calcula. Si falla, lo dice el lugar donde va el dibujo.
+    void loadViewer();
     const answer = await optimize(built.input);
     if (answer === null) return;
     // El cálculo también dice cómo está la conexión. Si no coincide con la píldora, se vuelve a preguntar.

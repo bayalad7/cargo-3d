@@ -732,6 +732,23 @@ Primero propón el plan.
 
 - **Terminada cuando:** el push a `develop` muestra todos los jobs del CI en verde.
 
+### 1.7.1b — Preparar la demo
+
+- **Modelo:** `opus` / `high`
+
+**Prompt:**
+
+```
+Sprint 1.7, sesión 1b: deja la API y la web listas para publicarse.
+Resuelve P-044 (límite de cálculos simultáneos; si agrega un código de
+error, primero en openapi.yaml), P-049 (puerto ocupado), P-050 (fuentes
+servidas por la app), P-053 (visor 3D en otro archivo) y P-046 (probar
+levantar.sh y la API dentro de Docker). Primero propón el plan.
+```
+
+- **Terminada cuando:** la web compilada funciona sin peticiones a internet, la API responde 503 cuando está llena y la
+  prueba en Docker pasa completa.
+
 ### 1.7.2 — Demo publicada
 
 - **Modelo:** `sonnet` / `high`
@@ -746,8 +763,11 @@ para la web, con costo mensual aproximado en pesos y complejidad. Cuando
 elija, escribe el ADR y los archivos y pasos de despliegue en
 docs/src/operacion/despliegue.md. En la demo no existe el proxy de Vite
 (ADR-0031): decide si la web y la API comparten dominio o si la API permite
-el origen de la web con CORS (P-048). No ejecutes nada que cobre o publique
-sin preguntarme.
+el origen de la web con CORS (P-048), y cómo se limita cuántas peticiones
+puede mandar una misma persona (P-064). El hosting debe conservar los
+archivos de la versión anterior: quien tenga la página abierta pide el
+visor 3D por su nombre viejo (P-065). No ejecutes nada que cobre o
+publique sin preguntarme.
 ```
 
 - **Terminada cuando:** abres la demo desde tu celular.

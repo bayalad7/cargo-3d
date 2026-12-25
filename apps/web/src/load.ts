@@ -1,5 +1,5 @@
 import type { EngineInput, InvalidInputResponse } from "@cargo-3d/types";
-import { formatInteger } from "@cargo-3d/viewer-3d";
+import { formatInteger } from "@cargo-3d/viewer-3d/light";
 import { findEquipment, toContainer } from "./equipment.ts";
 import { parseNumber } from "./numbers.ts";
 import { FIELD_NAMES, isBlank, toCargoItem, type PieceData, type PieceErrors, type PieceRow } from "./pieces.ts";

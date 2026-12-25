@@ -13,7 +13,7 @@ const { data, error } = await api.POST("/plans/optimize", { body: input });
 | Qué pasó | Qué llega |
 |---|---|
 | Respuesta 200 | `data`, con el plan |
-| 400, 413, 500 o 504 | `error`, con `code` y `message`; el 400 trae además `problems` |
+| 400, 413, 500, 503 o 504 | `error`, con `code` y `message`; el 400 trae además `problems` |
 | No hubo respuesta: sin red, API apagada o petición cancelada | La promesa se rechaza: usa `try` |
 | Contestó otro: un proxy, un 404 o un 405 | La promesa se rechaza con `UnexpectedResponseError`, que trae `status` |
 

@@ -16,6 +16,7 @@ const (
 	codeBodyTooLarge      = "BODY_TOO_LARGE"
 	codeTooManyUnits      = "TOO_MANY_UNITS"
 	codeInternalError     = "INTERNAL_ERROR"
+	codeServerBusy        = "SERVER_BUSY"
 	codeTimeLimitExceeded = "TIME_LIMIT_EXCEEDED"
 )
 

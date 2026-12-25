@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"     // armar mensajes de error
+	"runtime" // cuántos núcleos hay
 	"strconv" // convertir texto a número
 	"time"    // leer duraciones
 
@@ -33,6 +34,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 			MaxBodyBytes:    1 << 20, // 1 MiB
 			MaxUnits:        2000,
 			OptimizeTimeout: 10 * time.Second,
+			// Un cálculo por núcleo. Go: GOMAXPROCS(0) no cambia nada, solo dice
+			// cuántos núcleos usa el programa; en un contenedor de Linux toma en
+			// cuenta el límite de CPU que le pusieron.
+			MaxConcurrent: int64(runtime.GOMAXPROCS(0)),
 		},
 	}
 	if port := getenv("PORT"); port != "" {
@@ -43,6 +48,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 		return config{}, err
 	}
 	if err := readPositiveInt(getenv, "API_MAX_UNITS", &cfg.api.MaxUnits); err != nil {
+		return config{}, err
+	}
+
+	if err := readPositiveInt(getenv, "API_MAX_CONCURRENT", &cfg.api.MaxConcurrent); err != nil {
 		return config{}, err
 	}
 

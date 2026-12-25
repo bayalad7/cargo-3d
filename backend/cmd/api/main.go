@@ -28,13 +28,19 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := checkPortFree(cfg.port); err != nil {
+		logger.Error("no se puede usar el puerto", "error", err)
+		os.Exit(1)
+	}
+
 	srv := newServer(cfg, logger)
 
 	// "go" lanza la función en una goroutine: una tarea ligera que corre en paralelo.
 	// Así el servidor atiende peticiones mientras main espera la señal de apagado.
 	go func() {
 		logger.Info("servidor iniciado", "port", cfg.port,
-			"maxBodyBytes", cfg.api.MaxBodyBytes, "maxUnits", cfg.api.MaxUnits, "optimizeTimeout", cfg.api.OptimizeTimeout.String())
+			"maxBodyBytes", cfg.api.MaxBodyBytes, "maxUnits", cfg.api.MaxUnits, "optimizeTimeout", cfg.api.OptimizeTimeout.String(),
+			"maxConcurrent", cfg.api.MaxConcurrent)
 		// ListenAndServe bloquea hasta que el servidor se detiene.
 		// ErrServerClosed es normal al apagar; cualquier otro error es grave.
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -52,9 +58,9 @@ func main() {
 	<-ctx.Done()
 
 	// Apagado ordenado: se espera a las peticiones en curso, lo que puede durar
-	// un cálculo más un margen para responder.
+	// la espera de un lugar, un cálculo y un margen para responder.
 	logger.Info("apagando el servidor")
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.api.OptimizeTimeout+5*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), httpapi.QueueWait+cfg.api.OptimizeTimeout+5*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("apagado forzado", "error", err)
@@ -76,9 +82,10 @@ func newServer(cfg config, logger *slog.Logger) *http.Server {
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       networkTimeout,
 		// WriteTimeout corre desde que se leyeron los encabezados, no desde que
-		// se empieza a escribir: tiene que alcanzar para leer el cuerpo,
-		// calcular y mandar la respuesta. Si fuera menor, el 504 nunca llegaría.
-		WriteTimeout: networkTimeout + cfg.api.OptimizeTimeout + networkTimeout,
+		// se empieza a escribir: tiene que alcanzar para leer el cuerpo, esperar
+		// un lugar, calcular y mandar la respuesta. Si fuera menor, el 504 nunca
+		// llegaría.
+		WriteTimeout: networkTimeout + httpapi.QueueWait + cfg.api.OptimizeTimeout + networkTimeout,
 		// Una conexión abierta que no pide nada se cierra.
 		IdleTimeout: 2 * time.Minute,
 	}

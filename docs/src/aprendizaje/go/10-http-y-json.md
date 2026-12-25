@@ -23,8 +23,8 @@ cliente ◄──────────────── estado + encabezados
 
 **Cada conexión se atiende en su propia goroutine.** Tú no la creas: lo hace `net/http`. Las peticiones que llegan una
 tras otra por la misma conexión comparten goroutine; las de dos clientes corren al mismo tiempo. La consecuencia es que
-dos peticiones pueden usar el mismo `server` a la vez, y por eso sus campos solo se leen, nunca se cambian después de crearlo. Qué
-hacer cuando sí hay que compartir algo que cambia es el capítulo 09.
+dos peticiones pueden usar el mismo `server` a la vez, y por eso sus campos solo se leen, nunca se cambian después de crearlo. La
+excepción es un canal, hecho para compartirse: está en la sección 9. El resto de la concurrencia es el capítulo 09.
 
 ## 2. El enrutador
 
@@ -73,6 +73,7 @@ type server struct { // router.go
 	cfg      Config
 	logger   *slog.Logger
 	optimize func(context.Context, engine.EngineInput) (engine.LoadPlan, error)
+	slots    chan struct{} // sección 9
 }
 
 func (s *server) handleOptimize(w http.ResponseWriter, r *http.Request) { … }
@@ -183,16 +184,18 @@ El código le dice al cliente de quién es el problema: 4xx, de la petición; 5x
 | 400 | `http.StatusBadRequest` | La entrada no cumple el contrato |
 | 413 | `http.StatusRequestEntityTooLarge` | Demasiados bytes o demasiadas unidades |
 | 500 | `http.StatusInternalServerError` | Falló el motor |
+| 503 | `http.StatusServiceUnavailable` | No se liberó un lugar para calcular; la misma petición puede servir después |
 | 504 | `http.StatusGatewayTimeout` | El cálculo pasó del tiempo máximo |
 
 El motor no conoce estos números: regresa errores de Go. Traducirlos es trabajo del handler, y ahí sirven `errors.Is` y
 `errors.As`:
 
 ```go
-plan, err := s.optimize(ctx, in)
+plan, err := s.calculate(r.Context(), in)
 switch {
 case err == nil:
 	s.writeJSON(w, r, http.StatusOK, plan)
+case errors.Is(err, errServerBusy):            // 503
 case errors.Is(err, context.DeadlineExceeded): // 504
 case errors.Is(err, context.Canceled):         // el cliente se fue: nada que responder
 default:                                       // 500
@@ -236,9 +239,9 @@ malo se regresa como `error`; `recover` queda para el error de programación que
 ## 8. `context`: hasta cuándo seguir
 
 ```go
-ctx, cancel := context.WithTimeout(r.Context(), s.cfg.OptimizeTimeout)
+ctx, cancel := context.WithTimeout(ctx, s.cfg.OptimizeTimeout) // slots.go, calculate; ctx es r.Context()
 defer cancel()
-plan, err := s.optimize(ctx, in)
+return s.optimize(ctx, in)
 ```
 
 Un `context.Context` lleva la orden de «ya no sigas» de quien pide el trabajo a quien lo hace.
@@ -271,7 +274,50 @@ aquí se cumple; tenlo presente en un handler nuevo que reciba datos y no los le
 calculando para un cliente que ya no está. `TestOptimizeStopsWhenTheClientLeaves` lo detecta: con ese cambio se queda
 esperando para siempre.
 
-## 9. Los tiempos del servidor
+## 9. Cuántos cálculos a la vez: un canal como semáforo
+
+Cada conexión tiene su goroutine, y nada limita cuántas calculan al mismo tiempo. Con más cálculos que núcleos, todos van más
+lento y pueden acabar en 504, también los que solos tardarían poco. Hace falta un tope.
+
+Un **canal** pasa valores de una goroutine a otra. Con capacidad N guarda hasta N valores sin que nadie los reciba; mandar uno
+más **espera**. Eso ya es un tope: apartar un lugar es mandar un valor, y liberarlo es recibir uno.
+
+```go
+slots: make(chan struct{}, cfg.MaxConcurrent) // router.go, newServer
+
+func (s *server) acquireSlot(ctx context.Context) error { // slots.go
+	select {
+	case s.slots <- struct{}{}: // había lugar, o se liberó
+		return nil
+	case <-time.After(QueueWait): // pasaron 2 segundos
+		return errServerBusy
+	case <-ctx.Done(): // el cliente se fue
+		return ctx.Err()
+	}
+}
+```
+
+- **`struct{}`** es un struct sin campos: no ocupa memoria. Aquí importa que haya un valor, no cuál.
+- **`select`** espera varias operaciones de canales y sigue con la primera que se pueda hacer. Si se pueden varias, elige al
+  azar, así que el orden en que se escriben no da prioridad.
+- **`ctx.Done()`** es un canal que se cierra al cancelar. Por eso cabe en el `select`.
+
+**El lugar se libera en un `defer`:**
+
+```go
+if err := s.acquireSlot(ctx); err != nil {
+	return engine.LoadPlan{}, err
+}
+defer s.releaseSlot() // recibe un valor: <-s.slots
+```
+
+Sin el `defer`, un `panic` del motor saldría de la función sin liberarlo. `recoverPanics` respondería 500 y todo parecería
+normal, pero el servidor tendría un lugar menos hasta reiniciarlo. `TestOptimizeFreesTheSlot` lo detecta.
+
+**La trampa del canal `nil`:** un `server` creado sin `make` tiene `slots` en `nil`, y mandar algo a un canal `nil` espera para
+siempre, sin error. Por eso todos, también las pruebas, lo crean con `newServer`.
+
+## 10. Los tiempos del servidor
 
 `http.Server` no pone límites por omisión: un cliente que manda un byte por minuto ocuparía la conexión para siempre.
 
@@ -279,18 +325,25 @@ esperando para siempre.
 |---|---|---|
 | `ReadHeaderTimeout` | 5 s | Recibir los encabezados |
 | `ReadTimeout` | 30 s | Recibir la petición completa |
-| `WriteTimeout` | 30 s + cálculo + 30 s | Desde que se leyeron los encabezados hasta terminar de responder |
+| `WriteTimeout` | 30 s + espera de un lugar + cálculo + 30 s | Desde que se leyeron los encabezados hasta terminar de responder |
 | `IdleTimeout` | 2 min | Una conexión abierta que no pide nada |
 
 `WriteTimeout` incluye el cálculo. Si fuera de 5 s y el cálculo tardara 10, el handler **no** se detendría a los
 5: trabajaría los 10 s y el cliente, después de esperar todo ese tiempo, recibiría una conexión cerrada en lugar del 504.
 Con una respuesta chica, `Write` ni siquiera da error. Este tiempo protege la conexión; lo que detiene el cálculo es el
-`context`. Por eso `WriteTimeout` se calcula a partir de `OptimizeTimeout` y no es un número fijo.
+`context`. Por eso `WriteTimeout` se calcula a partir de `QueueWait` y `OptimizeTimeout` y no es un número fijo.
 
 **Al apagar,** `srv.Shutdown(ctx)` deja de aceptar conexiones y espera a las peticiones en curso, hasta que se acabe su
 contexto. Es el mismo `context`, usado al revés: aquí limita cuánto se espera.
 
-## 10. Probar sin red
+### Antes de abrir el puerto
+
+`ListenAndServe` da error si el puerto está ocupado, pero no siempre se entera. La API escucha en todas las direcciones
+(`":8090"`), y en macOS eso funciona aunque otro programa ya use `127.0.0.1:8090`. Los dos quedan encendidos y cada petición
+llega a uno o a otro. `checkPortFree` (`port.go`) lo resuelve al revés: intenta **conectarse** con `net.DialTimeout`, y si
+alguien contesta, la API no arranca.
+
+## 11. Probar sin red
 
 ```go
 rec := httptest.NewRecorder()
@@ -306,6 +359,13 @@ prueba tarda milisegundos. Dos cuidados:
 - **Compara al menos una respuesta con su JSON escrito a mano.** Leerla con el mismo tipo que la escribió no detecta una
   etiqueta mal puesta: los dos lados se equivocan igual.
 
+### Probar esperas sin esperar
+
+`TestOptimizeWaitsForASlotBeforeAnsweringBusy` revisa una espera de 2 segundos y tarda milisegundos. `synctest.Test` corre la
+prueba en una burbuja con su propio reloj, que solo avanza cuando todas las goroutines de adentro están esperando, y avanza de
+golpe hasta lo siguiente que deba pasar. `synctest.Wait` espera a que las demás goroutines queden detenidas; aquí asegura que la primera
+petición ya tiene el lugar antes de mandar la segunda. Con `time.Sleep` la prueba sería lenta y a veces fallaría.
+
 ## Dónde verlo en el código
 
 | Idea | Lugar |
@@ -316,9 +376,12 @@ prueba tarda milisegundos. Dos cuidados:
 | De error de Go a código de estado | `handleOptimize` y `writeInputError` en `optimize.go` |
 | Struct embebido en JSON | `InvalidInputResponse` en `errors.go` |
 | Encabezados, estado y cuerpo | `writeJSON` en `errors.go` |
+| Tope de cálculos a la vez | `slots.go` |
+| Puerto ocupado | `checkPortFree` en `backend/cmd/api/port.go` |
 | Revisar la cancelación | `runPass` en `backend/internal/engine/optimize.go` |
 | Tiempos y apagado | `newServer` y `main` en `backend/cmd/api/main.go` |
 | Pruebas sin red | `optimize_test.go` |
+| Pruebas con reloj propio | `slots_test.go` |
 
 ## Para practicar
 
@@ -328,4 +391,5 @@ prueba tarda milisegundos. Dos cuidados:
 2. En `writeJSON`, cambia el orden de `Header().Set` y `WriteHeader`, y corre `go test ./backend/internal/httpapi`. Lee
    qué dice la prueba que falla y regrésalo.
 3. En `routes`, quita `s.recoverPanics(…)` y deja solo `s.handleOptimize`. ¿Qué prueba falla y qué imprime? Regrésalo.
-4. Responde sin ver el capítulo: ¿por qué el motor no regresa directamente un 400 o un 504?
+4. En `calculate`, quita `defer s.releaseSlot()`. ¿Qué pruebas fallan? ¿Qué código recibe la segunda petición? Regrésalo.
+5. Responde sin ver el capítulo: ¿por qué el motor no regresa directamente un 400 o un 504?

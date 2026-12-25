@@ -150,13 +150,14 @@ test("pegar desde Excel, calcular y ver el plan con sus métricas", async () => 
   expect(result.getByText("4 de 5")).toBeTruthy();
   expect(result.getByText("1: ya no alcanza el peso")).toBeTruthy();
   expect(result.getByText("18,53 %")).toBeTruthy();
-  expect(result.getByText(/no puede mostrar la vista 3D/)).toBeTruthy();
+  // El visor llega aparte, y la primera vez hay que cargar Three.js: puede tardar más que lo demás.
+  expect(await result.findByText(/no puede mostrar la vista 3D/, undefined, { timeout: 5_000 })).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
 
   const sent = (await optimizeCalls()[0]!.json()) as EngineInput;
   expect(sent.items).toEqual(EXAMPLE.items);
   expect(sent.container).toMatchObject({ id: "20dv", maxPayloadKg: 28130 });
-});
+}, 15_000); // más que la espera del visor, para que una falla diga qué faltó
 
 test("si falta algo no llama a la API: lo dice arriba y en cada celda", async () => {
   const { api, optimizeCalls } = fakeApi({});
@@ -201,6 +202,7 @@ test("un error 400 marca la celda que lo causó y se quita al corregirlo", async
 test.each([
   ["413", fails(413, { code: "TOO_MANY_UNITS", message: "La carga tiene 3000 unidades y el máximo es 2000" }), "La carga tiene 3000 unidades"],
   ["504", fails(504, { code: "TIME_LIMIT_EXCEEDED", message: "El cálculo pasó del máximo de 10 segundos" }), "10 segundos"],
+  ["503", fails(503, { code: "SERVER_BUSY", message: "El servidor está calculando otros planes" }), "Vuelve a calcular en un momento"],
   ["500", fails(500, { code: "INTERNAL_ERROR", message: "No se pudo calcular el plan" }), "No es un problema de tu captura"],
   ["sin red", networkDown, "No hay conexión con el servidor"],
   ["un proxy caído", async () => new Response("", { status: 502 }), "No hay conexión con el servidor"],

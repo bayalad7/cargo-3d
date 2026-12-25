@@ -61,7 +61,7 @@ export interface components {
              * @description Código fijo para decidir en el programa qué hacer. El texto de message puede cambiar; este no.
              * @enum {string}
              */
-            code: "INVALID_INPUT" | "BODY_TOO_LARGE" | "TOO_MANY_UNITS" | "INTERNAL_ERROR" | "TIME_LIMIT_EXCEEDED";
+            code: "INVALID_INPUT" | "BODY_TOO_LARGE" | "TOO_MANY_UNITS" | "INTERNAL_ERROR" | "SERVER_BUSY" | "TIME_LIMIT_EXCEEDED";
             /** @description Explicación en español, para mostrar. */
             message: string;
         };
@@ -157,6 +157,15 @@ export interface operations {
             };
             /** @description El motor falló (INTERNAL_ERROR). No es un problema de la entrada. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description El servidor ya está calculando todos los planes que puede a la vez (SERVER_BUSY). Espera un momento a que se libere un lugar antes de responder esto. La entrada es válida: se puede volver a mandar igual. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

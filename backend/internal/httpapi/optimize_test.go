@@ -23,7 +23,7 @@ import (
 
 // testConfig son topes amplios: cada prueba baja solo el que le interesa.
 func testConfig() Config {
-	return Config{MaxBodyBytes: 1 << 20, MaxUnits: 2000, OptimizeTimeout: 30 * time.Second}
+	return Config{MaxBodyBytes: 1 << 20, MaxUnits: 2000, OptimizeTimeout: 30 * time.Second, MaxConcurrent: 4}
 }
 
 // testRouter crea la API con esos topes y sin escribir log.
@@ -236,10 +236,10 @@ func TestOptimizeRejectsTooMuch(t *testing.T) {
 // TestOptimizeChecksUnitsBeforeCallingTheEngine: una carga de más nunca llega al
 // motor, que apartaría memoria por cada unidad.
 func TestOptimizeChecksUnitsBeforeCallingTheEngine(t *testing.T) {
-	s := &server{cfg: testConfig(), logger: slog.New(slog.DiscardHandler), optimize: func(context.Context, engine.EngineInput) (engine.LoadPlan, error) {
+	s := newServer(testConfig(), slog.New(slog.DiscardHandler), func(context.Context, engine.EngineInput) (engine.LoadPlan, error) {
 		t.Error("llamó al motor")
 		return engine.LoadPlan{}, nil
-	}}
+	})
 	if rec := post(t, s.routes(), cargo(10000, 10000)); rec.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("código %d, quería 413", rec.Code)
 	}
@@ -276,9 +276,9 @@ func TestOptimizeStopsAtTheTimeLimit(t *testing.T) {
 // log y no en la respuesta.
 func TestOptimizeHidesEngineFailures(t *testing.T) {
 	var log bytes.Buffer
-	s := &server{cfg: testConfig(), logger: slog.New(slog.NewTextHandler(&log, nil)), optimize: func(context.Context, engine.EngineInput) (engine.LoadPlan, error) {
+	s := newServer(testConfig(), slog.New(slog.NewTextHandler(&log, nil)), func(context.Context, engine.EngineInput) (engine.LoadPlan, error) {
 		return engine.LoadPlan{}, fmt.Errorf("%w: detalle interno", engine.ErrPlanAccounting)
-	}}
+	})
 	rec := post(t, s.routes(), cargo(1))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("código %d, quería 500", rec.Code)
@@ -296,12 +296,12 @@ func TestOptimizeHidesEngineFailures(t *testing.T) {
 func TestOptimizeStopsWhenTheClientLeaves(t *testing.T) {
 	ctx, leave := context.WithCancel(t.Context())
 	var engineErr error
-	s := &server{cfg: testConfig(), logger: slog.New(slog.DiscardHandler), optimize: func(ctx context.Context, _ engine.EngineInput) (engine.LoadPlan, error) {
+	s := newServer(testConfig(), slog.New(slog.DiscardHandler), func(ctx context.Context, _ engine.EngineInput) (engine.LoadPlan, error) {
 		leave() // el cliente se va cuando el cálculo ya empezó
 		<-ctx.Done()
 		engineErr = ctx.Err()
 		return engine.LoadPlan{}, fmt.Errorf("se detuvo: %w", engineErr)
-	}}
+	})
 	rec := httptest.NewRecorder()
 	s.routes().ServeHTTP(rec, httptest.NewRequestWithContext(ctx, http.MethodPost, "/plans/optimize", strings.NewReader(cargo(1))))
 
@@ -357,7 +357,7 @@ func TestErrorCodesMatchTheContract(t *testing.T) {
 		start, end string // el texto del contrato entre los que está la lista
 		codes      []string
 	}{
-		{name: "code de ErrorResponse", start: "enum: [INVALID_INPUT", end: "]", codes: []string{codeInvalidInput, codeBodyTooLarge, codeTooManyUnits, codeInternalError, codeTimeLimitExceeded}},
+		{name: "code de ErrorResponse", start: "enum: [INVALID_INPUT", end: "]", codes: []string{codeInvalidInput, codeBodyTooLarge, codeTooManyUnits, codeInternalError, codeServerBusy, codeTimeLimitExceeded}},
 		{name: "code de InputProblem", start: "Categoría del problema. Hoy:", end: "Puede haber más", codes: inputCodes},
 	}
 	for _, tt := range tests {
@@ -394,9 +394,9 @@ func TestErrorCodesMatchTheContract(t *testing.T) {
 // común, y el log trae la causa y la traza.
 func TestOptimizeAnswersWhenTheEnginePanics(t *testing.T) {
 	var log bytes.Buffer
-	s := &server{cfg: testConfig(), logger: slog.New(slog.NewTextHandler(&log, nil)), optimize: func(context.Context, engine.EngineInput) (engine.LoadPlan, error) {
+	s := newServer(testConfig(), slog.New(slog.NewTextHandler(&log, nil)), func(context.Context, engine.EngineInput) (engine.LoadPlan, error) {
 		panic("índice fuera de rango")
-	}}
+	})
 	rec := post(t, s.routes(), cargo(1))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("código %d, quería 500", rec.Code)

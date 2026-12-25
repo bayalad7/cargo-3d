@@ -2,7 +2,7 @@ import type { ApiClient } from "@cargo-3d/api-client";
 import type { EngineInput, InvalidInputResponse, LoadPlan } from "@cargo-3d/types";
 import { useEffect, useRef, useState } from "react";
 
-/** Cuánto se espera un plan, en milisegundos. La API se detiene sola a los 10 segundos; el resto es para la red. */
+/** Cuánto se espera un plan, en milisegundos. La API contesta en 12 a lo más (2 de fila y 10 de cálculo); el resto es para la red. */
 const TIMEOUT_MS = 15_000;
 
 /** Por qué no hubo plan. `invalid` se corrige en la captura; los demás solo se explican. `unreachable`: no contestó la API. */
@@ -43,6 +43,7 @@ const ADVICE: Readonly<Record<string, { title: string; advice: string }>> = {
   TOO_MANY_UNITS: { title: "Son demasiadas piezas", advice: "Divide la carga entre varios equipos." },
   BODY_TOO_LARGE: { title: "La carga es demasiado grande", advice: "Junta las piezas iguales en una sola fila." },
   TIME_LIMIT_EXCEEDED: { title: "El cálculo tardó demasiado", advice: "Divide la carga entre varios equipos." },
+  SERVER_BUSY: { title: "El servidor está ocupado", advice: "Vuelve a calcular en un momento." },
   INTERNAL_ERROR: { title: "El motor falló", advice: "No es un problema de tu captura. Vuelve a intentarlo." },
 };
 

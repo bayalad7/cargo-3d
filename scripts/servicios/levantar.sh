@@ -86,7 +86,7 @@ trap cleanup EXIT
 export DATABASE_URL="postgres://${DB_USER}:${DB_PASS}@localhost:${DB_PORT}/${DB_NAME}?sslmode=disable"
 export PORT="${PORT:-$(env_value API_PORT 8090)}"
 # Topes de la API (ADR-0029): los de .env, si no vienen ya en el entorno. Vacíos = valor por omisión.
-for name in API_MAX_BODY_BYTES API_MAX_UNITS API_OPTIMIZE_TIMEOUT; do
+for name in API_MAX_BODY_BYTES API_MAX_UNITS API_OPTIMIZE_TIMEOUT API_MAX_CONCURRENT; do
   export "$name=${!name:-$(env_value "$name" '')}"
 done
 

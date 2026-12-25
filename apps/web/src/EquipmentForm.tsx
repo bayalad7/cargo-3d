@@ -1,5 +1,5 @@
 import { SelectField, TextField } from "@cargo-3d/ui";
-import { formatInteger } from "@cargo-3d/viewer-3d";
+import { formatInteger } from "@cargo-3d/viewer-3d/light";
 import type { Dispatch } from "react";
 import { equipmentCatalog, findEquipment } from "./equipment.ts";
 import type { Load, LoadErrors } from "./load.ts";

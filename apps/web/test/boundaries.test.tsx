@@ -7,14 +7,14 @@ import { readJson } from "./repo.ts";
 
 // Qué parte del resultado falla al dibujarse. `vi.hoisted` porque Vitest mueve `vi.mock` al inicio del archivo.
 const broken = vi.hoisted(() => ({ part: "" }));
-vi.mock("@cargo-3d/viewer-3d", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@cargo-3d/viewer-3d")>();
-  const failIf = (part: string) => {
-    if (broken.part === part) throw new Error(`falla provocada: ${part}`);
-  };
+const failIf = vi.hoisted(() => (part: string) => {
+  if (broken.part === part) throw new Error(`falla provocada: ${part}`);
+});
+vi.mock("@cargo-3d/viewer-3d", () => ({ LoadPlanViewer: () => (failIf("viewer"), (<p>dibujo</p>)) }));
+vi.mock("@cargo-3d/viewer-3d/light", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@cargo-3d/viewer-3d/light")>();
   return {
     ...original,
-    LoadPlanViewer: () => (failIf("viewer"), (<p>dibujo</p>)),
     // Solo la usan las métricas.
     formatKg: (value: number) => (failIf("details"), original.formatKg(value)),
   };
@@ -49,14 +49,14 @@ const capturedPiece = () => screen.getByLabelText<HTMLInputElement>("Pieza, fila
 test("sin fallas se ven el dibujo y la lista", async () => {
   await calculateWith("");
 
-  expect(screen.getByText("dibujo")).toBeTruthy();
+  expect(await screen.findByText("dibujo")).toBeTruthy();
   expect(screen.getByRole("region", { name: "Piezas del plan" })).toBeTruthy();
 });
 
 test("si falla el dibujo, siguen la lista, la alerta y la captura", async () => {
   await calculateWith("viewer");
 
-  expect(screen.getByText(/No se pudo mostrar la vista 3D/)).toBeTruthy();
+  expect(await screen.findByText(/No se pudo mostrar la vista 3D/)).toBeTruthy();
   expect(screen.getByRole("region", { name: "Piezas del plan" })).toBeTruthy();
   expect(capturedPiece()).toBe("pieza-A");
 });

@@ -19,7 +19,7 @@ Ver `docs/src/adr/0008-api-first-openapi.md`.
 | Ruta | Qué hace | Respuestas |
 |---|---|---|
 | `GET /health` | Dice si el servidor está vivo y la versión del contrato del motor | 200 |
-| `POST /plans/optimize` | Recibe un `EngineInput` y devuelve su `LoadPlan`; no guarda nada | 200, 400, 413, 500 y 504 |
+| `POST /plans/optimize` | Recibe un `EngineInput` y devuelve su `LoadPlan`; no guarda nada | 200, 400, 413, 500, 503 y 504 |
 
 - **La entrada y la salida del motor se enlazan** a `engine.schema.json`; no se copian. Si el motor cambia, la API cambia
   con él.

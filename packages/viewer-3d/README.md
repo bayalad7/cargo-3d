@@ -20,6 +20,9 @@ import { LoadPlanViewer } from "@cargo-3d/viewer-3d";
 `input` es la carga que se mandó al motor y `plan`, su respuesta. El visor llena el elemento que lo contiene, que debe
 tener alto. Con `showAxes` dibuja los ejes.
 
+Esta entrada trae Three.js: conviene cargarla con `import()`, como en `apps/web/src/viewer.tsx`. Los formatos y los colores
+están en `@cargo-3d/viewer-3d/light`, que no lo trae.
+
 ```bash
 pnpm --filter @cargo-3d/viewer-3d example   # página de ejemplo en http://localhost:5174
 pnpm --filter @cargo-3d/viewer-3d test      # pruebas, sin navegador
@@ -28,6 +31,7 @@ pnpm --filter @cargo-3d/viewer-3d test      # pruebas, sin navegador
 | Archivo | Qué es |
 |---|---|
 | `src/scene.ts` | Las cuentas: de milímetros a metros, aristas, colores y encuadre |
+| `src/light.ts` | La entrada ligera: `formatInteger`, `formatKg` y `pieceColor` |
 | `src/LoadPlanViewer.tsx` | El componente público: escena, textos, botones y etiqueta |
 | `src/PlanScene.tsx`, `Pieces.tsx`, `Edges.tsx` | Lo que se dibuja |
 | `src/CameraControls.tsx`, `SceneLabels.tsx` | La cámara y los textos que siguen a un punto |

@@ -38,7 +38,7 @@ Si un componente lanza un error al dibujarse y nadie lo detiene, React quita **t
 
 ```tsx
 <ErrorBoundary resetKey={plan} fallback={<p>No se pudo mostrar la vista 3D…</p>}>
-  <LoadPlanViewer input={input} plan={plan} />
+  <PlanViewer input={input} plan={plan} />
 </ErrorBoundary>
 ```
 
@@ -50,6 +50,29 @@ Si un componente lanza un error al dibujarse y nadie lo detiene, React quita **t
 Hay cuatro, una dentro de otra: el dibujo 3D, los detalles del plan, el resultado y toda la aplicación. Cada una salva lo que
 queda afuera. Por eso la alerta del validador está afuera de la de los detalles: un plan malo es el que más puede fallar al
 dibujarse. En la última ya no queda captura que salvar; solo evita la página en blanco.
+
+### El visor llega aparte
+
+Three.js pesa más que el resto de la web junta, así que no va en el archivo que abre la página. `import()`, con paréntesis, le
+dice a Vite que ponga ese módulo en **otro** archivo y regresa una promesa que lo descarga:
+
+```tsx
+viewer = import("@cargo-3d/viewer-3d"); // viewer.tsx, loadViewer
+const { LoadPlanViewer } = use(viewer); // viewer.tsx, PlanViewer
+```
+
+- **Un solo `import` normal lo echa a perder:** si otro archivo de la web importa el paquete completo, Three.js regresa al
+  archivo principal sin ningún aviso. Una prueba de `viewer.test.tsx` lo revisa. Los formatos se importan de
+  `@cargo-3d/viewer-3d/light`.
+- **`use`** lee una promesa al dibujar. Mientras no termina, `Suspense` muestra «Cargando la vista 3D…»; si falla, lanza el
+  error y lo atrapa la barrera.
+- **`React.lazy` no sirve aquí:** recuerda la primera falla para siempre. Con la red del patio, un corte de un segundo dejaría
+  sin vista 3D hasta recargar, y recargar borra la captura. `loadViewer` lo intenta de nuevo en cada cálculo.
+- **A `use` se le da siempre la misma promesa,** guardada fuera del componente. `use(import(…))` crea una nueva en cada dibujo:
+  tras una falla, cada dibujo pediría el archivo otra vez. Además, si la promesa tarda, React puede no terminar: en una prueba,
+  con un módulo ya cargado terminó, y con una promesa de 50 ms seguía esperando después de 600.
+- **Una versión nueva cambia el nombre del archivo.** Quien tenía la página abierta pide uno que quizá ya no existe, y volver a
+  calcular no lo arregla: por eso el aviso también dice que recargue.
 
 ## 4. No perder el foco
 

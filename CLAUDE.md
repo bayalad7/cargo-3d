@@ -94,17 +94,22 @@ y pueden llenar el disco duro rápidamente si no se limpian.
 1. **Antes de probar**, anotar lo que ya existe para no borrar recursos ajenos a la prueba:
    `docker system df` y `docker image ls`.
 2. **Probar en un proyecto de Compose aparte** (`-p cargo3d-test`), para no tocar el volumen
-   `db-data` con la base de datos de desarrollo:
+   `db-data` con la base de datos de desarrollo, con otros puertos y con un **builder temporal**, que guarda su
+   propia caché de build:
    ```bash
-   docker compose -p cargo3d-test up -d db # o: --profile api up -d --build
+   export POSTGRES_PORT=15433 API_PORT=18091 # los de desarrollo pueden estar ocupados
+   docker compose -p cargo3d-test up -d db   # solo PostgreSQL; con la API:
+   docker buildx create --name cargo3d-test --driver docker-container
+   BUILDX_BUILDER=cargo3d-test docker compose -p cargo3d-test --profile api up -d --build
    ```
 3. **Al terminar, limpiar todo lo creado:**
    ```bash
-   docker compose -p cargo3d-test --profile api down -v --rmi all --remove-orphans
-   docker image rm postgres:19 golang:1.27 gcr.io/distroless/static-debian13:nonroot # solo si no existían antes
-   docker builder prune -f # caché de build (se regenera sola)
+   docker compose -p cargo3d-test --profile api down -v --rmi local --remove-orphans # local: solo la imagen construida
+   docker buildx rm cargo3d-test # borra el builder temporal con toda su caché
+   docker image rm moby/buildkit:buildx-stable-1 postgres:19 # cada una, solo si no existía antes
    docker system df # confirmar que quedó como al inicio
    ```
+   **Nunca `--rmi all` ni `docker builder prune` en una prueba:** alcanzan imágenes y caché de otros proyectos.
 4. **Reportar** en el mensaje final qué se creó, qué se eliminó y cuánto espacio se liberó.
 5. Nunca usar `docker system prune -a --volumes` ni borrar recursos que no se crearon en la sesión
    sin preguntar antes.
@@ -199,6 +204,7 @@ packages/viewer-3d       TS — visor 3D con React Three Fiber (ADR-0032); examp
 packages/validator       TS — validador independiente de planes
 packages/ui              TS — sistema de diseño Voxa (ADR-0014): tokens, Tailwind v4, logo, íconos y componentes
   src/styles/            tokens.css (fuente única), components.css (clases vx-), fonts.css, index.css (entrada)
+  src/fonts/             Inter Tight e IBM Plex Mono, con sus licencias OFL
   src/brand/             logo Vóxel: Logo.tsx y los SVG
   preview/               vista previa en HTML (claro y oscuro)
 apps/web                 TS — la web: Vite + React (ADR-0031); src/ (pantalla, hooks, cliente de la API) y test/ (Testing Library)
@@ -263,6 +269,6 @@ pnpm --filter @cargo-3d/ui build:preview   # compila la vista previa (abrir pack
   en `engine/fixtures/casos/` (sesión 1.1.5). Las pruebas con cargas reales empiezan con la v0.2.0 (P-022).
 - **Siguiente paso:** sesión 1.7.2 (demo publicada).
 - **Sistema de diseño:** base lista en `packages/ui` (2026-11-21, fuera del plan); conectado a `apps/web` en la sesión 1.6.1; colores de piezas en la 1.6.2; campos y tabla en la 1.6.3 (solo en código, P-055).
-- **Pendientes:** registro completo en `docs/src/pendientes.md` (P-001 a P-063). El de Benjamín más urgente:
-  P-022 (empresa para las pruebas reales, v0.2.0). Para la 1.7.2 hay varios de Claude: P-044, P-046, P-048, P-049, P-050 y P-053.
-- **Última sesión:** 2026-12-25, sesión 1.7.1 (build de la web en la CI y en la publicación). Antes: 2026-12-24, sesión 1.6.4 (validador en la web y revisión) y cierre del sprint 1.6. Antes, el mismo día: sesión 1.6.3 (captura de la carga y cálculo), sesión 1.6.2 (paquete del visor 3D), sesión 1.6.1 (estructura de la web), sesión 1.5.4 (capítulo de HTTP y JSON) y cierre del sprint 1.5, sesión 1.5.3 (tipos y cliente de la API), sesión 1.5.2 (implementación del endpoint), sesión 1.5.1 (contrato del endpoint), sesión 1.4.5 (capítulos de interfaces y benchmarks) y cierre del sprint 1.4. Antes, el mismo día: sesión 1.4.4 (benchmarks y línea base), sesión 1.4.3 (banco de pruebas y corrección del motor con piezas no apilables). Antes: 2026-12-23, sesión 1.4.2 (reglas del validador y contrato 0.2.0); el mismo día: sesión 1.4.1 (paquete del validador y tipos generados) y cierre del sprint 1.3 (sesión 1.3.5), tras la sesión 1.3.4 (métricas del plan; sección 2.1 de la guía). Antes, el mismo día: sesión 1.3.3 (`Optimize`: colocación por puntos extremos), sesión 1.3.2 (ordenamiento de piezas, capítulo 05b) y sesión 1.3.1 (diseño del algoritmo de puntos extremos, ADR-0025; el prototipo comprobó los 29 fixtures de fase 1). Antes: 2026-11-27, cierre del sprint 1.2 (tras la sesión 1.2.4: capítulo 06, punteros). Antes, el mismo día: sesión 1.2.3 (fuzzing); el 2026-11-26: sesiones 1.1.2 a 1.2.2, ADR-0022, 0023 y 0024.
+- **Pendientes:** registro completo en `docs/src/pendientes.md` (P-001 a P-067). El de Benjamín más urgente:
+  P-022 (empresa para las pruebas reales, v0.2.0). Para la 1.7.2 están agendados P-048, P-064 y P-065; P-066 (probar en Safari y celular) es antes de la 1.7.3.
+- **Última sesión:** 2026-12-25, sesión 1.7.1b (la API y la web listas para publicarse: tope de cálculos, puerto ocupado, fuentes propias y visor aparte). Antes, el mismo día: sesión 1.7.1 (build de la web en la CI y en la publicación). Antes: 2026-12-24, sesión 1.6.4 (validador en la web y revisión) y cierre del sprint 1.6. Antes, el mismo día: sesión 1.6.3 (captura de la carga y cálculo), sesión 1.6.2 (paquete del visor 3D), sesión 1.6.1 (estructura de la web), sesión 1.5.4 (capítulo de HTTP y JSON) y cierre del sprint 1.5, sesión 1.5.3 (tipos y cliente de la API), sesión 1.5.2 (implementación del endpoint), sesión 1.5.1 (contrato del endpoint), sesión 1.4.5 (capítulos de interfaces y benchmarks) y cierre del sprint 1.4. Antes, el mismo día: sesión 1.4.4 (benchmarks y línea base), sesión 1.4.3 (banco de pruebas y corrección del motor con piezas no apilables). Antes: 2026-12-23, sesión 1.4.2 (reglas del validador y contrato 0.2.0); el mismo día: sesión 1.4.1 (paquete del validador y tipos generados) y cierre del sprint 1.3 (sesión 1.3.5), tras la sesión 1.3.4 (métricas del plan; sección 2.1 de la guía). Antes, el mismo día: sesión 1.3.3 (`Optimize`: colocación por puntos extremos), sesión 1.3.2 (ordenamiento de piezas, capítulo 05b) y sesión 1.3.1 (diseño del algoritmo de puntos extremos, ADR-0025; el prototipo comprobó los 29 fixtures de fase 1). Antes: 2026-11-27, cierre del sprint 1.2 (tras la sesión 1.2.4: capítulo 06, punteros). Antes, el mismo día: sesión 1.2.3 (fuzzing); el 2026-11-26: sesiones 1.1.2 a 1.2.2, ADR-0022, 0023 y 0024.

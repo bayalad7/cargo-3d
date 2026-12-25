@@ -13,18 +13,21 @@ import (
 )
 
 // Config son los topes de la API. Los valores salen de variables de entorno
-// (backend/cmd/api/config.go) y los tres deben ser mayores que cero: un
+// (backend/cmd/api/config.go) y todos deben ser mayores que cero: un
 // Config{} vacío rechazaría todo.
 type Config struct {
 	MaxBodyBytes    int64         // tamaño máximo del cuerpo de una petición
 	MaxUnits        int64         // unidades máximas de una carga (suma de quantity)
 	OptimizeTimeout time.Duration // tiempo máximo para calcular un plan
+	MaxConcurrent   int64         // planes que se calculan a la vez
 }
 
 // server guarda lo que comparten los handlers.
 //
-// Se crea una vez y solo se lee. Hace falta: el servidor atiende cada conexión
-// en su propia goroutine, así que dos peticiones pueden usarlo a la vez.
+// Se crea una vez, con newServer, y sus campos no se cambian. Hace falta: el
+// servidor atiende cada conexión en su propia goroutine, así que dos peticiones
+// pueden usarlo a la vez. El canal slots sí cambia por dentro, pero un canal
+// está hecho para usarse desde varias goroutines.
 type server struct {
 	cfg    Config
 	logger *slog.Logger
@@ -32,6 +35,23 @@ type server struct {
 	// optimize es engine.Optimize. Es un campo para que una prueba ponga otra
 	// función y provoque una falla del motor, que con el de verdad no ocurre.
 	optimize func(context.Context, engine.EngineInput) (engine.LoadPlan, error)
+
+	// slots son los lugares para calcular; ver acquireSlot en slots.go.
+	slots chan struct{}
+}
+
+// newServer arma el server con sus lugares para calcular. optimize es
+// engine.Optimize en el programa; las pruebas dan otra función.
+func newServer(cfg Config, logger *slog.Logger, optimize func(context.Context, engine.EngineInput) (engine.LoadPlan, error)) *server {
+	return &server{
+		cfg:      cfg,
+		logger:   logger,
+		optimize: optimize,
+		// Go: el segundo número es la CAPACIDAD del canal, cuántos valores guarda
+		// sin que nadie los reciba. Sin make, el canal sería nil, y mandar algo a
+		// un canal nil espera para siempre.
+		slots: make(chan struct{}, cfg.MaxConcurrent),
+	}
 }
 
 // NewRouter crea el enrutador con todas las rutas de la API. cfg son los topes y
@@ -43,8 +63,7 @@ type server struct {
 // métodos y parámetros ("GET /health", "GET /plans/{id}"), así que no
 // necesitamos un framework. Ver docs/src/adr/0006-api-con-libreria-estandar.md.
 func NewRouter(cfg Config, logger *slog.Logger) *http.ServeMux {
-	s := &server{cfg: cfg, logger: logger, optimize: engine.Optimize}
-	return s.routes()
+	return newServer(cfg, logger, engine.Optimize).routes()
 }
 
 // routes registra cada ruta con su handler.

@@ -112,7 +112,8 @@ Cada tipo de pieza lleva un color, siempre en este orden y con el mismo valor en
 ## Tipografía
 
 **Inter Tight** para la interfaz (compacta y geométrica, como el logotipo) e **IBM Plex Mono** para pesos,
-medidas y coordenadas (cifras alineadas). Ambas con licencia OFL, desde Google Fonts (`fonts.css`).
+medidas y coordenadas (cifras alineadas). Ambas con licencia OFL. Las sirve la propia app, desde
+`packages/ui/src/fonts/` (`fonts.css`): no dependen de internet ni de Google.
 
 | Estilo | Utilidad | Tamaño / alto de línea | Peso | Uso |
 |---|---|---|---|---|
@@ -295,7 +296,7 @@ Se deja corriendo, se recarga el navegador (F5) después de cada cambio y se det
 |---|---|---|
 | La página sale sin estilos | No se compiló o se borró `preview/dist/` | Repetir el paso 1 |
 | Faltan los íconos | No están instaladas las dependencias (los íconos se toman de `node_modules`) | `pnpm install` en la raíz |
-| La letra no es Inter Tight | Sin internet no cargan las fuentes de Google | Es normal: se usa la fuente del sistema |
+| La letra no es Inter Tight | No se encontró el archivo de `src/fonts/` | Abrir `preview/index.html` desde su carpeta, sin moverlo |
 
 ## Reglas para mantenerlo
 
