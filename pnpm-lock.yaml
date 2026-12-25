@@ -184,9 +184,15 @@ importers:
       '@cargo-3d/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@cargo-3d/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@cargo-3d/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@cargo-3d/viewer-3d':
+        specifier: workspace:*
+        version: link:../../packages/viewer-3d
       react:
         specifier: ^19.3.1
         version: 19.3.1

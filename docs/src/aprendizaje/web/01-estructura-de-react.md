@@ -4,6 +4,9 @@ Este capítulo recorre `apps/web` desde que abres la página hasta que aparece l
 sesión 1.6.1. Para seguirlo con la app abierta, levanta la API y corre `pnpm dev`
 ([Levantar y detener servicios](../../desarrollo/entorno/servicios.md#la-web)).
 
+Desde la sesión 1.6.3 la pantalla también captura la carga ([capítulo 03](03-formularios-y-estado.md)): `App.tsx` es más
+grande y «Comprobar conexión» solo aparece si no hay conexión. Lo que se explica aquí sigue igual.
+
 ## 1. El viaje completo
 
 ```text

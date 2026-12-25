@@ -9,6 +9,7 @@ con su título, la sesión de `prompts.md` (o «Fuera del plan») y el área, y 
 
 | Fecha | Tema | Sesión | Área | Pendientes |
 |---|---|---|---|---|
+| 2026-12-24 | [Captura de la carga y cálculo](2026-12-24-captura-de-la-carga.md) | 1.6.3 | web, ui, docs | P-052, P-053, P-054, P-055, P-056, P-057, P-058 |
 | 2026-12-24 | [Paquete del visor 3D](2026-12-24-visor-3d.md) | 1.6.2 | web, ui, docs | P-050, P-051 |
 | 2026-12-24 | [Estructura de la web](2026-12-24-estructura-de-la-web.md) | 1.6.1 | web, ui, infra, docs | P-015, P-035, P-048, P-049 |
 | 2026-12-24 | [Capítulo de HTTP y JSON; cierre del sprint 1.5](2026-12-24-guia-http-y-json.md) | 1.5.4 y cierre del sprint | docs, api | — |

@@ -7,6 +7,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- En la web: elegir equipo, capturar piezas o pegarlas desde Excel, calcular el plan y verlo en 3D con sus métricas; los errores se marcan en su celda (sesión 1.6.3, ADR-0033).
+- Sistema de diseño: campos de texto y de selección, casilla y tabla.
 - Visor 3D (`@cargo-3d/viewer-3d`): equipo y piezas con color por tipo, etiqueta con id, peso y medidas, girar, acercar y vistas fijas, con su página de ejemplo (sesión 1.6.2, ADR-0032).
 - Sistema de diseño: 8 colores para las piezas del visor (`--piece-1` a `--piece-8`).
 - Primera pantalla web (`apps/web`): muestra la versión del motor que responde la API y avisa si no hay conexión; se levanta con `pnpm dev` (sesión 1.6.1, ADR-0031).

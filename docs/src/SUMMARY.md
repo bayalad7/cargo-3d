@@ -104,6 +104,7 @@
 - [0030 — Tipos y cliente de la API](adr/0030-tipos-y-cliente-de-la-api.md)
 - [0031 — Estructura de la web](adr/0031-estructura-de-la-web.md)
 - [0032 — Cómo dibuja el visor 3D](adr/0032-visor-3d.md)
+- [0033 — Captura de la carga en la web](adr/0033-captura-de-la-carga.md)
 
 # Experiencia de usuario
 
@@ -126,11 +127,13 @@
   - [HTTP y JSON](aprendizaje/go/10-http-y-json.md)
 - [La web de este proyecto](aprendizaje/web/01-estructura-de-react.md)
   - [El visor 3D](aprendizaje/web/02-visor-3d.md)
+  - [Formularios y estado](aprendizaje/web/03-formularios-y-estado.md)
 
 # Bitácora
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [24 dic · Captura de la carga y cálculo (1.6.3)](bitacora/2026-12-24-captura-de-la-carga.md)
     - [24 dic · Paquete del visor 3D (1.6.2)](bitacora/2026-12-24-visor-3d.md)
     - [24 dic · Estructura de la web (1.6.1)](bitacora/2026-12-24-estructura-de-la-web.md)
     - [24 dic · Capítulo de HTTP y JSON; cierre del sprint 1.5 (1.5.4)](bitacora/2026-12-24-guia-http-y-json.md)

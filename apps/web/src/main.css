@@ -1,2 +1,4 @@
 /* Todo el estilo viene del sistema de diseño: fuentes, Tailwind, tokens y componentes vx- (ADR-0014). */
 @import "@cargo-3d/ui/styles.css";
+/* Las clases que usa el visor 3D (ADR-0032). */
+@import "@cargo-3d/viewer-3d/styles.css";

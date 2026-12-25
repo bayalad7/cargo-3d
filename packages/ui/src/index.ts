@@ -10,6 +10,7 @@
 export { Logo, type LogoProps, type LogoVariant } from "./brand/Logo";
 export { Icon, iconSizes, type IconProps, type IconSize } from "./components/Icon";
 export { Button, type ButtonProps, type ButtonVariant } from "./components/Button";
+export { SelectField, TextField, type SelectFieldProps, type TextFieldProps } from "./components/Field";
 export { StatusBadge, type StatusBadgeProps } from "./components/StatusBadge";
 export { FilterChip, type FilterChipProps } from "./components/FilterChip";
 export { ConfirmDialog, type ConfirmDialogProps, type ConfirmTone } from "./components/ConfirmDialog";

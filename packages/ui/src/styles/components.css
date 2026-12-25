@@ -8,7 +8,8 @@
  *     ajustar un componente sin `!important`.
  *   - Los componentes están también en el sistema oficial de claude.ai
  *     (`components/bundle.css`, v5): un cambio se hace en los dos lados a la vez.
- *     Solo `.vx-data` (cifras alineadas) y la capa base viven únicamente aquí.
+ *     Solo viven aquí `.vx-data` (cifras alineadas), la capa base y, por ahora, los campos y la
+ *     tabla (`.vx-field`, `.vx-input`, `.vx-check`, `.vx-table`).
  *
  * Por qué clases y no solo utilidades: los componentes se comparten entre web,
  * escritorio y la vista previa en HTML, y una clase con nombre se lee mejor en el
@@ -65,6 +66,7 @@
   .vx-chip:focus-visible,
   .vx-nav__item:focus-visible,
   .vx-round:focus-visible,
+  .vx-check:focus-visible,
   .vx-toast__close:focus-visible,
   .vx-bulkbar__action:focus-visible {
     outline: 2px solid var(--focus);
@@ -142,6 +144,120 @@
     height: 28px;
     padding: 0 var(--space-3);
     font-size: 12px;
+  }
+
+  /* ------------------------------------------------------------ Campos */
+
+  .vx-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .vx-field__label {
+    font: 500 13px/16px var(--font-sans);
+  }
+
+  .vx-field__hint,
+  .vx-field__error {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  .vx-field__hint {
+    color: var(--ink-muted);
+  }
+
+  .vx-field__error {
+    color: var(--status-danger-ink);
+  }
+
+  /* El borde es lo único que dice dónde se escribe: por eso va en ink-muted (≥3:1) y no en line. */
+  .vx-input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-md);
+    background: var(--card);
+    color: var(--ink);
+    font: 400 14px/20px var(--font-sans);
+  }
+
+  textarea.vx-input {
+    height: auto;
+    padding: var(--space-2) var(--space-3);
+    resize: none;
+  }
+
+  .vx-input::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+
+  /* Pesos y medidas: en mono y a la derecha, para comparar cifras de un vistazo. */
+  .vx-input--numeric {
+    font-family: var(--font-mono);
+    font-size: var(--text-data);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .vx-input--sm {
+    height: 28px;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+  }
+
+  .vx-input--sm.vx-input--numeric {
+    font-size: var(--text-data);
+  }
+
+  .vx-input:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .vx-input[aria-invalid="true"] {
+    border-color: var(--status-danger-ink);
+    background: var(--status-danger-soft);
+  }
+
+  .vx-check {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+
+  /* ------------------------------------------------------------ Tabla */
+
+  /* Va dentro de un contenedor con `overflow-x-auto`: en una pantalla angosta se desliza la tabla, no la página. */
+  .vx-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .vx-table th {
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-muted);
+    font: 500 12px/16px var(--font-sans);
+    white-space: nowrap;
+  }
+
+  .vx-table td {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  .vx-table .vx-table__num {
+    text-align: right;
   }
 
   /* ------------------------------------------------------------ Navegación */

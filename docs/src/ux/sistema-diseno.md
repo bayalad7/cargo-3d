@@ -179,6 +179,9 @@ Todos están en `components.css` con el prefijo `vx-` y solo usan tokens. Los co
 | Logo | `.vx-logo-light` / `-dark` | `Logo` | Oficial |
 | Botón | `.vx-btn` + `--primary` `--secondary` `--ghost` `--sm` | `Button` | Oficial |
 | Botón destructivo | `.vx-btn--danger` | `Button variant="danger"` | Oficial |
+| Campo de texto y lista | `.vx-field` y sus partes, `.vx-input`, `--numeric`, `--sm` | `TextField`, `SelectField` | Solo en código |
+| Casilla | `.vx-check` | — | Solo en código |
+| Tabla | `.vx-table`, `.vx-table__num` | — | Solo en código |
 | Navegación | `.vx-nav`, `.vx-nav__item`, `--active`, `.vx-search`, `.vx-round` | — | Oficial |
 | Píldora de estado | `.vx-pill--success/progress/warning/danger/delayed` | `StatusBadge` | Oficial |
 | Estado en tiempo real | `.vx-pill--live` | `StatusBadge live announce` | Oficial |
@@ -190,7 +193,7 @@ Todos están en `components.css` con el prefijo `vx-` y solo usan tokens. Los co
 | Notificación | `.vx-toaster`, `.vx-toast--<estado>` | `Toaster`, `Toast` | Oficial |
 | Acciones masivas | `.vx-bulkbar`, `.vx-bulkbar__action` | `BulkActionBar`, `BulkAction` | Oficial |
 
-Todos están en el sistema oficial de claude.ai (v5, 2026-11-21). Un componente nuevo se agrega en los dos lados a la
+Los «Oficiales» están en el sistema de claude.ai (v5, 2026-11-21); los «Solo en código» faltan ahí. Un componente nuevo se agrega en los dos lados a la
 vez, para que diseño y código no se separen.
 
 ### Botones
@@ -200,6 +203,15 @@ vez, para que diseño y código no se separen.
 - `ghost` (tarjeta con borde): acciones de apoyo. Es el valor por omisión de `Button`.
 - `danger`: **solo** para confirmar algo destructivo dentro de un `ConfirmDialog`.
 - Deshabilitado con el atributo `disabled`, nunca solo con color. El anillo de foco nunca se quita.
+
+### Campos y tablas
+
+- Todo campo lleva `label`. En una tabla se esconde con `hideLabel`, y el lector de pantalla la sigue leyendo.
+- `error` marca el campo y dice qué corregir; nunca solo el color. `hint` es la ayuda, y el error la reemplaza.
+- `numeric` para pesos y medidas: letra mono, a la derecha y teclado de números en el celular. El campo sigue siendo de
+  texto, para poder mostrar lo que no se entendió.
+- El borde va en `ink-muted` y no en `line`: es lo único que dice dónde se escribe y necesita contraste de 3:1.
+- La tabla va dentro de un contenedor con `overflow-x-auto`, para que en el celular se deslice ella y no la página.
 
 ### Badges de estado en tiempo real
 
@@ -299,7 +311,7 @@ Se deja corriendo, se recarga el navegador (F5) después de cada cambio y se det
 
 - Agregar al sistema oficial los componentes propuestos (modal, toast, barra masiva, botón destructivo,
   estado en vivo) y los tokens `on-danger`, `scrim`, `shadow-float` y `--motion-*`.
-- Componentes que faltan: campo de texto y tabla. El visor 3D es `packages/viewer-3d` (ADR-0032).
+- Agregar al sistema oficial los campos, la casilla y la tabla (sesión 1.6.3). El visor 3D es `packages/viewer-3d` (ADR-0032).
 - Móvil: conectar los mismos tokens a React Native (por ejemplo con NativeWind) en el sprint 3.2.
 - Íconos de app para Wails y Expo a partir de la insignia.
 - Servir las fuentes desde la app (sin internet) para el escritorio del patio.

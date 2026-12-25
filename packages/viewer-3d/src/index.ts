@@ -5,3 +5,4 @@
  */
 export { LoadPlanViewer, type LoadPlanViewerProps } from "./LoadPlanViewer.tsx";
 export { formatInteger, formatKg } from "./format.ts";
+export { pieceColor } from "./scene.ts";

@@ -1,7 +1,7 @@
 import type { EngineInput, LoadPlan } from "@cargo-3d/types";
 import { describe, expect, test } from "vitest";
 import { contractExamples, type Example } from "../example/examples.ts";
-import { buildScene, edgePositions, frameCamera, viewAxes, type SceneBox, type Vec3 } from "../src/scene.ts";
+import { buildScene, edgePositions, frameCamera, pieceColor, viewAxes, type SceneBox, type Vec3 } from "../src/scene.ts";
 
 function example(name: string): Example {
   const found = contractExamples.find((candidate) => candidate.name === name);
@@ -99,6 +99,10 @@ describe("buildScene", () => {
     expect(buildScene(input, place([0, 1, 7, 8, 9])).pieces.map((piece) => piece.colorIndex)).toEqual([0, 1, 7, 0, 1]);
     // Sin las demás piezas en el plan, la 7 sigue con su color.
     expect(buildScene(input, place([7])).pieces[0]!.colorIndex).toBe(7);
+  });
+
+  test("pieceColor da el mismo color que el visor", () => {
+    expect([0, 7, 8, 9].map(pieceColor)).toEqual(["var(--piece-1)", "var(--piece-8)", "var(--piece-1)", "var(--piece-2)"]);
   });
 
   test("un plan sin piezas dibuja solo el equipo", () => {

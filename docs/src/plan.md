@@ -149,8 +149,8 @@ en segundos y la web la muestra en 3D.
 
 ### Sprint 1.6 — Visor web mínimo
 
-- [ ] `apps/web` con Vite, React y React Three Fiber.
-- [ ] Captura de equipo y piezas (formulario y pegar desde Excel), llamada a la API.
+- [x] `apps/web` con Vite, React y React Three Fiber.
+- [x] Captura de equipo y piezas (formulario y pegar desde Excel), llamada a la API.
 - [x] Visor 3D en `packages/viewer-3d`.
 
 ### Sprint 1.7 — Integración continua, Docker y demo

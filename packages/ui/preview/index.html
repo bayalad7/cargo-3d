@@ -94,6 +94,33 @@
         <button class="vx-btn vx-btn--danger vx-btn--sm" data-open-dialog>Eliminar plan…</button>
       </div>
 
+      <!-- Campos y tabla -->
+      <h2 class="text-h2 mb-3">Campos y tabla</h2>
+      <div class="mb-3 grid grid-cols-2 gap-3">
+        <label class="vx-field">
+          <span class="vx-field__label">Equipo</span>
+          <select class="vx-input"><option>Contenedor 40' HC</option></select>
+          <span class="vx-field__hint">12 032 × 2 350 × 2 700 mm</span>
+        </label>
+        <label class="vx-field">
+          <span class="vx-field__label">Carga máxima (kg)</span>
+          <input class="vx-input vx-input--numeric" value="0" aria-invalid="true" />
+          <span class="vx-field__error">Es 0 y debe ser 1 o más</span>
+        </label>
+      </div>
+      <div class="vx-panel mb-6 overflow-x-auto">
+        <table class="vx-table">
+          <thead><tr><th>Pieza</th><th class="vx-table__num">Peso (kg)</th><th>Apilable</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><input class="vx-input vx-input--sm" value="caja" aria-label="Pieza" /></td>
+              <td><input class="vx-input vx-input--sm vx-input--numeric" value="1 200" aria-label="Peso" /></td>
+              <td><input class="vx-check" type="checkbox" checked aria-label="Apilable" /></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <!-- Estados -->
       <h2 class="text-h2 mb-3">Estados en tiempo real</h2>
       <div class="mb-3 flex flex-wrap gap-2">

@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@cargo-3d/api-client": "workspace:*",
+    "@cargo-3d/types": "workspace:*",
     "@cargo-3d/ui": "workspace:*",
+    "@cargo-3d/viewer-3d": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

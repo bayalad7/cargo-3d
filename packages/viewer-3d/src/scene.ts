@@ -50,6 +50,15 @@ export interface PlanSceneData {
 /** Cuántos colores de pieza tiene el sistema de diseño (`--piece-1` a `--piece-8`). */
 export const PIECE_COLOR_COUNT = 8;
 
+/**
+ * El color de un tipo de pieza en CSS, para una lista junto al visor: `var(--piece-3)`.
+ *
+ * @param index Posición de la pieza en `input.items`.
+ */
+export function pieceColor(index: number): string {
+  return `var(--piece-${(index % PIECE_COLOR_COUNT) + 1})`;
+}
+
 const MM_PER_METER = 1000;
 
 /** De esquina mínima y medidas en milímetros a centro y medidas en metros. */
