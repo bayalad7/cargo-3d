@@ -28,17 +28,30 @@ y **pantallas en TypeScript** para web, escritorio y móvil, conectadas por un
                      (Docker en desarrollo y producción)
 ```
 
+De ese dibujo hoy existen la web, la API y el motor. El escritorio y el móvil todavía no empiezan, y PostgreSQL ya se
+levanta pero el programa aún no lo usa (sprint 2.3).
+
+## Qué funciona hoy (v0.1.0)
+
+- Elegir un equipo del catálogo, capturar las piezas o pegarlas desde una hoja de cálculo, y calcular el plan.
+- Ver el plan en 3D con sus métricas y la lista de lo que no cupo, con su motivo.
+- Un validador independiente revisa cada plan antes de mostrarlo.
+
+El motor todavía no revisa peso por eje, orden de descarga, peso máximo encima de una pieza ni porcentaje de apoyo: **no
+uses un plan para cargar sin revisarlo**. La lista completa está en el [CHANGELOG](CHANGELOG.md).
+
 ## Arranque rápido
 
 ```bash
 cp .env.example .env                          # una vez; en desarrollo sin contraseña (ADR-0024)
-docker compose --profile api up -d --build    # grupo cargo-3d: PostgreSQL (5433) + API (8090/health)
-docker compose --profile api down             # apagar todo
-go test ./backend/...
+pnpm install                                  # una vez, y cuando cambien las dependencias
+docker compose --profile api up -d --build    # PostgreSQL (5433) y la API (http://localhost:8090/health)
+pnpm dev                                      # la web en http://localhost:5173 (Ctrl+C para detenerla)
+docker compose --profile api down             # al terminar: apaga PostgreSQL y la API
 ```
 
-Para programar el backend: `Ctrl+Shift+B` en VS Code o `scripts/servicios/levantar` (`.ps1`/`.cmd` en Windows,
-`.sh`/`.command` en macOS y Linux). Levanta PostgreSQL en Docker y la API con `go run`.
+Para programar el backend, en lugar de la API en Docker: `Ctrl+Shift+B` en VS Code o `scripts/servicios/levantar`
+(`.ps1`/`.cmd` en Windows, `.sh`/`.command` en macOS y Linux). Levanta PostgreSQL en Docker y la API con `go run`.
 
 ## Contrato, equipos y casos de uso
 
@@ -52,6 +65,7 @@ Para programar el backend: `Ctrl+Shift+B` en VS Code o `scripts/servicios/levant
 | Equipos personalizados por empresa | [ADR-0019](docs/src/adr/0019-equipos-personalizados.md) |
 
 ```bash
+go test ./backend/...   # pruebas del motor y de la API
 pnpm test               # revisa los ejemplos con el validador (y el resto de los paquetes)
 pnpm bank               # corre el motor sobre todo el banco de pruebas y valida cada plan
 pnpm examples:render    # vuelve a dibujar equipo.svg de cada ejemplo
@@ -80,7 +94,7 @@ Funciona en Windows, macOS (incluida Apple Silicon) y Linux. Guía de instalaci�
 
 - Go 1.27 o superior
 - Docker con Docker Compose
-- Node.js 26 LTS y pnpm 12 (scripts de `contracts/` y, desde el sprint 1.6, las pantallas)
+- Node.js 26 LTS y pnpm 12 (la web, el validador y los scripts)
 
 Versiones de todas las tecnologías: [ADR-0011](docs/src/adr/0011-versiones.md).
 
