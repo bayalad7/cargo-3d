@@ -105,6 +105,7 @@
 - [0031 — Estructura de la web](adr/0031-estructura-de-la-web.md)
 - [0032 — Cómo dibuja el visor 3D](adr/0032-visor-3d.md)
 - [0033 — Captura de la carga en la web](adr/0033-captura-de-la-carga.md)
+- [0034 — El validador corre en la web y no esconde el plan](adr/0034-validador-en-la-web.md)
 
 # Experiencia de usuario
 
@@ -128,11 +129,13 @@
 - [La web de este proyecto](aprendizaje/web/01-estructura-de-react.md)
   - [El visor 3D](aprendizaje/web/02-visor-3d.md)
   - [Formularios y estado](aprendizaje/web/03-formularios-y-estado.md)
+  - [Fallas y accesibilidad](aprendizaje/web/04-fallas-y-accesibilidad.md)
 
 # Bitácora
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [24 dic · Validador en la web y revisión (1.6.4)](bitacora/2026-12-24-validador-en-la-web.md)
     - [24 dic · Captura de la carga y cálculo (1.6.3)](bitacora/2026-12-24-captura-de-la-carga.md)
     - [24 dic · Paquete del visor 3D (1.6.2)](bitacora/2026-12-24-visor-3d.md)
     - [24 dic · Estructura de la web (1.6.1)](bitacora/2026-12-24-estructura-de-la-web.md)

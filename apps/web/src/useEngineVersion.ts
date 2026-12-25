@@ -23,6 +23,23 @@ export interface EngineVersion {
 }
 
 /**
+ * Pregunta una vez la versión del motor. Regresa `null` si no hay conexión: sin red, API apagada, tiempo agotado o contestó
+ * otro servidor son lo mismo para quien usa la pantalla. No lanza errores.
+ */
+export async function fetchEngineVersion(api: ApiClient, signal?: AbortSignal): Promise<string | null> {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  try {
+    // Se detiene con lo que ocurra primero: quien pregunta ya no la necesita, o el tiempo límite.
+    const { data } = await api.GET("/health", { signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]) });
+    // Los tipos no comprueban lo que llega de la red: otro servidor puede contestar 200 con otra cosa.
+    const engineVersion: unknown = data?.engineVersion;
+    return typeof engineVersion === "string" ? engineVersion : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Pregunta a la API qué versión del motor tiene, al abrir la pantalla y cada vez que se llama a `recheck`.
  *
  * **Cómo funciona:** `attempt` es el número de intento. El efecto depende de él: al cambiar, React limpia el intento
@@ -40,22 +57,10 @@ export function useEngineVersion(api: ApiClient): EngineVersion {
     const controller = new AbortController();
 
     async function check() {
-      try {
-        const { data } = await api.GET("/health", {
-          // Se detiene con lo que ocurra primero: la limpieza del efecto o el tiempo límite.
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TIMEOUT_MS)]),
-        });
-        if (controller.signal.aborted) return;
-        // Los tipos no comprueban lo que llega de la red: otro servidor puede contestar 200 con otra cosa.
-        const engineVersion: unknown = data?.engineVersion;
-        setConnection(
-          typeof engineVersion === "string" ? { status: "connected", engineVersion } : { status: "offline" },
-        );
-      } catch {
-        // Sin red, API apagada, tiempo agotado o contestó otro servidor: para quien usa la pantalla es lo mismo.
-        // Si lo canceló la limpieza, este intento ya no cuenta y no toca el estado.
-        if (!controller.signal.aborted) setConnection({ status: "offline" });
-      }
+      const engineVersion = await fetchEngineVersion(api, controller.signal);
+      // Si lo canceló la limpieza, este intento ya no cuenta y no toca el estado.
+      if (controller.signal.aborted) return;
+      setConnection(engineVersion === null ? { status: "offline" } : { status: "connected", engineVersion });
     }
 
     void check();

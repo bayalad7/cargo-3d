@@ -190,6 +190,9 @@ importers:
       '@cargo-3d/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@cargo-3d/validator':
+        specifier: workspace:*
+        version: link:../../packages/validator
       '@cargo-3d/viewer-3d':
         specifier: workspace:*
         version: link:../../packages/viewer-3d

@@ -2,7 +2,10 @@ import type { EngineInput, LoadPlan, UnplacedReason } from "@cargo-3d/types";
 import { Icon, StatusBadge, appIcons, type LucideIcon } from "@cargo-3d/ui";
 import { LoadPlanViewer, formatInteger, formatKg, pieceColor } from "@cargo-3d/viewer-3d";
 import { useMemo, type Ref } from "react";
+import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { formatPercent } from "./numbers.ts";
+import { PlanAlert } from "./PlanAlert.tsx";
+import type { PlanCheck } from "./planCheck.ts";
 
 /** Por qué no se acomodó una pieza. Al ser un `Record` del tipo del contrato, un motivo nuevo sin texto no compila. */
 const REASONS: Readonly<Record<UnplacedReason, string>> = {
@@ -37,17 +40,18 @@ function summarize(input: EngineInput, plan: LoadPlan): PieceSummary[] {
   }));
 }
 
+/** Una cifra del resumen. Es parte de una lista: una `<dl>` no admite el ícono entre sus términos. */
 function Metric({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3">
+    <li className="flex items-center gap-3">
       <span className="vx-kpi__icon">
         <Icon icon={icon} size="lg" />
       </span>
       <div>
-        <dt className="vx-kpi__label">{label}</dt>
-        <dd className="vx-kpi__value">{value}</dd>
+        <p className="vx-kpi__label">{label}</p>
+        <p className="vx-kpi__value">{value}</p>
       </div>
-    </div>
+    </li>
   );
 }
 
@@ -56,39 +60,64 @@ export interface PlanResultProps {
   /** La carga con la que se calculó, no la que está ahora en la captura. */
   input: EngineInput;
   plan: LoadPlan;
+  /** Lo que dijo el validador. Si `drawable` es falso, `plan` no cumple su tipo y no se lee. */
+  check: PlanCheck;
+  /** Para el reporte, si el plan tiene problemas. */
+  engineVersion: Promise<string | null>;
   /** La captura cambió después de calcular. */
   outdated: boolean;
   /** El título, para llevar ahí el foco cuando llega el plan. */
   headingRef: Ref<HTMLHeadingElement>;
 }
 
-/** El plan: métricas, dibujo 3D y lista de piezas. El color de la lista es el mismo del dibujo. */
-export function PlanResult({ input, plan, outdated, headingRef }: PlanResultProps) {
-  const pieces = useMemo(() => summarize(input, plan), [input, plan]);
-  const { metrics } = plan;
-  const total = metrics.placedCount + metrics.unplacedCount;
+/** La píldora con el resultado. Si el plan tiene errores, no se dice que todo cupo. */
+function ResultBadge({ plan, check }: Pick<PlanResultProps, "plan" | "check">) {
+  if (check.issues.length > 0) return <StatusBadge status="danger">Plan con errores</StatusBadge>;
+  const { unplacedCount } = plan.metrics;
+  if (unplacedCount === 0) return <StatusBadge status="success">Todo cupo</StatusBadge>;
+  return (
+    <StatusBadge status="warning">
+      {unplacedCount === 1 ? "No cupo 1 pieza" : `No cupieron ${formatInteger(unplacedCount)} piezas`}
+    </StatusBadge>
+  );
+}
 
+/** El plan que llegó: la alerta si no pasó la revisión y, si se puede mostrar, su contenido. */
+export function PlanResult({ input, plan, check, engineVersion, outdated, headingRef }: PlanResultProps) {
   return (
     <section className="vx-panel flex flex-col gap-4" aria-labelledby="result-title">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id="result-title" ref={headingRef} tabIndex={-1} className="scroll-mt-4 text-h2">
           Plan de carga
         </h2>
-        {metrics.unplacedCount === 0 ? (
-          <StatusBadge status="success">Todo cupo</StatusBadge>
-        ) : (
-          <StatusBadge status="warning">
-            {metrics.unplacedCount === 1 ? "No cupo 1 pieza" : `No cupieron ${formatInteger(metrics.unplacedCount)} piezas`}
-          </StatusBadge>
-        )}
-        {outdated && <StatusBadge status="delayed">Cambiaste la carga: vuelve a calcular</StatusBadge>}
+        <ResultBadge plan={plan} check={check} />
+        {/* Siempre está, aunque vacía, para que un lector de pantalla anuncie el aviso cuando llega. */}
+        <div role="status">{outdated && <StatusBadge status="delayed">Cambiaste la carga: vuelve a calcular</StatusBadge>}</div>
       </div>
 
-      <dl className="flex flex-wrap gap-x-8 gap-y-4">
+      {check.issues.length > 0 && <PlanAlert input={input} plan={plan} check={check} engineVersion={engineVersion} />}
+      {check.drawable && (
+        // La alerta queda afuera: si un plan malo hace fallar los detalles, tiene que seguir a la vista.
+        <ErrorBoundary resetKey={plan} fallback={<p role="alert">No se pudo mostrar el contenido del plan. Vuelve a calcular.</p>}>
+          <PlanDetails input={input} plan={plan} />
+        </ErrorBoundary>
+      )}
+    </section>
+  );
+}
+
+/** Métricas, dibujo 3D y lista de piezas. El color de la lista es el mismo del dibujo. */
+function PlanDetails({ input, plan }: Pick<PlanResultProps, "input" | "plan">) {
+  const pieces = useMemo(() => summarize(input, plan), [input, plan]);
+  const { metrics } = plan;
+
+  return (
+    <>
+      <ul className="flex flex-wrap gap-x-8 gap-y-4">
         <Metric
           icon={appIcons.pieces}
           label="Piezas colocadas"
-          value={`${formatInteger(metrics.placedCount)} de ${formatInteger(total)}`}
+          value={`${formatInteger(metrics.placedCount)} de ${formatInteger(metrics.placedCount + metrics.unplacedCount)}`}
         />
         <Metric icon={appIcons.volume} label="Volumen ocupado" value={formatPercent(metrics.volumeUtilization)} />
         <Metric icon={appIcons.weight} label="Peso ocupado" value={formatPercent(metrics.weightUtilization)} />
@@ -97,13 +126,24 @@ export function PlanResult({ input, plan, outdated, headingRef }: PlanResultProp
           label={`Peso cargado, de ${formatKg(input.container.maxPayloadKg)}`}
           value={formatKg(metrics.loadedWeightKg)}
         />
-      </dl>
+      </ul>
 
       <div className="h-120 overflow-hidden rounded-md border border-line">
-        <LoadPlanViewer input={input} plan={plan} />
+        <ErrorBoundary
+          resetKey={plan}
+          fallback={<p className="p-4">No se pudo mostrar la vista 3D. La lista de piezas sigue abajo.</p>}
+        >
+          <LoadPlanViewer input={input} plan={plan} />
+        </ErrorBoundary>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* tabIndex: en una pantalla angosta, quien usa el teclado la desliza con las flechas. */}
+      <div
+        role="region"
+        aria-label="Piezas del plan"
+        tabIndex={0}
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-focus"
+      >
         <table className="vx-table">
           <thead>
             <tr>
@@ -134,6 +174,6 @@ export function PlanResult({ input, plan, outdated, headingRef }: PlanResultProp
           </tbody>
         </table>
       </div>
-    </section>
+    </>
   );
 }

@@ -428,8 +428,8 @@ test("regresa todos los problemas, no solo el primero", () => {
 test("un traslape dice cuáles son las dos unidades", () => {
   const issues = validateBroken((plan) => (second(plan).xMm = 499));
   expect(issues).toMatchObject([
-    { path: "/placements/0", relatedPath: "/placements/1", message: "base (unidad 0) se encima con base (unidad 1)" },
-    { path: "/placements/1", relatedPath: "/placements/0", message: "base (unidad 1) se encima con base (unidad 0)" },
+    { path: "/placements/0", relatedPath: "/placements/1", message: "base (unidad 1) se encima con base (unidad 2)" },
+    { path: "/placements/1", relatedPath: "/placements/0", message: "base (unidad 2) se encima con base (unidad 1)" },
   ]);
 });
 
@@ -438,7 +438,7 @@ test("una pieza sobre carga no apilable dice sobre cuál está", () => {
   expect(issue).toMatchObject({
     path: "/placements/2",
     relatedPath: "/placements/0",
-    message: "top (unidad 0) está sobre carga no apilable: base (unidad 0)",
+    message: "top (unidad 1) está sobre carga no apilable: base (unidad 1)",
   });
 });
 
@@ -452,7 +452,7 @@ test("con todas las piezas en el mismo lugar reporta cada pieza una vez", () => 
 
   const clashes = issues.filter(({ code }) => code === "OVERLAP");
   expect(clashes).toHaveLength(count);
-  expect(clashes[0]?.message).toBe("base (unidad 0) se encima con base (unidad 1) y 2998 más");
+  expect(clashes[0]?.message).toBe("base (unidad 1) se encima con base (unidad 2) y 2998 más");
 });
 
 test("no modifica la entrada ni el plan", () => {

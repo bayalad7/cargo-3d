@@ -7,6 +7,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- En la web: cada plan pasa por el validador; si tiene errores se avisa que no se use y se puede descargar un reporte (sesión 1.6.4, ADR-0034).
 - En la web: elegir equipo, capturar piezas o pegarlas desde Excel, calcular el plan y verlo en 3D con sus métricas; los errores se marcan en su celda (sesión 1.6.3, ADR-0033).
 - Sistema de diseño: campos de texto y de selección, casilla y tabla.
 - Visor 3D (`@cargo-3d/viewer-3d`): equipo y piezas con color por tipo, etiqueta con id, peso y medidas, girar, acercar y vistas fijas, con su página de ejemplo (sesión 1.6.2, ADR-0032).
@@ -99,6 +100,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Guía del flujo de trabajo con Claude Code (`docs/src/flujo-claude-code.md`).
 
 ### Cambiado
+- Los mensajes del validador cuentan las unidades desde 1, como el visor 3D.
+- La web dice «servidor» en lugar de «API».
 - La API escucha en el puerto 8090 de la computadora en lugar del 8080 (`API_PORT`).
 - `Optimize` recibe un `context` y se detiene al cancelarse o acabarse el tiempo.
 - El motor prueba cuatro variantes en lugar de dos (también por área de base): la ocupación media en BR1 a BR15 sube de 79,22 a 79,83 %. Con muchas piezas iguales o cuando todo cabe tarda menos que antes; con 1 000 piezas todas distintas tarda el doble, 2 s (sesión 1.4.4).
@@ -114,6 +117,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Ejemplos del contrato corregidos con fuente (reefers serie Hapag, cajas refrigeradas Alzper, chasis 1 219 mm).
 
 ### Corregido
+- Una falla al dibujar el plan ya no deja la página en blanco ni borra lo capturado.
+- La web ya no dice «Conectado» cuando el cálculo no llega al servidor.
 - Una entrada con miles de tramos ya no pide memoria en proporción al cuadrado, y los errores de lectura del JSON salen en español y con su campo (sesión 1.5.2).
 - El motor ya no coloca una pieza no apilable justo debajo de otra ya colocada, que quedaba apoyada en ella (sesión 1.4.3).
 - README principal: describía el proyecto como si siguiera en el sprint 1.1.

@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from "react";
 /** Cuánto se espera un plan, en milisegundos. La API se detiene sola a los 10 segundos; el resto es para la red. */
 const TIMEOUT_MS = 15_000;
 
-/** Por qué no hubo plan. `invalid` se corrige en la captura; los demás solo se explican. */
+/** Por qué no hubo plan. `invalid` se corrige en la captura; los demás solo se explican. `unreachable`: no contestó la API. */
 export type OptimizeFailure =
   | { kind: "invalid"; response: InvalidInputResponse }
-  | { kind: "message"; title: string; message: string };
+  | { kind: "message" | "unreachable"; title: string; message: string };
 
 /** En qué va el cálculo. */
 export type OptimizeStatus = "idle" | "calculating";
@@ -18,6 +18,8 @@ export interface Optimizer {
   status: OptimizeStatus;
   /**
    * Calcula el plan. Regresa el plan, la falla, o `null` si se canceló. No lanza errores.
+   *
+   * El plan llega sin revisar: su tipo es lo que promete el contrato. Antes de usarlo pasa por `checkPlan`.
    */
   optimize: (input: EngineInput) => Promise<{ plan: LoadPlan } | { failure: OptimizeFailure } | null>;
   /** Deja de esperar. La API también deja de calcular. */
@@ -25,15 +27,15 @@ export interface Optimizer {
 }
 
 const OFFLINE: OptimizeFailure = {
-  kind: "message",
-  title: "No hay conexión con la API",
-  message: "Revisa que esté encendida y vuelve a calcular. Lo que capturaste sigue aquí.",
+  kind: "unreachable",
+  title: "No hay conexión con el servidor",
+  message: "Revisa tu conexión y vuelve a calcular. Lo que capturaste sigue aquí.",
 };
 
 const TIMED_OUT: OptimizeFailure = {
-  kind: "message",
+  kind: "unreachable",
   title: "El cálculo tardó demasiado",
-  message: "La API no contestó a tiempo. Vuelve a intentarlo o divide la carga.",
+  message: "El servidor no contestó a tiempo. Vuelve a intentarlo o divide la carga.",
 };
 
 /** Qué hacer con cada código de error de la API; lo que pasó lo explica su `message`. */
@@ -44,12 +46,12 @@ const ADVICE: Readonly<Record<string, { title: string; advice: string }>> = {
   INTERNAL_ERROR: { title: "El motor falló", advice: "No es un problema de tu captura. Vuelve a intentarlo." },
 };
 
-/** ¿Es un plan? Los tipos no comprueban lo que llega de la red: otro servidor puede contestar 200 con otra cosa. */
-function isLoadPlan(data: unknown): data is LoadPlan {
-  if (typeof data !== "object" || data === null) return false;
-  const { placements, unplaced, metrics } = data as Partial<Record<keyof LoadPlan, unknown>>;
-  return Array.isArray(placements) && Array.isArray(unplaced) && typeof metrics === "object" && metrics !== null;
-}
+/**
+ * ¿Lo contestó la API? Los tipos no comprueban lo que llega de la red: otro servidor puede contestar con cualquier cosa.
+ *
+ * Solo distingue quién contestó. Si el plan está completo y es correcto lo dice `checkPlan`, que da un mensaje más útil.
+ */
+const hasField = (data: unknown, field: string) => typeof data === "object" && data !== null && field in data;
 
 /**
  * Pide planes a la API, uno a la vez.
@@ -73,7 +75,9 @@ export function useOptimize(api: ApiClient): Optimizer {
         body: input,
         signal: AbortSignal.any([signal, timeout]),
       });
-      if (error === undefined) return isLoadPlan(data) ? { plan: data } : { failure: OFFLINE };
+      if (error === undefined) return data !== undefined && hasField(data, "placements") ? { plan: data } : { failure: OFFLINE };
+      // Un error sin código no es de la API: lo contestó algo en el camino, como un proxy.
+      if (!hasField(error, "code")) return { failure: OFFLINE };
       if ("problems" in error) return { failure: { kind: "invalid", response: error } };
       const { title, advice } = ADVICE[error.code] ?? { title: "No se pudo calcular", advice: "" };
       return { failure: { kind: "message", title, message: `${error.message}. ${advice}`.trim() } };

@@ -18,9 +18,14 @@ Cada problema dice qué regla se rompió, dónde y por qué:
   "source": "plan",
   "path": "/placements/0",
   "relatedPath": "/placements/1",
-  "message": "base (unidad 0) se encima con base (unidad 1)"
+  "message": "base (unidad 1) se encima con base (unidad 2)"
 }
 ```
+
+En `message` las unidades se cuentan desde 1, como en el visor 3D; en `path`, desde 0, como en el contrato.
+
+Corre en dos lugares: en el [banco de pruebas](#el-banco-de-pruebas), antes de publicar, y en la web, con cada plan que
+llega ([ADR-0034](../adr/0034-validador-en-la-web.md)).
 
 ## En qué orden revisa
 
@@ -104,6 +109,22 @@ engine/fixtures/br/br7.jsonl:42: OVERLAP en plan/placements/3: …
 
 Para probar otras entradas al azar: `go run ./backend/cmd/plans -seed 2` y después
 `pnpm --filter @cargo-3d/validator bank`.
+
+## Qué hacer con un reporte de la web
+
+La alerta «No uses este plan para cargar» permite descargar `voxa-reporte-….json`, con la entrada, el plan, los problemas y la
+versión del motor.
+
+1. **Guárdalo en `docs/datos/`,** que no se sube a git: trae los nombres y las piezas de una carga real.
+2. **Repite la falla.** Con la API levantada en esa misma versión:
+
+   ```bash
+   node -p 'JSON.stringify(JSON.parse(require("fs").readFileSync("docs/datos/voxa-reporte-….json")).input)' |
+     curl -s -H "Content-Type: application/json" -d @- http://localhost:8090/plans/optimize
+   ```
+
+3. **Conviértela en una prueba.** Antes de copiarla a `engine/fixtures/`, cambia ids y descripciones por otros inventados;
+   solo se quedan medidas, pesos, cantidades y restricciones.
 
 ## Lo que llega después
 

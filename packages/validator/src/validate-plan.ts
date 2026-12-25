@@ -177,10 +177,14 @@ function checkPlacement({ path, placement, item, box }: PlacedPiece, container: 
 const fitsDoor = ({ dy, dz }: { dy: number; dz: number }, door: NonNullable<Container["door"]>): boolean =>
   dz <= door.widthMm && dy <= door.heightMm;
 
-/** Nombre de una colocación para los mensajes: «base (unidad 0)». */
-const unitName = ({ placement }: PlacedPiece): string => `${placement.itemId} (unidad ${placement.instance})`;
+/**
+ * Nombre de una colocación para los mensajes: «base (unidad 1)».
+ *
+ * El contrato cuenta las unidades desde 0; las personas y el visor 3D, desde 1. `path` sí usa la cuenta del contrato.
+ */
+const unitName = ({ placement }: Pick<PlacedPiece, "placement">): string => `${placement.itemId} (unidad ${placement.instance + 1})`;
 
-/** Describe un grupo por su primera pieza: «base (unidad 1) y 3 más». */
+/** Describe un grupo por su primera pieza: «base (unidad 2) y 3 más». */
 const namesOf = (first: PlacedPiece, total: number): string =>
   total > 1 ? `${unitName(first)} y ${total - 1} más` : unitName(first);
 
@@ -262,10 +266,10 @@ function checkUnits(pieces: readonly PlacedPiece[], plan: PlanLists, input: Engi
 
   for (const { path, placement, item } of pieces) {
     const unit = `${placement.itemId}/${placement.instance}`;
-    if (seen.has(unit)) report("DUPLICATE_UNIT", `${path}/instance`, `la unidad ${unit} ya está colocada`);
+    if (seen.has(unit)) report("DUPLICATE_UNIT", `${path}/instance`, `${unitName({ placement })} ya está colocada`);
     seen.add(unit);
     if (item && placement.instance >= item.quantity) {
-      const message = `${item.id} tiene ${item.quantity} unidades: de 0 a ${item.quantity - 1}`;
+      const message = `${unitName({ placement })} no existe: la entrada pide ${item.quantity}`;
       report("INSTANCE_OUT_OF_RANGE", `${path}/instance`, message);
     }
     count(placement.itemId, 1);
