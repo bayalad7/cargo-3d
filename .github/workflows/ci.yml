@@ -7,8 +7,8 @@
 # Qué revisa:
 #   1. Backend Go: formato (gofmt), revisión estática (go vet) y pruebas con detector de carreras.
 #   2. Que la imagen Docker del backend se construya (no se publica; eso lo hace release.yml).
-#   3. TypeScript (tipos y pruebas) y el banco de pruebas: el motor acomoda todos los fixtures y el
-#      validador revisa cada plan (docs/src/adr/0028-banco-de-pruebas.md).
+#   3. TypeScript (tipos y pruebas), el build de la web y el banco de pruebas: el motor acomoda todos los
+#      fixtures y el validador revisa cada plan (docs/src/adr/0028-banco-de-pruebas.md).
 #
 # Todo corre en las máquinas de GitHub: no ocupa espacio en tu disco.
 
@@ -74,9 +74,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # 3. TypeScript y banco de pruebas. Van juntos porque el banco necesita Go, Node y pnpm.
+  # 3. TypeScript, build de la web y banco de pruebas. Van juntos para instalar Node, pnpm y las
+  #    dependencias una sola vez; el banco, además, necesita Go.
   bank:
-    name: TypeScript y banco de pruebas
+    name: TypeScript, web y banco de pruebas
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -104,6 +105,14 @@ jobs:
       # Incluye que los tipos generados estén al día con contracts/ y que openapi.yaml sea válido (ADR-0030).
       - name: Pruebas (Vitest)
         run: pnpm test
+
+      # Empaqueta apps/web para producción, en apps/web/dist. Atrapa lo que los tipos y las pruebas no ven,
+      # como una hoja de estilos que no existe. No atrapa todo: una imagen que falta en index.html no lo hace fallar.
+      # Aquí no se define VITE_API_URL, así que la web queda apuntando a /api (ADR-0031).
+      # Los paquetes no tienen build propio: la web compila su código fuente (ui, viewer-3d, validator, types y
+      # api-client). El resultado no se guarda.
+      - name: Build de la web (Vite)
+        run: pnpm build
 
       # Un solo plan que no pase el validador hace fallar este paso.
       - name: Banco de pruebas

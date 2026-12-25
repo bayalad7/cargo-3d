@@ -15,14 +15,16 @@ Dos workflows de GitHub Actions en `.github/workflows/`:
 
 | Archivo | Cuándo corre | Qué hace |
 |---|---|---|
-| `ci.yml` | Cada push a `develop` y `main` | `gofmt`, `go vet`, `go test -race`; construye la imagen Docker (amd64 y arm64) sin publicarla; desde la sesión 1.4.3, tipos y pruebas de TypeScript y el banco de pruebas (ADR-0028) |
+| `ci.yml` | Cada push a `develop` y `main` | `gofmt`, `go vet`, `go test -race`; construye la imagen Docker (amd64 y arm64) sin publicarla; desde la sesión 1.4.3, tipos y pruebas de TypeScript y el banco de pruebas (ADR-0028); desde la 1.7.1, el build de la web |
 | `release.yml` | Al subir una etiqueta `vX.Y.Z` | Comprueba que la etiqueta esté en `main` y que el CHANGELOG tenga `## [X.Y.Z]`; repite las pruebas; publica la imagen multiplataforma (`linux/amd64` y `linux/arm64`) en `ghcr.io/<dueño>/<repo>/api` (`X.Y.Z`, `X.Y`, `latest`); crea el GitHub Release con las notas del CHANGELOG |
 
 - `main` sigue siendo la **rama por defecto** de GitHub; el trabajo diario se hace en `develop`.
 - La versión de Go en CI sale de `backend/go.mod` (una sola fuente de verdad, ADR-0011).
 - Las acciones se fijan por versión mayor (`@v7`) y se actualizan junto con el ADR-0011.
 - Todo corre en las máquinas de GitHub: no ocupa disco local (ver "Reglas de Docker" en `CLAUDE.md`).
-- Cuando exista `apps/web` (sprint 1.6), `ci.yml` agrega el build de la web (lint y pruebas ya corren en el job `bank`, ADR-0028).
+- El build de la web (`pnpm build`) corre en el job `bank`, junto a los tipos y las pruebas, para instalar las
+  dependencias una sola vez, y también en `release.yml`. Los paquetes no tienen build propio: la web compila su código
+  fuente. El resultado (`apps/web/dist`) no se guarda ni se publica desde la CI.
 
 ### Cómo publicar una versión
 

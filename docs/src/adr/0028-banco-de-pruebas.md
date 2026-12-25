@@ -48,5 +48,6 @@ Medido antes de decidir: el motor resuelve las 1 500 instancias en 11 s, una tra
 - **Negativas / costos:** el repo crece 6,6 MB (unos 0,5 MB comprimidos). Al cambiar `schemaVersion` hay que volver a
   correr `scripts/banco/convert-br.mjs`, que necesita los originales en `docs/datos/br/`.
 - **Lo que no detecta:** un plan válido pero malo. La ocupación se mide en la sesión 1.4.4.
-- **Qué tendríamos que hacer para revertirla:** quitar el job `bank` de `ci.yml`, sus pasos en `release.yml` y el script de pnpm; el motor y el
-  validador no dependen del banco.
+- **Qué tendríamos que hacer para revertirla:** quitar el paso «Banco de pruebas» del job `bank` de `ci.yml`, la línea
+  `pnpm bank` de `release.yml` y el script de pnpm. El resto del job se queda: revisa los tipos, las pruebas de TypeScript
+  y el build de la web. El motor y el validador no dependen del banco.

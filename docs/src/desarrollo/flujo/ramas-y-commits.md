@@ -27,15 +27,16 @@ editar ──► revisar en local ──► commit en develop ──► git push
    go vet ./backend/...
    go test ./backend/...
    pnpm generate             # si tocaste contracts/: regenera los tipos
-   pnpm test                 # si tocaste packages/ o contracts/
+   pnpm test                 # si tocaste apps/, packages/ o contracts/
    pnpm lint                 # igual: revisa los tipos
+   pnpm build                # si tocaste apps/web o un paquete que usa la web
    pnpm bank                 # si tocaste el motor, el validador o los fixtures (unos 22 s)
    mdbook build docs         # si tocaste docs/
    ```
 
 2. **Commit** en `develop`. Claude propone el mensaje; tú haces el commit y el push.
 3. **CI:** `.github/workflows/ci.yml` corre en cada push (formato, `go vet`, `go test -race`, la
-   construcción de la imagen Docker, los tipos y las pruebas de TypeScript, y el
+   construcción de la imagen Docker, los tipos y las pruebas de TypeScript, el build de la web y el
    [banco de pruebas](../../adr/0028-banco-de-pruebas.md)). Si queda en rojo, se corrige con **otro commit** en `develop`; no se reescribe la historia.
 
 ## Mensajes de commit
