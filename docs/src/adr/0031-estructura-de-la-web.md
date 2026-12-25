@@ -33,7 +33,7 @@ Testing Library y jsdom son dependencias de desarrollo: no llegan a la aplicaci�
 ## Consecuencias
 
 - **Positivas:** la web se levanta con `pnpm dev`, sin configurar nada, y sus pruebas corren en la CI con `pnpm test`.
-- **Negativas / costos:** la demo no tendrá proxy. En la sesión 1.7.2 hay que elegir entre CORS y un mismo dominio para la
+- **Negativas / costos:** la web publicada no tendrá proxy. En la sesión 2.6.1 hay que elegir entre CORS y un mismo dominio para la
   web y la API (P-048). El aspecto se revisa a mano en el navegador.
 - **Qué tendríamos que hacer para revertirla:** apuntar `VITE_API_URL` directo a la API y permitir ese origen en Go; las
   pruebas solo dependen de Testing Library dentro de `apps/web/test`.

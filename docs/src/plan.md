@@ -157,11 +157,13 @@ en segundos y la web la muestra en 3D.
 
 - [x] GitHub Actions para Go y Docker: `ci.yml` (`gofmt`, `go vet`, `go test -race`, build de la imagen) y `release.yml` (ADR-0013).
 - [x] Job de la web en `ci.yml` (lint, pruebas y build con pnpm).
-- [ ] Demo publicada: backend en un contenedor y web en hosting estático.
+
+La demo publicada pasó al sprint 2.6 el 2026-12-25: hasta entonces se trabaja solo en local.
 
 ### Criterio de terminado
 
-1. Un caso simulado se acomoda y se muestra en menos de 2 segundos (incluida la red).
+1. Un caso simulado se acomoda y se muestra en menos de 2 segundos, medido en local desde un celular por wifi. No incluye
+   internet: esa medición se repite al publicar (sprint 2.6).
 2. El validador no encuentra errores en ningún plan del banco de pruebas.
 3. La ocupación en BR quedó medida y cada caso simulado de la fase 1 da el resultado que dice su documento.
 
@@ -206,6 +208,8 @@ Al terminar, al menos una empresa planea sus cargas reales con Cargo 3D cada sem
 ### Sprint 2.6 — Despliegue y pruebas con cargas reales
 
 - [ ] Despliegue con Docker Compose en un VPS: API, PostgreSQL, HTTPS y respaldos diarios.
+- [ ] Web publicada (viene del sprint 1.7): se abre desde un celular con datos móviles y muestra un caso simulado en menos
+  de 2 segundos, incluida la red.
 - [ ] Capacitación de 1 hora y 4 semanas de pruebas con cargas reales de al menos una empresa, con el registro de `docs/src/casos/pruebas-reales.md`.
 
 ### Criterio de terminado

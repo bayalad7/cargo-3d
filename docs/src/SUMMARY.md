@@ -135,6 +135,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [25 dic · La demo publicada pasa al sprint 2.6 (1.7.2)](bitacora/2026-12-25-demo-en-pausa.md)
     - [25 dic · Preparar la demo (1.7.1b)](bitacora/2026-12-25-preparar-la-demo.md)
     - [25 dic · Build de la web en la CI (1.7.1)](bitacora/2026-12-25-build-de-la-web-en-la-ci.md)
     - [24 dic · Validador en la web y revisión; cierre del sprint 1.6 (1.6.4)](bitacora/2026-12-24-validador-en-la-web.md)

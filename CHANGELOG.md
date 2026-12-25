@@ -103,6 +103,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 - Guía del flujo de trabajo con Claude Code (`docs/src/flujo-claude-code.md`).
 
 ### Cambiado
+- La demo publicada pasa al sprint 2.6 y la fase 1 se cierra trabajando en local: el criterio de menos de 2 s se mide desde un celular por wifi.
 - La web abre con 113 kB de JavaScript en lugar de 364 (comprimidos): el visor 3D se descarga al calcular (sesión 1.7.1b).
 - Las fuentes del sistema de diseño las sirve la propia app; ya no dependen de Google ni de internet.
 - Los mensajes del validador cuentan las unidades desde 1, como el visor 3D.

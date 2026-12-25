@@ -749,28 +749,10 @@ levantar.sh y la API dentro de Docker). Primero propón el plan.
 - **Terminada cuando:** la web compilada funciona sin peticiones a internet, la API responde 503 cuando está llena y la
   prueba en Docker pasa completa.
 
-### 1.7.2 — Demo publicada
+### 1.7.2 — Demo publicada (pasó a la 2.6.1)
 
-- **Modelo:** `sonnet` / `high`
-
-**Prompt:**
-
-```
-Sprint 1.7, sesión 2: ayúdame a publicar la demo. Compara 2 o 3 opciones
-para el backend en contenedor (por ejemplo, un VPS con Docker Compose o un
-servicio administrado de contenedores) y 2 opciones de hosting estático
-para la web, con costo mensual aproximado en pesos y complejidad. Cuando
-elija, escribe el ADR y los archivos y pasos de despliegue en
-docs/src/operacion/despliegue.md. En la demo no existe el proxy de Vite
-(ADR-0031): decide si la web y la API comparten dominio o si la API permite
-el origen de la web con CORS (P-048), y cómo se limita cuántas peticiones
-puede mandar una misma persona (P-064). El hosting debe conservar los
-archivos de la versión anterior: quien tenga la página abierta pide el
-visor 3D por su nombre viejo (P-065). No ejecutes nada que cobre o
-publique sin preguntarme.
-```
-
-- **Terminada cuando:** abres la demo desde tu celular.
+Esta sesión ya no se hace aquí. El 2026-12-25 Benjamín decidió trabajar solo en local; publicar la web quedó en la
+sesión 2.6.1, junto con el despliegue de producción. Después de la 1.7.1b sigue la 1.7.3.
 
 ### 1.7.3 — Cierre de la fase 1
 
@@ -787,6 +769,7 @@ Y al final:
 ```
 Revisa el criterio de terminado de la fase 1 en docs/src/plan.md punto por
 punto, con evidencia (resultados de pruebas, tiempos medidos, línea base).
+El tiempo de menos de 2 segundos sale de la medición del celular (P-066).
 Dime claramente si la fase 1 está terminada o qué falta. Si está
 terminada, actualiza la hoja de ruta y la sección Estado de CLAUDE.md.
 ```
@@ -1153,12 +1136,34 @@ Después: `/cerrar-sprint 2.5`.
 **Prompt:**
 
 ```
-Sprint 2.6, sesión 1: prepara el despliegue de producción en un VPS con
-Docker Compose: API, PostgreSQL, un proxy con HTTPS automático, variables
-de entorno de producción y firewall. Escribe
-docs/src/operacion/produccion.md paso a paso. No ejecutes nada en el
-servidor sin mostrarme el comando y esperar mi confirmación.
+Sprint 2.6, sesión 1: prepara el despliegue de producción de la web y la
+API en un VPS con Docker Compose: web, API, PostgreSQL, un proxy con HTTPS
+automático, variables de entorno de producción y firewall. Es la primera
+vez que se publica: incluye lo que quedó pendiente de la sesión 1.7.2
+(P-068).
+
+Primero confirma conmigo el proveedor, el dominio y quién puede entrar.
+Parte de lo investigado en P-068, revisa otra vez los precios y dame el
+costo mensual aproximado en pesos. Cuando elija, escribe el ADR.
+
+El plan también resuelve:
+- Que la web pueda leer las respuestas de la API: en producción no existe
+  el proxy de Vite (ADR-0031). Decide entre un mismo dominio y CORS (P-048).
+- Cuántas peticiones de cálculo puede mandar una misma persona (P-064).
+  Si agrega un código de error, primero en openapi.yaml.
+- Conservar los archivos de la versión anterior de la web: quien tenga la
+  página abierta pide el visor 3D por su nombre viejo (P-065).
+
+Escribe docs/src/operacion/produccion.md paso a paso. No ejecutes nada en
+el servidor, ni nada que cobre o publique, sin mostrarme el comando y
+esperar mi confirmación.
+
+Al terminar, repite con internet la medición de la fase 1: el CS-001 desde
+el celular con datos móviles, en menos de 2 segundos.
 ```
+
+- **Terminada cuando:** abres la web publicada desde tu celular con datos móviles y muestra el CS-001 en menos de 2
+  segundos.
 
 ### 2.6.2 — Respaldos y restauración
 
