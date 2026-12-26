@@ -15,6 +15,9 @@ import { type ParseResult, parseDocument } from "./schema.ts";
 /** Diferencia máxima entre la ocupación del plan y la calculada (el contrato la fija en 0,0001). */
 const utilizationTolerance = 1e-4;
 
+/** Parte de la base que debe ir apoyada, en porcentaje, si la entrada no lo dice (`default` del contrato). */
+const defaultMinSupportPercent = 70;
+
 /** Una colocación con lo que hace falta para revisarla. */
 interface PlacedPiece {
   /** JSON Pointer de la colocación: `/placements/3`. */
@@ -124,7 +127,7 @@ function checkPlan(input: EngineInput, plan: PlanLists, metrics: Metrics | undef
   }
   for (const piece of pieces) checkPlacement(piece, input.container, report);
   checkOverlaps(pieces, report);
-  checkSupport(pieces, input.container, report);
+  checkSupport(pieces, input, report);
 
   const loadedKg = pieces.reduce((sum, { item }) => sum + (item?.weightKg ?? 0), 0);
   if (loadedKg > input.container.maxPayloadKg) {
@@ -227,12 +230,14 @@ function checkOverlaps(pieces: readonly PlacedPiece[], report: Report): void {
 }
 
 /**
- * Cada pieza está en el piso de su tramo o apoyada en otra, y nada queda sobre una pieza no apilable.
+ * Cada pieza está en el piso de su tramo o tiene apoyada la parte mínima de su base, y nada queda sobre una pieza no
+ * apilable.
  *
- * **Por qué así:** flotar es no tener **ningún** apoyo (ADR-0025 y ADR-0027). El apoyo mínimo por porcentaje
- * llega en el sprint 2.1.
+ * **Por qué así:** no tener **ningún** apoyo (`FLOATING`) y tener poco (`INSUFFICIENT_SUPPORT`) son códigos distintos
+ * porque la causa suele serlo: una posición equivocada o una pieza que vuela de más (ADR-0035).
  */
-function checkSupport(pieces: readonly PlacedPiece[], container: Container, report: Report): void {
+function checkSupport(pieces: readonly PlacedPiece[], { container, minSupportPercent }: EngineInput, report: Report): void {
+  const minimum = minSupportPercent ?? defaultMinSupportPercent;
   // Piezas agrupadas por la altura de su cara de arriba: solo esas pueden sostener a otra que empieza ahí.
   const byTop = new Map<number, PlacedPiece[]>();
   for (const piece of pieces) {
@@ -252,8 +257,18 @@ function checkSupport(pieces: readonly PlacedPiece[], container: Container, repo
     }
     // Sin tramo no hay piso contra qué comparar; eso ya lo reportó checkPlacement.
     const section = container.sections.find(({ id }) => id === placement.sectionId);
-    if (section && box.y > section.yMm && below.length === 0) {
+    if (!section || box.y <= section.yMm) continue;
+    if (below.length === 0) {
       report("FLOATING", path, `flota a ${box.y - section.yMm} mm del piso, sin nada debajo`);
+      continue;
+    }
+    const base = box.dx * box.dz;
+    const supported = below.reduce((sum, other) => sum + sharedFootprint(box, other.box), 0);
+    // Se multiplica en lugar de dividir: con enteros, justo en el límite no hay redondeo.
+    if (supported * 100 < minimum * base) {
+      // Hacia abajo y con un decimal: 69,96 % no se debe leer como 70 %.
+      const percent = String(Math.floor((supported * 1000) / base) / 10).replace(".", ",");
+      report("INSUFFICIENT_SUPPORT", path, `apoya ${percent} % de su base y el mínimo es ${minimum} %`);
     }
   }
 }

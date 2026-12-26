@@ -42,6 +42,7 @@ func TestDecodeInputRejectsEachInvalidExample(t *testing.T) {
 		"schema/zero-length.json":           ErrOutOfRange,
 		"schema/zero-payload.json":          ErrOutOfRange,
 		"schema/zero-quantity.json":         ErrOutOfRange,
+		"schema/zero-support.json":          ErrOutOfRange,
 		"semantic/door-with-overhang.json":  ErrDoorWithOverhang,
 		"semantic/duplicate-item-id.json":   ErrDuplicateID,
 	}
@@ -131,7 +132,7 @@ func TestDecodeInputRejectsWhatEncodingJSONWouldAccept(t *testing.T) {
 		},
 		{
 			name:  "llave repetida",
-			raw:   `{"schemaVersion":"0.2.0","schemaVersion":"0.2.0","container":{},"items":[]}`,
+			raw:   `{"schemaVersion":"0.3.0","schemaVersion":"0.3.0","container":{},"items":[]}`,
 			kind:  ErrMalformedJSON,
 			inMsg: "repetida",
 		},
@@ -197,7 +198,7 @@ func TestDecodeInputExplainsBadJSONInSpanish(t *testing.T) {
 		{name: "texto en un objeto", edit: func(doc map[string]any) { doc["container"] = "x" }, path: "container", message: "un objeto"},
 		{name: "una lista en lugar del documento", raw: `[1]`, path: "(raíz)", message: "un objeto"},
 		{name: "faltan los dos puntos", raw: `{"schemaVersion" 1}`, path: "schemaVersion", message: "cerca del byte 18"},
-		{name: "coma de más", raw: `{"schemaVersion":"0.2.0",}`, path: "(raíz)", message: "cerca del byte 25"},
+		{name: "coma de más", raw: `{"schemaVersion":"0.3.0",}`, path: "(raíz)", message: "cerca del byte 25"},
 		{name: "cortado", raw: `{`, path: "(raíz)", message: "incompleto"},
 	}
 	for _, tt := range tests {

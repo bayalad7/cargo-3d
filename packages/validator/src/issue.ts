@@ -20,6 +20,7 @@ export type IssueCode =
   | "DOOR_TOO_SMALL"
   | "OVERLAP"
   | "FLOATING"
+  | "INSUFFICIENT_SUPPORT"
   | "ON_NON_STACKABLE"
   // Plan: peso y cuentas.
   | "OVERWEIGHT"

@@ -10,7 +10,7 @@ import (
 const (
 	maxIDLength          = 64
 	maxDescriptionLength = 200 // en caracteres
-	maxSections          = 1   // v0.2.0 (P-012 lo sube)
+	maxSections          = 1   // uno solo por ahora (P-012 lo sube)
 	maxReviewedSections  = 10  // cuántos tramos se revisan a lo más, aunque vengan más
 )
 
@@ -23,7 +23,8 @@ const (
 // Revisa, en este orden: la versión del contrato, el equipo (id, descripción,
 // tramos, puerta, carga útil, tara, que no haya puerta con margen y que los
 // tramos no se encimen) y cada pieza (id, descripción, medidas, peso, cantidad,
-// orientaciones y campos reservados). Cada regla agrega un FieldError y sigue.
+// orientaciones y campos reservados); al final, el apoyo mínimo. Cada regla
+// agrega un FieldError y sigue.
 //
 // # Por qué así
 //
@@ -60,6 +61,8 @@ func (in EngineInput) Validate() error {
 			seen[item.ID] = i
 		}
 	}
+
+	v.optionalRange("minSupportPercent", in.MinSupportPercent, 1, 100)
 
 	// Go: si se regresara v.result() de tipo *ValidationError directamente,
 	// un puntero nil dentro de una interfaz error NO es igual a nil (ver

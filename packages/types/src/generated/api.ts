@@ -51,7 +51,7 @@ export interface components {
             status: string;
             /**
              * @description Versión del contrato del motor.
-             * @example 0.2.0
+             * @example 0.3.0
              */
             engineVersion: string;
         };

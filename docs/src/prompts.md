@@ -947,8 +947,8 @@ y el ADR. Sin código.
 Sprint 2.2, sesión 2: implementa la metaheurística elegida, primero SIN
 concurrencia. Usa un generador aleatorio con semilla configurable para que
 los resultados se puedan repetir. Tiempo límite respetando context.
-Compara contra la línea base del sprint 1.4 y registra los resultados en la
-bitácora. Primero propón el plan.
+Compara contra la línea base más reciente de engine/baseline/ (con las
+restricciones del sprint 2.1) y registra los resultados en la bitácora. Primero propón el plan.
 ```
 
 ### 2.2.3 — Paralelo con goroutines

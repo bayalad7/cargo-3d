@@ -101,7 +101,7 @@ prueba falla.
 ## Los tramos
 
 El espacio de carga es una lista de **tramos** (`sections`), cada uno una caja con su esquina mínima y sus medidas.
-En la versión 0.2.0 hay uno solo, casi siempre en `(0, 0, 0)`. Sus coordenadas y las de las piezas usan el **mismo
+Por ahora hay uno solo, casi siempre en `(0, 0, 0)`. Sus coordenadas y las de las piezas usan el **mismo
 origen**, el del equipo. Por eso, en un open top cargado por el techo, el tramo empieza en `xMm = 109`,
 `zMm = 49`: es la abertura del techo, centrada en el interior.
 

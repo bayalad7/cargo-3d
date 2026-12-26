@@ -12,13 +12,6 @@ import (
 // docs/src/conceptos/puntos-extremos.md; los comentarios citan sus secciones
 // (§1, §2…).
 
-// placedBox es una caja ya colocada en la pasada, con lo único de su pieza que
-// importa para poner algo encima: si se puede apilar.
-type placedBox struct {
-	box       Box
-	stackable bool
-}
-
 // packer guarda el estado de una pasada: el espacio, los puntos extremos
 // vivos, lo que ya se colocó y el plan que se va armando.
 //
@@ -28,8 +21,7 @@ type placedBox struct {
 // que tienen receptor de puntero (*packer): con receptor por valor cambiarían
 // una copia y el cambio se perdería (capítulo 06 de la guía).
 type packer struct {
-	// section es el tramo donde se acomoda (uno solo en la versión 0.2.0 del
-	// contrato).
+	// section es el tramo donde se acomoda (uno solo por ahora).
 	section Section
 
 	// nominal es la caja del tramo sin margen; space, con su margen
@@ -48,7 +40,11 @@ type packer struct {
 	points []Point
 
 	// placed son las cajas colocadas, en el orden en que se colocaron.
-	placed []placedBox
+	placed []placedPiece
+
+	// constraints son las reglas del patio que se consultan por cada candidata,
+	// en orden (constraint.go).
+	constraints []constraint
 
 	// plan es el resultado de la pasada.
 	plan LoadPlan
@@ -61,20 +57,24 @@ type packer struct {
 	// noFit es el id de la última pieza para la que no hubo lugar, o "" si
 	// desde entonces se colocó algo. Mientras no cambie lo colocado, otra
 	// unidad igual tampoco cabe, y no hace falta buscarle lugar (P-033).
-	noFit string
+	// noFitReason es el motivo que se le dio, el mismo para las que siguen.
+	noFit       string
+	noFitReason UnplacedReason
 }
 
-// newPacker prepara una pasada vacía en el tramo section del equipo c.
+// newPacker prepara una pasada vacía en el tramo section del equipo c, con las
+// restricciones que se van a respetar.
 //
 // Los puntos iniciales son la esquina mínima del tramo y, si hay margen
 // izquierdo, la esquina del margen (§1, «Puntos iniciales»): sin ella, una
 // pieza más ancha que el tramo nunca podría rebasar por los dos lados.
-func newPacker(c Container, section Section) *packer {
+func newPacker(c Container, section Section, constraints []constraint) *packer {
 	p := &packer{
 		section:      section,
 		nominal:      section.Box(),
 		space:        section.marginBox(),
 		maxPayloadKG: c.MaxPayloadKG,
+		constraints:  constraints,
 		plan:         NewLoadPlan(c.ID),
 	}
 
@@ -100,7 +100,7 @@ func newPacker(c Container, section Section) *packer {
 //
 //  1. si la revisión previa ya dio un motivo, ese;
 //  2. si el peso que queda no alcanza, WEIGHT_LIMIT_REACHED;
-//  3. si ningún punto tiene una candidata válida, NO_SPACE_AVAILABLE;
+//  3. si ningún punto tiene una candidata válida, el motivo que da best;
 //  4. si no, se coloca en la mejor candidata y se actualizan los puntos.
 //
 // Buscar lugar para una unidad que no cabe es lo más caro, porque recorre
@@ -128,14 +128,14 @@ func (p *packer) pack(u unit, orientations []Orientation, reason UnplacedReason)
 
 	// Los ids no están vacíos (Validate), así que "" nunca coincide.
 	if p.noFit == it.ID {
-		p.plan.AddUnplaced(it.ID, 1, ReasonNoSpaceAvailable)
+		p.plan.AddUnplaced(it.ID, 1, p.noFitReason)
 		return
 	}
 
-	cand, oog, found := p.best(it, orientations)
-	if !found {
-		p.noFit = it.ID
-		p.plan.AddUnplaced(it.ID, 1, ReasonNoSpaceAvailable)
+	cand, oog, noFitReason := p.best(it, orientations)
+	if noFitReason != "" {
+		p.noFit, p.noFitReason = it.ID, noFitReason
+		p.plan.AddUnplaced(it.ID, 1, noFitReason)
 		return
 	}
 
@@ -145,8 +145,15 @@ func (p *packer) pack(u unit, orientations []Orientation, reason UnplacedReason)
 // best busca la mejor candidata para la pieza it (§2): la primera candidata
 // válida dentro del tramo nominal, recorriendo los puntos en orden (x, y, z) y
 // las orientaciones en el orden dado. Si no hay ninguna normal, la primera
-// válida que rebasa. Regresa la candidata, si rebasa (oog) y si encontró
-// alguna (found).
+// válida que rebasa. Regresa la candidata y si rebasa (oog); o, si no hay
+// ninguna, el motivo (reason), que está vacío cuando sí hay.
+//
+// # Qué motivo da
+//
+// El de la restricción que rechazó a la candidata que llegó más lejos: las
+// restricciones se consultan en orden, así que rechazar en la última quiere
+// decir que las anteriores sí se cumplían en ese lugar. Si ninguna candidata
+// llegó a las restricciones, NO_SPACE_AVAILABLE.
 //
 // # Por qué así
 //
@@ -158,21 +165,33 @@ func (p *packer) pack(u unit, orientations []Orientation, reason UnplacedReason)
 // Que sea una función aparte permite salir de los dos ciclos (puntos y
 // candidatas) con un return en cuanto aparece la ganadora, sin etiquetas ni
 // variables de control.
-func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate, oog bool, found bool) {
+func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate, oog bool, reason UnplacedReason) {
 	// fallback es la primera candidata válida que rebasa, por si no aparece
-	// ninguna normal. Go: los valores de regreso con nombre (cand, oog, found)
-	// nacen en su valor cero, como variables normales.
+	// ninguna normal. Go: los valores de regreso con nombre (cand, oog,
+	// reason) nacen en su valor cero, como variables normales.
 	var fallback Candidate
 	haveFallback := false
 	stackable := it.IsStackable()
 
+	// furthest es cuántas restricciones cumplió, a lo más, una candidata
+	// rechazada; −1 mientras no se haya rechazado ninguna.
+	furthest := -1
+	reason = ReasonNoSpaceAvailable
+
 	for _, pt := range p.points {
 		for _, c := range it.candidatesIn(pt, p.space, orientations) {
-			if !p.valid(c.Box, stackable) {
+			next := placedPiece{box: c.Box, stackable: stackable}
+			if !p.valid(next) {
+				continue
+			}
+			if passed, rejected := p.checkConstraints(next); rejected != "" {
+				if passed > furthest {
+					furthest, reason = passed, rejected
+				}
 				continue
 			}
 			if c.Box.ContainedIn(p.nominal) {
-				return c, false, true
+				return c, false, ""
 			}
 			if !haveFallback {
 				fallback, haveFallback = c, true
@@ -180,18 +199,31 @@ func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate,
 		}
 	}
 
-	return fallback, haveFallback, haveFallback
+	if haveFallback {
+		return fallback, true, ""
+	}
+	return Candidate{}, false, reason
 }
 
-// valid dice si la caja b puede ocupar su lugar (§2, reglas 3 a 5; las reglas
-// 1 y 2 ya las garantizan precheckItem y candidatesIn). stackable dice si la
-// pieza nueva acepta carga encima:
+// checkConstraints consulta las restricciones en orden y se detiene en la
+// primera que rechaza a next. Regresa cuántas se cumplieron antes y el motivo,
+// que está vacío si se cumplen todas.
+func (p *packer) checkConstraints(next placedPiece) (int, UnplacedReason) {
+	for i, c := range p.constraints {
+		if reason := c.Check(p.placed, next); reason != "" {
+			return i, reason
+		}
+	}
+	return len(p.constraints), ""
+}
+
+// valid dice si next puede ocupar su lugar sin tomar en cuenta las
+// restricciones (§2, reglas 3 y 5; la 1 y la 2 ya las garantizan precheckItem y
+// candidatesIn, y la 4 es la restricción de apoyo, minSupport):
 //
-//   - no se encima con ninguna caja colocada;
-//   - si no está en el piso del tramo, se apoya en algo (contacto mayor que
-//     cero): nada flota del todo;
-//   - ninguna de las cajas en que se apoya es no apilable;
-//   - si b no es apilable, ninguna caja ya colocada queda apoyada en ella.
+//   - no se encima con ninguna pieza colocada;
+//   - no se apoya en ninguna que no sea apilable;
+//   - si next no es apilable, ninguna ya colocada queda apoyada en ella.
 //
 // # Por qué así
 //
@@ -199,38 +231,21 @@ func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate,
 // hacia arriba: una puede quedar volada y otra entrar después en el hueco de
 // abajo. Si mide justo lo que el hueco, la de arriba queda apoyada en ella. Lo
 // encontró el banco de pruebas en 11 de 24 000 entradas al azar (ADR-0028).
-func (p *packer) valid(b Box, stackable bool) bool {
+//
+// Las dos reglas de apilado pasan a ser una restricción en la sesión 2.1.3.
+func (p *packer) valid(next placedPiece) bool {
 	for _, q := range p.placed {
-		if b.Intersects(q.box) {
+		if next.box.Intersects(q.box) {
 			return false
 		}
-		// Contact va al revés que abajo: cuánto se apoya la caja ya colocada
-		// (q) en la nueva (b). Se revisa también cuando b va en el piso.
-		if !stackable && q.box.Contact(b) > 0 {
+		if !q.stackable && next.box.Contact(q.box) > 0 {
+			return false
+		}
+		if !next.stackable && q.box.Contact(next.box) > 0 {
 			return false
 		}
 	}
-
-	// En el piso no hace falta revisar en qué se apoya b.
-	if b.YMM == p.space.YMM {
-		return true
-	}
-
-	// support suma el área en que b se apoya. Las reglas 4 y 5 salen del
-	// mismo recorrido de Contact.
-	var support int64
-	for _, q := range p.placed {
-		area := b.Contact(q.box)
-		if area == 0 {
-			continue
-		}
-		if !q.stackable {
-			return false
-		}
-		support += area
-	}
-
-	return support > 0
+	return true
 }
 
 // place coloca la unidad u en la candidata cand: la agrega al plan y a las
@@ -251,7 +266,7 @@ func (p *packer) place(u unit, cand Candidate, oog bool) {
 		Orientation: cand.Orientation,
 		OutOfGauge:  oog,
 	})
-	p.placed = append(p.placed, placedBox{box: b, stackable: u.item.IsStackable()})
+	p.placed = append(p.placed, placedPiece{box: b, stackable: u.item.IsStackable()})
 	p.noFit = "" // cambió lo colocado: lo que no cabía puede caber ahora
 	p.loadedKG += u.item.WeightKG
 	p.loadedVolumeMM3 += b.DXMM * b.DYMM * b.DZMM

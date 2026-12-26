@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "container": {
     "id": "c-camioneta-1-5t",
     "description": "Camioneta 1,5 t con caja seca, equipo de la empresa simulado (ADR-0020)",

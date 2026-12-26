@@ -42,7 +42,7 @@ genético que prueba distintos órdenes de piezas y se queda con el mejor result
 | Dimensiones y no traslape | Ninguna pieza se sale ni se encima con otra | 1 |
 | Orientaciones permitidas | "Este lado arriba" | 1 |
 | Peso máximo del contenedor | Carga útil de un 40' HC | 1 |
-| Apoyo / estabilidad | Nada queda "flotando" | 2 |
+| [Apoyo / estabilidad](restricciones.md#apoyo-sesión-212) | Nada queda "flotando" ni volando de más | 2 |
 | Apilabilidad y peso sobre una pieza | No poner tarimas pesadas sobre cajas frágiles | 2 |
 | Orden de descarga por destino | Lo de la última parada va al fondo | 2 |
 | Reparto de peso por eje | Pesos por eje según la NOM-012 | 2 |

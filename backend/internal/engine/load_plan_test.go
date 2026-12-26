@@ -17,7 +17,7 @@ func TestNewLoadPlanEncodesEmptyListsAsArrays(t *testing.T) {
 	}
 	text := string(data)
 
-	for _, want := range []string{`"schemaVersion":"0.2.0"`, `"containerId":"c-20dv"`, `"placements":[]`, `"unplaced":[]`} {
+	for _, want := range []string{`"schemaVersion":"0.3.0"`, `"containerId":"c-20dv"`, `"placements":[]`, `"unplaced":[]`} {
 		// strings.Contains dice si un texto contiene a otro.
 		if !strings.Contains(text, want) {
 			t.Errorf("falta %s en %s", want, text)

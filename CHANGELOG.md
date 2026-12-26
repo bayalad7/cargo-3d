@@ -8,9 +8,16 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 
 ### Agregado
 - Diseño de las restricciones del patio (apoyo, apilado, orden de descarga y peso por eje): concepto y ADR-0035. El motor
-  todavía no las aplica.
+  ya aplica el apoyo; las otras tres, todavía no.
+- Apoyo mínimo: ninguna pieza queda con menos del 70 % de su base apoyada, o del porcentaje que diga `minSupportPercent`
+  (contrato del motor 0.3.0, API 0.4.0). El validador lo revisa con `INSUFFICIENT_SUPPORT`.
 
 ### Cambiado
+- Una entrada con `schemaVersion` 0.2.0 ya no se acepta: ahora es 0.3.0.
+- Con el apoyo mínimo, la ocupación media de las cargas académicas BR baja de 79,83 a 76,96 %.
+- La web explica «no queda un hueco con apoyo suficiente» donde decía «ya no hay espacio».
+- Las pruebas de Go se corren con `-count=1`: sin él se podía repetir un resultado guardado aunque cambiaran los fixtures
+  o los contratos.
 - Los comandos para publicar una versión van unidos con `&&`: si un paso falla, no se etiqueta ni se sube nada más.
 
 ## [0.1.0] - 2026-12-25

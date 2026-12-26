@@ -8,7 +8,7 @@
  */
 export type Orientation = "LWH" | "WLH" | "LHW" | "HLW" | "WHL" | "HWL";
 /**
- * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (apilado, ejes, centro de gravedad) se agregan cuando existan.
+ * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (apilado, ejes, centro de gravedad) se agregan cuando existan.
  */
 export type UnplacedReason =
   | "EXCEEDS_DIMENSIONS"
@@ -47,7 +47,7 @@ export interface EngineInput {
   /**
    * Versión de este contrato. Si no coincide con la del motor, la entrada se rechaza.
    */
-  schemaVersion: "0.2.0";
+  schemaVersion: "0.3.0";
   container: Container;
   /**
    * Piezas por acomodar. Cada elemento es un tipo de pieza con su cantidad. Los ids no se pueden repetir (lo revisa la validación del motor; JSON Schema no puede expresarlo).
@@ -55,6 +55,10 @@ export interface EngineInput {
    * @minItems 1
    */
   items: CargoItem[];
+  /**
+   * Qué parte de su base debe tener apoyada, como mínimo, una pieza que no va en el piso, en porcentaje. Se suman todas las piezas en que se apoya. Con más de 50, una pieza con el peso parejo no se voltea al ponerla; 70 deja un margen (supuesto por validar en patio). Ver ADR-0035.
+   */
+  minSupportPercent?: number;
 }
 /**
  * El equipo donde se acomoda la carga: contenedor marítimo, caja seca o plataforma. Al motor solo le importan su geometría y sus límites; la categoría del equipo vive en el catálogo, no aquí.
@@ -69,7 +73,7 @@ export interface Container {
    */
   description?: string;
   /**
-   * Espacios de carga del equipo, cada uno como una caja alineada a los ejes. Un contenedor o una caja seca tienen un solo tramo; una plataforma escalonada o de doble caída tendrá varios. En la versión 0.2.0 solo se acepta un tramo; subir el límite después es compatible.
+   * Espacios de carga del equipo, cada uno como una caja alineada a los ejes. Un contenedor o una caja seca tienen un solo tramo; una plataforma escalonada o de doble caída tendrá varios. Hoy solo se acepta un tramo; subir el límite después es compatible.
    *
    * @minItems 1
    * @maxItems 1
@@ -208,7 +212,7 @@ export interface LoadPlan {
   /**
    * Versión del contrato con que se generó el plan.
    */
-  schemaVersion: "0.2.0";
+  schemaVersion: "0.3.0";
   /**
    * El id del equipo de la entrada.
    */

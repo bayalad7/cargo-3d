@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "containerId": "c-48fb",
   "placements": [
     { "itemId": "viga", "instance": 0, "sectionId": "main", "xMm": 0, "yMm": 0, "zMm": 0, "dxMm": 9000, "dyMm": 400, "dzMm": 300, "orientation": "LWH" },

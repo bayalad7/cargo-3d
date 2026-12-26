@@ -127,6 +127,7 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 		"equipo con puerta": 0, "equipo con margen": 0, "tramo fuera del origen": 0,
 		"pieza no apilable colocada": 0, "pieza con giros limitados": 0,
 		"pieza sobre otra": 0, "pieza sobredimensionada": 0,
+		"apoyo mínimo indicado": 0, "pieza que vuela sobre su apoyo": 0,
 		string(engine.ReasonExceedsDimensions): 0, string(engine.ReasonExceedsDoor): 0,
 		string(engine.ReasonExceedsMaxWeight): 0, string(engine.ReasonWeightLimitReached): 0,
 		string(engine.ReasonNoSpaceAvailable): 0,
@@ -138,6 +139,9 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 			t.Fatalf("entrada %d: %v", n, err)
 		}
 
+		if in.MinSupportPercent != nil {
+			counts["apoyo mínimo indicado"]++
+		}
 		section := in.Container.Sections[0]
 		if in.Container.Door != nil {
 			counts["equipo con puerta"]++
@@ -161,6 +165,13 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 			}
 			if p.YMM > section.YMM {
 				counts["pieza sobre otra"]++
+				var supported int64
+				for _, below := range plan.Placements {
+					supported += p.Box().Contact(below.Box())
+				}
+				if supported < p.DXMM*p.DZMM {
+					counts["pieza que vuela sobre su apoyo"]++
+				}
 			}
 			if p.OutOfGauge {
 				counts["pieza sobredimensionada"]++

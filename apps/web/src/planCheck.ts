@@ -36,6 +36,7 @@ const TITLES: Readonly<Record<IssueCode, string>> = {
   DOOR_TOO_SMALL: "No pasa por la puerta",
   OVERLAP: "Piezas encimadas",
   FLOATING: "Pieza en el aire",
+  INSUFFICIENT_SUPPORT: "Pieza con poco apoyo",
   ON_NON_STACKABLE: "Carga sobre una pieza no apilable",
   OVERWEIGHT: "Sobrepeso",
   INSTANCE_OUT_OF_RANGE: "Más piezas que las capturadas",

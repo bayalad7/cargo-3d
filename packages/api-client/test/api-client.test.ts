@@ -84,7 +84,7 @@ test.each([
 export function wrongUsesDoNotCompile(): void {
   const { api } = fakeApi(200, plan);
   // @ts-expect-error faltan el equipo y las piezas
-  void api.POST("/plans/optimize", { body: { schemaVersion: "0.2.0" } });
+  void api.POST("/plans/optimize", { body: { schemaVersion: "0.3.0" } });
   // @ts-expect-error esa ruta no está en el contrato
   void api.POST("/plans/optimise", { body: input });
   // @ts-expect-error /plans/optimize solo acepta POST

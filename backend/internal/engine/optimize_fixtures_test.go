@@ -19,7 +19,7 @@ import (
 //  2. que el plan sea físicamente posible (checkPlanPhysics), con revisiones
 //     escritas aparte, sin usar el código del algoritmo.
 //
-// Corre los 36 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
+// Corre los 38 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
 // que los de fases posteriores también dan su resultado esperado. Las reglas
 // de texto con "from" posterior a la 1.3 todavía no se exigen; la única desde
 // la 1.3 (CS-024) se revisa en checkCaseRules.
@@ -164,7 +164,8 @@ func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 //   - queda dentro del tramo con su margen, y outOfGauge es true solo si
 //     rebasa el tramo nominal;
 //   - ningún par de cajas se encima;
-//   - nada flota del todo y nada queda encima de una pieza no apilable;
+//   - lo que no va en el piso tiene apoyada la parte mínima de su base, y nada
+//     queda encima de una pieza no apilable;
 //   - el peso cargado no pasa de maxPayloadKg;
 //   - cada unidad aparece exactamente una vez (checkAccounting).
 func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
@@ -176,6 +177,13 @@ func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
 	}
 	section := in.Container.Sections[0]
 	door := in.Container.Door
+
+	// El 70 se escribe aquí otra vez, en lugar de usar el valor del motor: si
+	// alguien lo cambia sin querer, esta revisión lo nota.
+	minSupportPercent := int64(70)
+	if in.MinSupportPercent != nil {
+		minSupportPercent = *in.MinSupportPercent
+	}
 
 	var loaded int64
 	for i, pl := range plan.Placements {
@@ -223,8 +231,9 @@ func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
 				}
 			}
 		}
-		if box.YMM > section.YMM && support == 0 {
-			t.Errorf("%s#%d flota: está en y = %d sin nada abajo", pl.ItemID, pl.Instance, box.YMM)
+		if base := box.DXMM * box.DZMM; box.YMM > section.YMM && support*100 < minSupportPercent*base {
+			t.Errorf("%s#%d está en y = %d y solo apoya %d de los %d mm² de su base; se pide %d %%",
+				pl.ItemID, pl.Instance, box.YMM, support, base, minSupportPercent)
 		}
 	}
 

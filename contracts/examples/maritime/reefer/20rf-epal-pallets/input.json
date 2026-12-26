@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "container": {
     "id": "c-20rf",
     "description": "Contenedor 20' refrigerado (22R1), ejemplo sintético; ficha Hapag-Lloyd. Alto 2159 = alto interior, no línea de carga (Maersk: 2167, otra serie)",

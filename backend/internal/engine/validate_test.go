@@ -202,7 +202,7 @@ func TestSectionsOverlapTouchingIsNotOverlap(t *testing.T) {
 }
 
 // TestValidateReportsOverlappingSections revisa que dos tramos encimados se
-// reporten (además de que la v0.2.0 solo admite uno).
+// reporten (además de que hoy solo se admite uno).
 func TestValidateReportsOverlappingSections(t *testing.T) {
 	in := validInput()
 	in.Container.Door = nil

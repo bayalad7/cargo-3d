@@ -123,7 +123,7 @@ describe("buildInput", () => {
     expect(built).toMatchObject({
       rowKeys: [7, 9],
       input: {
-        schemaVersion: "0.2.0",
+        schemaVersion: "0.3.0",
         container: { id: "20dv", maxPayloadKg: 28130 },
         items: [
           { id: "caja", lengthMm: 100, widthMm: 200, heightMm: 300, weightKg: 5, quantity: 4 },

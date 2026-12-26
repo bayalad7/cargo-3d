@@ -35,7 +35,7 @@ Tubería de acero para una obra; un tramo viene de 16,5 m.
 ## Por qué
 
 - 2 × 1 200 = 2 400 ≤ 2 590 y 4 × 600 = 2 400 ≤ 2 772.
-- 16 500 > 16 154 y el contrato 0.2.0 no tiene vuelo trasero.
+- 16 500 > 16 154 y el contrato no tiene vuelo trasero.
 
 ## Qué validar con datos reales
 

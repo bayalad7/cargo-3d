@@ -10,10 +10,10 @@ import (
 
 // testPacker arma un packer en un tramo de 1 000 × 500 × 500 (largo, ancho,
 // alto) con las cajas ya colocadas que se le pasen, para probar las piezas de
-// la pasada por separado.
-func testPacker(placed ...placedBox) *packer {
+// la pasada por separado. No trae restricciones: cada prueba pone las suyas.
+func testPacker(placed ...placedPiece) *packer {
 	c := Container{ID: "mini", Sections: []Section{{ID: "main", LengthMM: 1000, WidthMM: 500, HeightMM: 500}}, MaxPayloadKG: 1000}
-	p := newPacker(c, c.Sections[0])
+	p := newPacker(c, c.Sections[0], nil)
 	p.placed = placed
 	return p
 }
@@ -23,7 +23,7 @@ func testPacker(placed ...placedBox) *packer {
 // cercana que tenga en el camino.
 func TestProjectPointStopsAtWallOrBox(t *testing.T) {
 	// a ocupa x 0-600, y 0-200, z 0-500 (la pieza a del ejemplo de §7).
-	a := placedBox{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}}
+	a := placedPiece{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}}
 	p := testPacker(a)
 
 	tests := []struct {
@@ -79,17 +79,18 @@ func TestProjectPointStopsAtWallOrBox(t *testing.T) {
 	}
 }
 
-// TestCandidateIsRejectedWhenFloatingOrOnNonStackable revisa las reglas 3 a 5
-// de §2 (packer.valid).
-func TestCandidateIsRejectedWhenFloatingOrOnNonStackable(t *testing.T) {
-	stackable := placedBox{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}, stackable: true}
-	fragile := placedBox{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}, stackable: false}
+// TestCandidateIsRejectedWhenOverlappingOrOnNonStackable revisa las reglas 3 y 5
+// de §2 (packer.valid). La 4, que nada flota, es la restricción de apoyo
+// (support_test.go).
+func TestCandidateIsRejectedWhenOverlappingOrOnNonStackable(t *testing.T) {
+	stackable := placedPiece{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}, stackable: true}
+	fragile := placedPiece{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}, stackable: false}
 	// raised está volada: su cara de abajo queda en y = 300.
-	raised := placedBox{box: Box{YMM: 300, DXMM: 600, DYMM: 200, DZMM: 500}, stackable: true}
+	raised := placedPiece{box: Box{YMM: 300, DXMM: 600, DYMM: 200, DZMM: 500}, stackable: true}
 
 	tests := []struct {
 		name         string
-		placed       placedBox
+		placed       placedPiece
 		box          Box
 		nonStackable bool // la pieza nueva no acepta nada encima
 		want         bool
@@ -98,13 +99,12 @@ func TestCandidateIsRejectedWhenFloatingOrOnNonStackable(t *testing.T) {
 		{name: "se encima con a: inválida", placed: stackable, box: Box{XMM: 500, DXMM: 400, DYMM: 300, DZMM: 500}, want: false},
 		{name: "encima de una apilable: válida", placed: stackable, box: Box{YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300}, want: true},
 		{name: "encima de una no apilable: inválida", placed: fragile, box: Box{YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300}, want: false},
-		{name: "en el aire, sin nada abajo: inválida", placed: stackable, box: Box{YMM: 300, DXMM: 400, DYMM: 200, DZMM: 300}, want: false},
 		{
 			// Solo se toca por una arista (x = 600): el contacto es 0.
-			name:   "a la altura de la cara de arriba, pero al lado: flota",
-			placed: stackable,
+			name:   "a la altura de una no apilable, pero al lado: válida",
+			placed: fragile,
 			box:    Box{XMM: 600, YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300},
-			want:   false,
+			want:   true,
 		},
 		{name: "apilable, justo debajo de otra: válida", placed: raised, box: Box{DXMM: 400, DYMM: 300, DZMM: 500}, want: true},
 		{name: "no apilable, justo debajo de otra: inválida", placed: raised, box: Box{DXMM: 400, DYMM: 300, DZMM: 500}, nonStackable: true, want: false},
@@ -116,7 +116,7 @@ func TestCandidateIsRejectedWhenFloatingOrOnNonStackable(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p := testPacker(tt.placed)
-			if got := p.valid(tt.box, !tt.nonStackable); got != tt.want {
+			if got := p.valid(placedPiece{box: tt.box, stackable: !tt.nonStackable}); got != tt.want {
 				t.Errorf("valid(%+v) = %v, quería %v", tt.box, got, tt.want)
 			}
 		})
@@ -131,14 +131,14 @@ func TestAddPointsMatchesHandExample(t *testing.T) {
 	a := Box{DXMM: 600, DYMM: 200, DZMM: 500}
 	b := Box{XMM: 600, DXMM: 400, DYMM: 300, DZMM: 500}
 
-	p.placed = append(p.placed, placedBox{box: a})
+	p.placed = append(p.placed, placedPiece{box: a})
 	p.addPoints(a)
 	want := []Point{{YMM: 200}, {XMM: 600}}
 	if !slices.Equal(p.points, want) {
 		t.Errorf("después de a: puntos = %+v, quería %+v", p.points, want)
 	}
 
-	p.placed = append(p.placed, placedBox{box: b, stackable: true})
+	p.placed = append(p.placed, placedPiece{box: b, stackable: true})
 	p.addPoints(b)
 	want = []Point{{YMM: 200}, {YMM: 300}, {XMM: 600, YMM: 300}}
 	if !slices.Equal(p.points, want) {
@@ -169,7 +169,7 @@ func TestPassPrefersNominalOverMargin(t *testing.T) {
 		},
 	}
 
-	p := newPacker(c, c.Sections[0])
+	p := newPacker(c, c.Sections[0], nil)
 	if want := []Point{{ZMM: -100}, {}}; !slices.Equal(p.points, want) {
 		t.Errorf("puntos iniciales = %+v, quería la esquina del margen y la del tramo %+v", p.points, want)
 	}
@@ -283,12 +283,14 @@ func TestRememberingWhatDidNotFitNeverChangesThePlan(t *testing.T) {
 					rng.Shuffle(len(units), func(i, j int) { units[i], units[j] = units[j], units[i] })
 				}
 
-				got, err := runPass(t.Context(), in.Container, in.Container.Sections[0], units, checks, false)
+				section := in.Container.Sections[0]
+				constraints := activeConstraints(in, section)
+				got, err := runPass(t.Context(), in.Container, section, constraints, units, checks, false)
 				if err != nil {
 					t.Fatal(err)
 				}
 
-				want := newPacker(in.Container, in.Container.Sections[0])
+				want := newPacker(in.Container, section, constraints)
 				for _, u := range units {
 					want.noFit = ""
 					want.pack(u, checks[u.item.ID].useful, checks[u.item.ID].reason)

@@ -15,8 +15,8 @@ import (
 // escogidos para que aparezcan todas las situaciones que el motor distingue:
 // equipos con puerta, plataformas con margen, tramos que no empiezan en el
 // origen, piezas que no caben, que no pasan por la puerta o que agotan el peso,
-// giros limitados y piezas que no aceptan nada encima. TestRandomBankCovers…
-// comprueba que de verdad aparecen.
+// giros limitados, piezas que no aceptan nada encima y varios mínimos de apoyo.
+// TestRandomBankCoversTheHardSituations comprueba que de verdad aparecen.
 //
 // # Por qué así
 //
@@ -44,7 +44,14 @@ func randomInput(seed uint64, n int) engine.EngineInput {
 	for i := range items {
 		items[i] = randomItem(rng, i+1)
 	}
-	return engine.EngineInput{SchemaVersion: engine.Version, Container: container, Items: items}
+	in := engine.EngineInput{SchemaVersion: engine.Version, Container: container, Items: items}
+
+	// Va al final para que el equipo y las piezas de cada número sigan siendo
+	// los mismos que antes de que existiera este campo.
+	if oneIn(rng, 2) {
+		in.MinSupportPercent = new(between(rng, 1, 100))
+	}
+	return in
 }
 
 // randomContainer elige un equipo: contenedor con puerta, plataforma con margen

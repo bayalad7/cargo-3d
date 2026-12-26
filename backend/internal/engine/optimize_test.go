@@ -87,7 +87,8 @@ func runVariant(t *testing.T, in EngineInput, v variant) *packer {
 	}
 	units := expandUnits(in.Items)
 	sortUnits(units, v.order)
-	p, err := runPass(t.Context(), in.Container, in.Container.Sections[0], units, checks, v.reverseOrientations)
+	section := in.Container.Sections[0]
+	p, err := runPass(t.Context(), in.Container, section, activeConstraints(in, section), units, checks, v.reverseOrientations)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -454,6 +455,8 @@ func TestOptimizeKeepsNonStackableOutFromUnderPlacedCargo(t *testing.T) {
 					{ID: "plank", LengthMM: 900, WidthMM: 500, HeightMM: 270, WeightKG: 1, Quantity: 1, AllowedOrientations: upright},
 					{ID: "last", LengthMM: 400, WidthMM: 500, HeightMM: 500, WeightKG: 1, Quantity: 1, AllowedOrientations: upright, Stackable: new(tt.stackable)},
 				},
+				// El tablón apoya 500 de sus 900 mm (55 %), menos que el 70 % por omisión.
+				MinSupportPercent: new(int64(50)),
 			})
 			if err != nil {
 				t.Fatal(err)

@@ -11,7 +11,7 @@ import type { CargoItem, EngineInput, LoadPlan, Metrics, Placement } from "@carg
  */
 export function sampleInput(): EngineInput {
   return {
-    schemaVersion: "0.2.0",
+    schemaVersion: "0.3.0",
     container: {
       id: "c-1",
       maxPayloadKg: 100,
@@ -24,7 +24,7 @@ export function sampleInput(): EngineInput {
 /** El plan correcto para `sampleInput`. Regresa una copia nueva cada vez, para poder romperla sin afectar otras pruebas. */
 export function samplePlan(): LoadPlan {
   return {
-    schemaVersion: "0.2.0",
+    schemaVersion: "0.3.0",
     containerId: "c-1",
     placements: [
       placement("base", 0, [0, 0, 0], [500, 300, 400]),

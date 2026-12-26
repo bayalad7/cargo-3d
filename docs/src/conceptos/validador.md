@@ -57,6 +57,7 @@ entrada y plan ──► 1. contrato ──► 2. entrada ──► 3. plan ─�
 | `DOOR_TOO_SMALL` | Así girada no pasa por la puerta |
 | `OVERLAP` | Ocupa el espacio de otra pieza; tocarse no cuenta |
 | `FLOATING` | No está en el piso ni toca nada debajo |
+| `INSUFFICIENT_SUPPORT` | Toca algo debajo, pero apoya menos de `minSupportPercent` de su base (70 % si no viene) |
 | `ON_NON_STACKABLE` | Está sobre una pieza que no acepta nada encima |
 | `OVERWEIGHT` | La carga pesa más que `maxPayloadKg` |
 | `INSTANCE_OUT_OF_RANGE`, `DUPLICATE_UNIT` | Número de unidad que no existe o repetido |
@@ -68,6 +69,9 @@ entrada y plan ──► 1. contrato ──► 2. entrada ──► 3. plan ─�
 `OVERLAP` y `ON_NON_STACKABLE` salen **una vez por pieza afectada**: `relatedPath` apunta a la primera con la que hay
 problema y el mensaje dice cuántas más hay. Dos piezas encimadas dan dos problemas, uno en cada una. Así la lista no
 crece con el número de parejas, que con 10 000 piezas en el mismo lugar serían casi 50 millones.
+
+El 70 % está escrito aquí y en el motor, a propósito: cada uno tiene su prueba, y la del validador lo compara con el
+contrato.
 
 Las medidas de cada pieza se toman **de la entrada**, no del plan. Si el plan miente en una medida, se reporta, y las
 demás reglas usan la verdadera.
@@ -88,7 +92,7 @@ demás reglas usan la verdadera.
 `pnpm bank` corre el motor y revisa todos sus planes ([ADR-0028](../adr/0028-banco-de-pruebas.md)):
 
 ```text
-engine/fixtures/casos/ (36) ──┐
+engine/fixtures/casos/ (38) ──┐
 engine/fixtures/br/ (1 500) ──┼──► motor (Go) ──► build/bank/plans.jsonl ──► validador ──► pasa o falla
 al azar, semilla (8 000) ─────┘                                                  ▲
         └──────────────────────── la misma entrada, leída aparte ────────────────┘
@@ -128,5 +132,5 @@ versión del motor.
 
 ## Lo que llega después
 
-El apoyo mínimo por porcentaje, el peso que aguanta cada pieza encima, el peso por eje y el orden de descarga llegan
-en el sprint 2.1. Los equipos de varios tramos, en la sesión 2.1.6: ahí se agregan los tramos encimados o repetidos.
+El peso que aguanta cada pieza encima, el orden de descarga y el peso por eje llegan en las sesiones 2.1.3 a 2.1.5.
+Los equipos de varios tramos, en la 2.1.6: ahí se agregan los tramos encimados o repetidos.

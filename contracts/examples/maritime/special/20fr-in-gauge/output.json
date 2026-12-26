@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "containerId": "c-20fr",
   "placements": [
     { "itemId": "generador", "instance": 0, "sectionId": "main", "xMm": 0, "yMm": 0, "zMm": 0, "dxMm": 4000, "dyMm": 2100, "dzMm": 1800, "orientation": "LWH" },

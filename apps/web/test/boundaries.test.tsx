@@ -34,7 +34,7 @@ async function calculateWith(part: string) {
   broken.part = part;
   const api = createApiClient({
     baseUrl: "http://api.test",
-    fetch: async ({ url }) => Response.json(url.endsWith("/health") ? { status: "ok", engineVersion: "0.2.0" } : plan),
+    fetch: async ({ url }) => Response.json(url.endsWith("/health") ? { status: "ok", engineVersion: "0.3.0" } : plan),
   });
   render(<App api={api} />);
   fireEvent.change(screen.getByLabelText("Tipo de equipo"), { target: { value: "20dv" } });

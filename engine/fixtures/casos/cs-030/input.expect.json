@@ -1,0 +1,19 @@
+{
+  "case": "CS-030",
+  "doc": "docs/src/casos/restricciones/apoyo/cs-030-perfiles-que-vuelan-sobre-su-base.md",
+  "variant": "Apoyo mínimo por omisión (70 %)",
+  "phase": "2.1",
+  "validInput": true,
+  "expected": {
+    "placedCount": 1,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 2400,
+    "unplaced": [
+      {
+        "itemId": "perfiles",
+        "quantity": 1,
+        "reason": "NO_SPACE_AVAILABLE"
+      }
+    ]
+  }
+}

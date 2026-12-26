@@ -2,8 +2,8 @@
 
 Que las piezas quepan no basta: el plan tiene que poder cargarse, viajar y descargarse. Este documento describe cómo
 entran al motor cuatro reglas del patio: apoyo, apilado, orden de descarga y peso por eje. Se diseñó en la sesión 2.1.1,
-antes de escribir código; las sesiones 2.1.2 a 2.1.5 lo implementan. La decisión y sus alternativas están en el
-[ADR-0035](../adr/0035-restricciones-del-motor.md).
+antes de escribir código; las sesiones 2.1.2 a 2.1.5 lo implementan. **Ya está en el motor: el apoyo (2.1.2).**
+La decisión y sus alternativas están en el [ADR-0035](../adr/0035-restricciones-del-motor.md).
 
 Usa el vocabulario de [Puntos extremos](puntos-extremos.md): una **candidata** es una pieza puesta en un punto con una
 orientación.
@@ -25,19 +25,17 @@ válida si pongo esta pieza aquí?**
 
 Dos reglas se quedan en el algoritmo porque son geometría y no cambian con la carga: no salirse del equipo y no
 encimarse. Las reglas 4 y 5 de [Puntos extremos §2](puntos-extremos.md) (nada flota, nada encima de lo no apilable)
-pasan a ser las restricciones de apoyo y de apilado.
+pasan a ser las restricciones de apoyo y de apilado. La 5 sigue dentro del algoritmo hasta la sesión 2.1.3.
 
 ## La interfaz
 
-> **Este código todavía no está en el repo.** Se agrega en la sesión 2.1.2.
+Está en `backend/internal/engine/constraint.go`:
 
 ```go
 // placedPiece es una pieza en su lugar, con lo que las restricciones necesitan saber de ella.
 type placedPiece struct {
-	box          Box
-	weightKG     int64
-	maxOnTopKG   int64 // 0 si no es apilable; el máximo de int64 si no tiene límite
-	deliveryStop int64
+	box       Box
+	stackable bool
 }
 
 // constraint es una regla que la carga debe cumplir.
@@ -52,7 +50,10 @@ type constraint interface {
   struct y no cambia. Por eso la misma restricción se podrá usar desde varias goroutines en el sprint 2.2.
 - **En minúscula.** Solo la usa el motor por dentro, igual que `unitOrder`.
 
-Una regla nueva es un tipo con ese método, agregado a la lista de restricciones. El algoritmo no cambia.
+Una regla nueva es un tipo con ese método, agregado a la lista de `activeConstraints`. El algoritmo no cambia.
+
+`placedPiece` crece con cada regla que lo necesite: la 2.1.3 cambia `stackable` por el peso y lo que aguanta encima, y la
+2.1.4 agrega la parada.
 
 ### Dos interfaces opcionales
 
@@ -63,7 +64,8 @@ Rechazar lugares no alcanza para dos reglas. Se comprobó con un prototipo:
 | CS-022, tres entregas | **8 de 24:** las de Colima entran primero, se van al fondo y ya no se puede poner nada delante | 24 de 24, si las piezas se ordenan por parada |
 | CS-023, rollos de acero | **2 de 3:** el tercero sobrecarga el apoyo delantero y no hay puntos más atrás que probar | 3 de 3, si la carga se recorre hacia la puerta |
 
-Por eso una restricción puede tener, además, uno de estos métodos:
+Por eso una restricción podrá tener, además, uno de estos métodos. Todavía no están en el código: `unitSorter` llega en
+la 2.1.4 y `loadShifter` en la 2.1.5.
 
 ```go
 // unitSorter lo cumple una restricción que necesita su propio orden de colocación.
@@ -77,7 +79,7 @@ type loadShifter interface {
 }
 ```
 
-El motor pregunta con una aserción de tipo ([capítulo 07](../aprendizaje/go/07-interfaces.md), §5):
+El motor preguntará con una aserción de tipo ([capítulo 07](../aprendizaje/go/07-interfaces.md), §5):
 
 ```go
 if s, ok := c.(loadShifter); ok {
@@ -113,6 +115,12 @@ El 70 % es un **supuesto**, sin norma que lo respalde: se valida en el periodo d
 aguante un frenado; para eso están los amarres.
 
 Colocar más piezas nunca le quita apoyo a otra, así que basta revisar a la nueva.
+
+**En el código:** `minSupport` en `support.go`. En el piso siempre pasa. El validador hace la misma cuenta aparte y separa
+dos códigos: `FLOATING`, sin nada debajo, e `INSUFFICIENT_SUPPORT`, con menos del mínimo.
+
+**El caso:** [CS-030](../casos/restricciones/apoyo/cs-030-perfiles-que-vuelan-sobre-su-base.md). Unos perfiles apoyan justo
+el 60 % sobre una caja: con 70 no se colocan y con 60 sí.
 
 ### Apilado (sesión 2.1.3)
 
@@ -223,8 +231,9 @@ motivo es el de **la que llegó más lejos**:
 En el contrato, los dos nuevos van después de `NO_SPACE_AVAILABLE` y antes de `TIME_LIMIT_REACHED`. El apoyo y el apilado
 no llevan motivo propio: para quien planea, los dos significan que no hubo dónde ponerla.
 
-El recuerdo de la pieza que no cupo (`packer.noFit`) sigue siendo exacto, porque `Check` solo depende de lo colocado. Pero
-tendrá que recordar también el motivo.
+El recuerdo de la pieza que no cupo (`packer.noFit`) sigue siendo exacto, porque `Check` solo depende de lo colocado. Junto
+a ella se recuerda el motivo (`noFitReason`). Hoy la única restricción es el apoyo, así que el motivo sigue siendo
+`NO_SPACE_AVAILABLE`; `constraint_test.go` prueba la elección con restricciones falsas.
 
 ## Qué cambia en el contrato
 
@@ -248,7 +257,9 @@ distintas, o `AXLE_LIMIT_EXCEEDED` sin apoyos.
 
 ## Cuánto cuesta
 
-Medido con el prototipo en un Apple M4, con muestras cortas (en las cargas grandes, una sola corrida). Sirve para
+### Las cuatro, con el prototipo
+
+Medido en la sesión 2.1.1 en un Apple M4, con muestras cortas (en las cargas grandes, una sola corrida). Sirve para
 comparar columnas, no como línea base: con las restricciones apagadas ya tarda la mitad más que el motor real (3,2 s
 contra 2,1 s con 1 000 piezas distintas).
 
@@ -258,8 +269,8 @@ contra 2,1 s con 1 000 piezas distintas).
 | 1 000 unidades, 100 tipos | 0,53 s | 0,56 s | 0,61 s | 1,9 s | 2,6 s |
 | 1 000 piezas distintas | 3,2 s | 3,5 s | 3,3 s | **7,0 s** | 6,3 s |
 
-Las instancias BR no traen paradas, por eso no hay dato de entrega. Los ejes no costaron tiempo medible, pero en estas cargas nunca rechazaron nada: hay que medirlos otra vez en la 2.1.5. Lo
-mismo pasa con el apilado.
+Las instancias BR no traen paradas, por eso no hay dato de entrega. Los ejes no costaron tiempo medible, pero en estas cargas nunca rechazaron nada: hay que
+medirlos otra vez en la 2.1.5. Lo mismo pasa con el apilado (P-072).
 
 - **Preguntar cuesta poco.** `Check` solo corre con candidatas que ya caben, y cada pregunta recorre las piezas una vez.
   El apilado es la excepción: el prototipo comparaba todas contra todas.
@@ -270,10 +281,41 @@ mismo pasa con el apilado.
 - **`placedPiece` tiene que ser chica.** El prototipo guardaba ahí la pieza completa (`CargoItem`), y ese es casi todo lo
   que cambia en el ciclo más usado: es la causa probable de la mitad más de tiempo.
 
-**En ocupación,** el apoyo mínimo es el que cuesta. Media de las 1 500 instancias BR:
+**En ocupación,** el apoyo mínimo es el que cuesta. Media de las 1 500 instancias BR, también con el prototipo:
 
-| Apoyo mínimo | Más que cero (hoy) | 51 % | **70 %** | 80 % | 100 % |
+| Apoyo mínimo | Más que cero (fase 1) | 51 % | **70 %** | 80 % | 100 % |
 |---|---|---|---|---|---|
 | Ocupación | 79,83 % | 77,87 % | **76,96 %** | 76,27 % | 75,02 % |
 
-Los 36 fixtures de los casos simulados colocan las mismas unidades con cualquiera de esos valores.
+Los 36 fixtures que había entonces colocan las mismas unidades con cualquiera de esos valores.
+
+### El apoyo, en el motor
+
+Medido en la sesión 2.1.2 con `BenchmarkOptimize` (Go 1.27, Apple M4, tres muestras) antes y después del cambio, con 70 %:
+
+| Carga | Tiempo antes | Con apoyo | Ocupación antes | Con apoyo |
+|---|---|---|---|---|
+| CS-001 (21 unidades) | 0,061 ms | 0,061 ms | 99,96 % | 99,96 % |
+| Sintética que cabe completa (100) | 3,6 ms | 5,9 ms | 17,63 % | 17,63 % |
+| BR7, problema 9 (129) | 8,1 ms | 6,3 ms | 82,46 % | 76,37 % |
+| BR1, problema 65 (476) | 55 ms | 49 ms | 86,80 % | 85,97 % |
+| Sintética, 100 tipos de 10 piezas (1 000) | 337 ms | 345 ms | 85,97 % | 84,46 % |
+| Sintética, 1 000 piezas distintas | 2,03 s | 2,15 s | 78,64 % | **69,48 %** |
+
+- **El tiempo sube o baja según la carga,** porque el acomodo es otro. `placedPiece` chica evitó la mitad más de tiempo del
+  prototipo.
+- **La ocupación baja más mientras más variada es la carga.** Lo más probable es que, con alturas
+  distintas, pocas piezas formen una superficie pareja donde apoyar otra.
+
+Media por conjunto de las BR, de 3 tipos de caja (BR1) a 100 (BR15):
+
+| Conjunto | Solo sin flotar | Con 70 % | Diferencia |
+|---|---|---|---|
+| BR1 | 84,34 % | 83,70 % | −0,64 |
+| BR5 | 81,50 % | 80,93 % | −0,57 |
+| BR10 | 77,91 % | 73,60 % | −4,31 |
+| BR15 | 77,07 % | 71,12 % | −5,95 |
+| **Las 1 500** | **79,83 %** | **76,96 %** | **−2,87** |
+
+La línea base es `engine/baseline/2026-12-25-br.csv`. Es contra lo que se comparará la búsqueda del sprint 2.2, que
+puede recuperar parte de lo perdido: hoy el motor no busca superficies parejas, solo rechaza las que no alcanzan.

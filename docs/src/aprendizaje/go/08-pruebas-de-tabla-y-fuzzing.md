@@ -358,10 +358,10 @@ un cambio del algoritmo mejora o empeora:
 
 ```bash
 go run ./backend/cmd/plans -report -random 1      # minuto y medio
-diff engine/baseline/2026-12-24-br.csv build/bank/br.csv
+diff engine/baseline/2026-12-25-br.csv build/bank/br.csv
 ```
 
-El primer comando mide los 36 casos y las 1 500 instancias BR y escribe las tablas en `build/bank/report.md`. El segundo
+El primer comando mide los 38 casos y las 1 500 instancias BR y escribe las tablas en `build/bank/report.md`. El segundo
 muestra qué instancias cambiaron. El CSV guarda piezas y ocupación, **sin tiempos**: así solo cambia si cambian los
 planes, no la computadora.
 
@@ -371,9 +371,12 @@ planes, no la computadora.
 | BR7 | 20 | 80,21 % | 7,71 ms |
 | BR15 | 100 | 77,07 % | 15,21 ms |
 
-Con más variedad de cajas es más difícil llenar el contenedor y se tarda más. La tabla completa está en la
-[bitácora del 24 de diciembre](../../bitacora/2026-12-24-linea-base.md), y es contra lo que se comparará la
-metaheurística del sprint 2.2.
+Con más variedad de cajas es más difícil llenar el contenedor y se tarda más. La tabla es del 24 de diciembre; la
+completa está en la [bitácora de ese día](../../bitacora/2026-12-24-linea-base.md).
+
+**Una línea base se reemplaza cuando cambian las reglas.** Desde la sesión 2.1.2 cada pieza necesita el 70 % de su base
+apoyada, y la ocupación media bajó de 79,83 a 76,96 %. El motor no empeoró: ahora se le pide más. La metaheurística del
+sprint 2.2 se compara con `engine/baseline/2026-12-25-br.csv`.
 
 ## Dónde ver la parte 2 en el código
 

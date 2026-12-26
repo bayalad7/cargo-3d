@@ -182,7 +182,7 @@ Al terminar, al menos una empresa planea sus cargas reales con Cargo 3D cada sem
 
 - [ ] Algoritmo genético o búsqueda local sobre los puntos extremos.
 - [ ] Varios intentos en paralelo con goroutines, con tiempo límite por `context`.
-- [ ] Comparación contra la línea base de la fase 1.
+- [ ] Comparación contra la línea base con las restricciones del sprint 2.1 (`engine/baseline/`, la más reciente).
 - [ ] Guía de Go: capítulo 09.
 
 ### Sprint 2.3 — PostgreSQL y autenticación

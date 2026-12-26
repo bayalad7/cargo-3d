@@ -124,7 +124,8 @@ Quien la llama arma la caja del espacio permitido.
 ## `Contact`: ¿cuánto se apoya?
 
 `top.Contact(below)` es el área, en mm², donde la cara de abajo de `top` descansa sobre la cara de arriba de
-`below`. La estabilidad del sprint 2.1 la usará para saber qué parte de la base de una pieza tiene apoyo.
+`below`. La restricción de apoyo la usa para saber qué parte de la base de una pieza está apoyada
+([Restricciones del patio](restricciones.md#apoyo-sesión-212)).
 
 Primero se revisa la altura: hay contacto solo si `top` empieza justo donde termina `below`
 (`top.YMM == below.YMM + below.DYMM`).

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "container": {
     "id": "c-20ot-door",
     "description": "Open top 20' (22U1) cargado por la puerta, ejemplo sintético; medidas Triton y ONE",

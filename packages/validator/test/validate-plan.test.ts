@@ -1,5 +1,6 @@
 import type { EngineInput, LoadPlan, Placement } from "@cargo-3d/types";
 import { describe, expect, test } from "vitest";
+import contract from "../../../contracts/engine.schema.json" with { type: "json" };
 import { type Issue, type IssueCode, validatePlan } from "../src/index.ts";
 import { item, placement, sampleInput, samplePlan, setMetrics } from "./sample.ts";
 
@@ -139,6 +140,20 @@ const brokenCases: BrokenCase[] = [
     want: ["FLOATING /placements/2"],
   },
   {
+    // top mide 400 de ancho: con 279 apoyados son 69,75 %, menos que el 70 % por omisión.
+    name: "pieza con 1 mm menos del apoyo mínimo por omisión",
+    breakIt: (plan) => (top(plan).zMm = 121),
+    want: ["INSUFFICIENT_SUPPORT /placements/2"],
+  },
+  {
+    name: "pieza con 1 mm menos del apoyo que pide la entrada",
+    breakIt: (plan, input) => {
+      input.minSupportPercent = 100;
+      top(plan).zMm = 1;
+    },
+    want: ["INSUFFICIENT_SUPPORT /placements/2"],
+  },
+  {
     name: "pieza sobre otra que no es apilable",
     breakIt: (_plan, input) => (input.items[0]!.stackable = false),
     want: ["ON_NON_STACKABLE /placements/2"],
@@ -234,7 +249,11 @@ const validCases: Pick<BrokenCase, "name" | "breakIt">[] = [
       input.container.door = { widthMm: 1000, heightMm: 1000 };
       section(input).overhang = { topMm: 0 };
     } },
-  { name: "una pieza apoyada solo en 1 mm (el apoyo mínimo llega en el sprint 2.1)", breakIt: (plan) => (top(plan).zMm = 399) },
+  { name: "una pieza con justo el apoyo mínimo por omisión (70 %)", breakIt: (plan) => (top(plan).zMm = 120) },
+  { name: "una pieza con justo el apoyo que pide la entrada (1 %)", breakIt: (plan, input) => {
+      input.minSupportPercent = 1;
+      top(plan).zMm = 396;
+    } },
   { name: "una carga que pesa justo el máximo", breakIt: (plan, input) => {
       input.container.maxPayloadKg = 50;
       plan.unplaced[0]!.reason = "EXCEEDS_MAX_WEIGHT";
@@ -431,6 +450,20 @@ test("un traslape dice cuáles son las dos unidades", () => {
     { path: "/placements/0", relatedPath: "/placements/1", message: "base (unidad 1) se encima con base (unidad 2)" },
     { path: "/placements/1", relatedPath: "/placements/0", message: "base (unidad 2) se encima con base (unidad 1)" },
   ]);
+});
+
+test("una pieza con poco apoyo dice cuánto tiene, redondeado hacia abajo", () => {
+  const [issue] = validateBroken((plan) => (top(plan).zMm = 121));
+  expect(issue?.message).toBe("apoya 69,7 % de su base y el mínimo es 70 %");
+});
+
+// El 70 está escrito aquí y en el motor a propósito; el contrato dice cuál es.
+test("el apoyo mínimo por omisión es el del contrato", () => {
+  const { default: percent } = contract.$defs.EngineInput.properties.minSupportPercent;
+  // top mide 400 de ancho: cada 4 mm son 1 %.
+  const supportedBy = (value: number) => validateBroken((plan) => (top(plan).zMm = 400 - value * 4));
+  expect(summary(supportedBy(percent))).toEqual([]);
+  expect(summary(supportedBy(percent - 1))).toEqual(["INSUFFICIENT_SUPPORT /placements/2"]);
 });
 
 test("una pieza sobre carga no apilable dice sobre cuál está", () => {

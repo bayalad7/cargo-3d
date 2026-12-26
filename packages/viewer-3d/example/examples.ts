@@ -36,7 +36,7 @@ export function heavyExample(): Example {
   return {
     name: "2 000 cajas (inventada)",
     input: {
-      schemaVersion: "0.2.0",
+      schemaVersion: "0.3.0",
       container: {
         id: "caja-53",
         description: "Caja seca de 53'",
@@ -51,7 +51,7 @@ export function heavyExample(): Example {
       })),
     },
     plan: {
-      schemaVersion: "0.2.0",
+      schemaVersion: "0.3.0",
       containerId: "caja-53",
       placements: Array.from({ length: count }, (_, index) => ({
         itemId: `tipo-${(index % types) + 1}`,

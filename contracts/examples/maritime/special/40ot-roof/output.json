@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "containerId": "c-40ot-roof",
   "placements": [
     { "itemId": "maquina-alta", "instance": 0, "sectionId": "main", "xMm": 112, "yMm": 0, "zMm": 60, "dxMm": 3000, "dyMm": 2300, "dzMm": 1500, "orientation": "LWH" },

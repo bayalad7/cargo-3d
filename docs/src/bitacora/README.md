@@ -9,6 +9,8 @@ con su título, la sesión de `prompts.md` (o «Fuera del plan») y el área, y 
 
 | Fecha | Tema | Sesión | Área | Pendientes |
 |---|---|---|---|---|
+| 2026-12-25 | [Pruebas de Go sin caché](2026-12-25-pruebas-de-go-sin-cache.md) | Fuera del plan | infra, docs | — |
+| 2026-12-25 | [Apoyo mínimo de las piezas](2026-12-25-apoyo-minimo.md) | 2.1.2 | motor, contratos, web, docs | P-071, P-074, P-075 |
 | 2026-12-25 | [Diseño de las restricciones del patio](2026-12-25-diseno-de-las-restricciones.md) | 2.1.1 | docs, motor | P-023, P-032, P-041, P-070 a P-073 |
 | 2026-12-25 | [Versión v0.1.0](2026-12-25-version-0-1-0.md) | 1.7.4 | docs, infra | P-040, P-069 |
 | 2026-12-25 | [Cierre de la fase 1](2026-12-25-cierre-de-la-fase-1.md) | 1.7.3 | docs | P-066 |

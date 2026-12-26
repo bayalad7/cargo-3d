@@ -85,7 +85,7 @@ del repo y ejecuta `claude`. Lee `CLAUDE.md` en automático.
 | `go vet ./backend/...` | Nada (sin errores) |
 | `pnpm test` y `pnpm lint` | Todas las tareas como `successful` |
 | `docker compose --profile api up -d --build` y `docker compose --profile api ps` | `cargo-3d-db-1` como `healthy` y `cargo-3d-api-1` como `running` |
-| Abrir `localhost:8090/health` | `{"status":"ok","engineVersion":"0.2.0"}` (la API desde Docker) |
+| Abrir `localhost:8090/health` | `{"status":"ok","engineVersion":"0.3.0"}` (la API desde Docker) |
 | `docker compose --profile api down` | Los dos contenedores se detienen y se eliminan; el volumen se conserva |
 | `mdbook serve docs --open` | El sitio de documentación |
 

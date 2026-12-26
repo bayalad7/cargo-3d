@@ -41,7 +41,7 @@ piso, pared izquierda). Si el tramo tiene **margen a la izquierda** (`overhang.l
 [ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md)), se agrega también la esquina del margen,
 `(x₀, y₀, z₀ − leftMm)`: sin ella, una pieza más ancha que el tramo nunca podría rebasar por los dos lados.
 
-En la versión 0.2.0 del contrato el equipo tiene un solo tramo. Los equipos de varios tramos (escalonada, doble
+Por ahora el equipo tiene un solo tramo. Los equipos de varios tramos (escalonada, doble
 caída) llegan en la sesión 2.1.6, y cada tramo pondrá sus propios puntos iniciales.
 
 ### Las tres esquinas de una pieza colocada
@@ -120,8 +120,9 @@ Una candidata es una unidad puesta con una orientación y con su esquina mínima
 2. **Dentro del espacio:** `Box.ContainedIn` contra el tramo más su margen. Si además queda dentro del tramo nominal,
    es una candidata **normal**; si no, es **sobredimensionada** (`outOfGauge`).
 3. **Sin traslape:** `Box.Intersects` es falso contra todas las piezas colocadas.
-4. **Nada flota del todo:** si la caja no está en el piso del tramo, la suma de `Box.Contact` con las piezas de
-   abajo tiene que ser mayor que cero.
+4. **Apoyo suficiente:** si la caja no está en el piso del tramo, la suma de `Box.Contact` con las piezas de abajo es
+   al menos `minSupportPercent` de su base (70 % si no viene). Desde la sesión 2.1.2 es una restricción,
+   [`minSupport`](restricciones.md#apoyo-sesión-212); en la fase 1 bastaba con que no flotara del todo.
 5. **Nada encima de lo no apilable,** visto desde los dos lados:
    - ninguna pieza sobre la que se apoya tiene `stackable: false`;
    - si la pieza nueva tiene `stackable: false`, ninguna ya colocada queda apoyada en ella. Pasa cuando una pieza quedó
@@ -140,8 +141,8 @@ Una candidata es una unidad puesta con una orientación y con su esquina mínima
 La segunda mitad de la regla 5 se agregó en la sesión 1.4.3: el banco de pruebas encontró planes que la rompían con
 entradas al azar ([ADR-0028](../adr/0028-banco-de-pruebas.md)).
 
-La regla 4 y la primera mitad de la 5 salen del mismo recorrido de `Contact`. El apoyo por porcentaje (por ejemplo, que al menos el
-70 % de la base se apoye) y `maxLoadOnTopKg` llegan en el sprint 2.1 (§8).
+Las reglas 1 a 3 y la 5 se revisan primero; solo a la candidata que las cumple se le preguntan las restricciones. La 5
+pasa a ser otra restricción en la sesión 2.1.3, junto con `maxLoadOnTopKg` (§8).
 
 ### Tres criterios de «mejor»
 
@@ -267,7 +268,9 @@ en §2.
 4. `WEIGHT_LIMIT_REACHED`: el peso ya cargado más esta unidad pasa de `maxPayloadKg`. Va en la sesión 1.3.3 junto
    con la colocación, porque 7 fixtures de fase 1 lo esperan (CS-002, CS-011 camino B, CS-013, CS-017, CS-019
    camino D y las dos entradas de CS-020); es una sola comparación por unidad.
-5. `NO_SPACE_AVAILABLE`: queda peso, pero ningún punto tiene una candidata válida.
+5. `NO_SPACE_AVAILABLE`: queda peso, pero ningún punto tiene una candidata válida. Si alguna llegó hasta las
+   restricciones, el motivo lo da la que llegó más lejos
+   ([detalle](restricciones.md#qué-motivo-lleva-la-pieza-que-no-se-coloca)); hoy el apoyo da este mismo.
 
 En los dos casos **se sigue con la unidad siguiente**: una más chica o más ligera todavía puede entrar. Las
 unidades sin colocar se agrupan por pieza y motivo con `LoadPlan.AddUnplaced`. Ojo con P-026: hoy `AddUnplaced`
@@ -308,7 +311,7 @@ lo estimado; las otras dos, dentro.
 
 **Medición con benchmarks** (sesión 1.4.4, Go 1.27 en un Apple M4, `BenchmarkOptimize`):
 
-| Carga | Unidades | 1.3.3, 2 variantes | Con las mejoras, 2 variantes | Hoy, 4 variantes |
+| Carga | Unidades | 1.3.3, 2 variantes | Con las mejoras, 2 variantes | 4 variantes |
 |---|---|---|---|---|
 | CS-001 | 21 | 0,041 ms | 0,032 ms | 0,060 ms |
 | Sintética que cabe completa (20 tipos) | 100 | 7,9 ms | 3,5 ms | 3,5 ms |
@@ -321,6 +324,9 @@ lo estimado; las otras dos, dentro.
 piezas repetidas o cuando todo cabe. Con 1 000 piezas distintas que no caben, un plan tarda 2 s, el doble que antes. Se
 aceptó por la ocupación que ganan. Desde la sesión 1.5.2, `Optimize` recibe un `context`, lo revisa antes de cada unidad
 y se detiene sin dar un plan a medias; la API le pone 10 s ([ADR-0029](../adr/0029-limites-de-la-api.md)).
+
+Con el apoyo mínimo de la 2.1.2 los tiempos casi no cambian; la comparación está en
+[Restricciones, «Cuánto cuesta»](restricciones.md#cuánto-cuesta).
 
 **No es el peor caso real** (medido en la 1.5.1): con cajas chicas de 30 tipos parecidos en una caja de 53', 1 020
 unidades tardan 3,8 s y 3 000, 77 s. Acelerarlo es P-041.
@@ -409,7 +415,7 @@ El punto `(600, 0, 0)` quedó dentro de `b` y se quita. Puntos: `(0, 200, 0)`, `
 | Punto | Orientación | ¿Válida? |
 |---|---|---|
 | `(0, 200, 0)` | las 6 | No: todas se apoyarían en `a` (regla 5) |
-| `(0, 300, 0)` | las 6 | No: flotan. Abajo está `a`, cuya cara de arriba está en y = 200, no en 300; `b` empieza en x = 600 y `c` mide a lo más 400 sobre `x`. Contacto 0 (regla 4) |
+| `(0, 300, 0)` | las 6 | No: no tienen apoyo. Abajo está `a`, cuya cara de arriba está en y = 200, no en 300; `b` empieza en x = 600 y `c` mide a lo más 400 sobre `x`. Contacto 0 (regla 4) |
 | `(600, 300, 0)` | `LWH` → 600, 300, 0 / 400 × 200 × 300 | **Sí:** dentro (x llega a 1 000, y a 500), sin traslape, apoyada en `b`, que sí es apilable |
 
 Se coloca `c` en `(600, 300, 0)`, `LWH`, medidas 400 × 200 × 300. Ya no hay más unidades.
@@ -466,11 +472,11 @@ carga: la 1 ya colocó las tres piezas sin rebasar.
 
 ## §8 Qué queda fuera de la fase 1
 
-El diseño de las cuatro restricciones del sprint 2.1 está en [Restricciones del patio](restricciones.md).
+El diseño de las cuatro restricciones del sprint 2.1 está en [Restricciones del patio](restricciones.md). La primera, el
+apoyo mínimo, ya está en el motor.
 
 | Regla | Qué falta | Dónde llega |
 |---|---|---|
-| Apoyo por porcentaje | Que una parte mínima de la base se apoye, no solo «algo» | Sesión 2.1.2 |
 | `maxLoadOnTopKg` | Cuánto peso aguanta una pieza encima | Sesión 2.1.3 |
 | Orden de descarga (`deliverySequence`) | Lo de la última parada al fondo | Sesión 2.1.4 |
 | Peso por eje y centro de gravedad | NOM-012 y reparto de la carga | Sesión 2.1.5 (ejes) y fase 3 (centro de gravedad) |
@@ -489,7 +495,8 @@ aquí.
 | Entrada | `Optimize(ctx context.Context, in EngineInput) (LoadPlan, error)`: valida, revisa, corre las variantes y elige | `optimize.go` |
 | §1 | `newPacker` (puntos iniciales), `packer.addPoints`, `projectDown`, `projectBack`, `projectLeft`, `sortPoints` | `extreme_points.go` |
 | §1 | `Section.marginBox` (el tramo con su margen) y `Box.containsPoint` (punto dentro de una caja, semiabierto) | `container.go`, `box.go` |
-| §2 | `packer.best` (la primera candidata normal válida gana) y `packer.valid` (reglas 3 a 5) | `extreme_points.go` |
+| §2 | `packer.best` (la primera candidata normal válida gana) y `packer.valid` (reglas 3 y 5) | `extreme_points.go` |
+| §2 | `constraint`, `activeConstraints`, `minSupport` (regla 4) y `packer.checkConstraints` | `constraint.go`, `support.go`, `extreme_points.go` |
 | §2 | `CargoItem.candidatesIn`: las candidatas en un punto, con las orientaciones útiles en el orden de la variante | `candidates.go` |
 | §3 | `expandUnits`, `byVolume`, `byBaseArea`, `byWeight` y `sortUnits` | `units.go` |
 | §4 | `variants`, `runPass` y `packer.betterThan` | `optimize.go` |
@@ -504,7 +511,7 @@ que dan la misma caja (una pieza de 1 000 × 1 000 × 500, con `LWH` y `WLH`), s
 así que en la variante 2 sale `WLH`. `Candidates` sigue igual por fuera y llama a `candidatesIn` con
 `c.Orientations()`.
 
-**Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 36 fixtures de
+**Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 38 fixtures de
 `engine/fixtures/casos/`, todos dan su `.expect.json` y cada plan pasa revisiones físicas escritas aparte del
 algoritmo. `TestOptimizeCS006SecondVariantWins` deja escrito por qué se prueban las
 orientaciones al revés, y `TestBaseAreaVariantWinsWhenVolumeOrderLosesSpace`, por qué se ordena también por área.

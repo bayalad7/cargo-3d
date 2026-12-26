@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "containerId": "c-45hc",
   "placements": [
     { "itemId": "pallet-gma", "instance": 0, "sectionId": "main", "xMm": 0, "yMm": 0, "zMm": 0, "dxMm": 1219, "dyMm": 1300, "dzMm": 1016, "orientation": "LWH" },

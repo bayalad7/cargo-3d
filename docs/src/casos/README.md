@@ -11,7 +11,7 @@ siguiendo [Pruebas con cargas reales](pruebas-reales.md).
 casos/
   maritimo/      seco · refrigerado · especial (open top, flat rack, plataforma ISO)
   carretera/     caja-seca · refrigerada · plataforma · rigidos (camionetas, rabón, tortón) · sobredimensionada
-  restricciones/ apilado · multidestino · peso-por-eje · orientacion
+  restricciones/ apoyo · apilado · multidestino · peso-por-eje · orientacion
   limites/       peso · vgm
   operacion/     equipo-alterado · cambios-en-patio
 ```
@@ -53,8 +53,8 @@ caso al índice de su categoría y a `SUMMARY.md`.
 
 Desde la sesión 1.1.5, cada caso es un fixture del motor: `engine/fixtures/casos/cs-NNN/input.json`, una variante por
 cada equipo o camino que el caso compara (por ejemplo `input-camino-b.json`) y su `.expect.json` con el resultado
-esperado. Hay 36 fixtures de 26 casos. Los de la fase 2 entran desde ya cuando el contrato 0.2.0 tiene sus campos
-(CS-021, 022, 025, 026 y 027); su regla se exige desde la sesión que dice su `.expect.json`.
+esperado. Hay 38 fixtures de 27 casos. Los de la fase 2 entran en cuanto el contrato tiene sus campos
+(CS-021, 022, 025, 026, 027 y 030); su regla se exige desde la sesión que dice su `.expect.json`.
 
 Todavía no son fixtures CS-016 (falta la altura de cama), CS-023 (no hay campos de peso por eje) y CS-029 (dos tramos,
 P-012). La lista completa, con la fuente de cada medida, está en `engine/fixtures/README.md`.
@@ -66,6 +66,6 @@ cuadren. Sin `-count=1`, Go puede repetir un resultado guardado, porque los fixt
 
 - [Marítimo](maritimo/README.md): CS-001, 002, 004 a 010.
 - [Carretera](carretera/README.md): CS-011 a 020, 028 y 029.
-- [Restricciones](restricciones/README.md): CS-021 a 024 (fase 2).
+- [Restricciones](restricciones/README.md): CS-021 a 024 y 030 (fase 2).
 - [Límites](limites/README.md): CS-003 y 025.
 - [Operación](operacion/README.md): CS-026 y 027.

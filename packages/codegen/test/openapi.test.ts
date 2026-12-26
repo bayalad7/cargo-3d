@@ -63,7 +63,7 @@ test("un ejemplo que no cumple su esquema se detecta", () => {
   const plan = { $ref: "./engine.schema.json#/$defs/LoadPlan" };
 
   expect(errorsOf(invalid, { code: "INVALID_INPUT", message: "x" })).not.toEqual([]);
-  expect(errorsOf(plan, { schemaVersion: "0.2.0" })).not.toEqual([]);
+  expect(errorsOf(plan, { schemaVersion: "0.3.0" })).not.toEqual([]);
 });
 
 // El generador revisa el documento completo antes de escribir los tipos.

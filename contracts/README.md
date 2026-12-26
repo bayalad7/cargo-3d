@@ -28,8 +28,7 @@ Ver `docs/src/adr/0008-api-first-openapi.md`.
 - **Los topes se configuran en el servidor.** El contrato dice qué se responde al pasarlos, no cuánto valen; los números de
   los ejemplos son ilustrativos.
 - **Si se acaba el tiempo no hay plan parcial:** la misma entrada daría planes distintos según la carga del servidor.
-- **Versión:** `info.version` (hoy `0.2.0`) es la de la API y sube por su cuenta. Que hoy coincida con `schemaVersion` es
-  casualidad.
+- **Versión:** `info.version` (hoy `0.4.0`) es la de la API y sube por su cuenta, aparte de `schemaVersion`.
 
 ## `engine.schema.json`
 
@@ -73,9 +72,13 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
         z  (ancho)
   ```
 
-- **El equipo es una lista de tramos** (`sections`), cada uno una caja. En la versión 0.2.0 solo se acepta uno.
+- **El equipo es una lista de tramos** (`sections`), cada uno una caja. Por ahora solo se acepta uno;
+  varios llegan en la sesión 2.1.6.
 - **Orientaciones:** 6 permutaciones (`LWH`, `WLH`, `LHW`, `HLW`, `WHL`, `HWL`); la 1.ª letra va sobre `x`,
   la 2.ª sobre `z` y la 3.ª sobre `y`.
+- **Apoyo mínimo** (ADR-0035): `minSupportPercent` es el porcentaje de su base que cada pieza debe tener apoyado, de 1 a
+  100; 70 si no viene. Es de toda la carga, no de una pieza. La que no encuentra dónde apoyarse así sale en `unplaced` con
+  `NO_SPACE_AVAILABLE`.
 - **Lo que no cupo no es un error:** sale en `unplaced` con su motivo (ADR-0016). Cada unidad lleva **un solo** motivo,
   el primero que se cumpla en el orden de `UnplacedReason`. Los errores de validación son
   solo para entradas mal formadas.
@@ -93,7 +96,7 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
 
 ### Versiones
 
-`schemaVersion` (hoy `0.2.0`) es la misma versión que devuelve `/health` como `engineVersion`.
+`schemaVersion` (hoy `0.3.0`) es la misma versión que devuelve `/health` como `engineVersion`.
 Agregar campos opcionales o relajar un límite sube el número menor; quitar o renombrar campos, o agregar
 valores a un `enum` de salida, rompe a los clientes y se anuncia en el `CHANGELOG.md`.
 
@@ -183,7 +186,7 @@ examples/
 | `road/curtain/48cn-coils` | Conestoga 48' | Sin puerta rígida (se carga por los lados), pero con alto limitado por la lona | `WEIGHT_LIMIT_REACHED`, `EXCEEDS_DIMENSIONS` |
 | `road/dry-van/48dv-mixed` | Caja seca 48' | Ancho conservador (2 489): una pieza de 2,5 m ya no cabe; la puerta es más ancha que el interior | `EXCEEDS_DIMENSIONS` |
 | `road/dry-van/53dv-stacked` | Caja seca 53' | Tarimas en dos niveles, apoyadas completas | `WEIGHT_LIMIT_REACHED` |
-| `road/dry-van/53dv-contract-coverage` | Caja seca 53' | Las 6 orientaciones, orientaciones por omisión, `maxLoadOnTopKg` y `deliverySequence` (lo que se entrega primero va junto a la puerta) | ninguno |
+| `road/dry-van/53dv-contract-coverage` | Caja seca 53' | Las 6 orientaciones, orientaciones por omisión, `minSupportPercent`, `maxLoadOnTopKg` y `deliverySequence` (lo que se entrega primero va junto a la puerta) | ninguno |
 | `road/flatbed/48fb-steel` | Plataforma 48' | Sin puerta; altura útil = 4 250 − 1 478 mm de cama (NOM-012) | `EXCEEDS_DIMENSIONS` |
 | `road/flatbed/53fb-long-pipes` | Plataforma 53' | Tubos de 16 m que no caben en una de 48' | `TIME_LIMIT_REACHED` (ilustrativo) |
 | `road/reefer-van/48rv-pallets` | Caja refrigerada 48' | Se acaba el peso con espacio de sobra | `WEIGHT_LIMIT_REACHED` |

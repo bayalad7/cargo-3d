@@ -145,7 +145,7 @@ sesión. Por eso el hook comprueba `typeof engineVersion === "string"` antes de 
 
 ```tsx
 render(<App api={api} />);
-expect(await screen.findByText("0.2.0")).toBeTruthy();
+expect(await screen.findByText("0.3.0")).toBeTruthy();
 ```
 
 - `render` dibuja en **jsdom**, una página simulada dentro de Node: no hay navegador ni se ve nada.

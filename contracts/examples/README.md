@@ -87,6 +87,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 | `allowedOrientations` ausente (se permiten las 6) | `20dv-heavy`, `48fb-steel`, `53fb-long-pipes`, `53dv-contract-coverage` | ✅ |
 | Piezas apiladas, con apoyo completo | `53dv-stacked`, `53dv-contract-coverage` | ✅ |
 | `stackable`, `maxLoadOnTopKg`, `deliverySequence` | `53dv-contract-coverage` (y `stackable` en varios) | ✅ (el motor ya aplica `stackable`; los otros dos, desde el sprint 2.1) |
+| `minSupportPercent` presente / ausente (70) | `53dv-contract-coverage` / los demás | ✅ |
 | `description` ausente en una pieza | `53dv-contract-coverage` | ✅ |
 | Todo cabe (`unplaced` vacío) | `40dv-gma-pallets`, `53dv-contract-coverage` | ✅ |
 | `EXCEEDS_DIMENSIONS` | `20dv-heavy`, `40rh-epal-pallets`, `48fb-steel`, `40ot-roof`, `20fr-in-gauge` y otros | ✅ |
@@ -96,7 +97,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 | `NO_SPACE_AVAILABLE` | `40hc-tall-pallets`, `45hc-gma-pallets`, `20rf-epal-pallets` | ✅ |
 | `TIME_LIMIT_REACHED` | `53fb-long-pipes` (ilustrativo) | ✅ |
 | Varios tramos (`sections` > 1) | — | 🔒 hasta que el contrato lo acepte |
-| Entradas **inválidas** a propósito | `invalid/schema` (15) e `invalid/semantic` (2); ver §4 | ✅ (falta «tramos encimados», 🔒 hasta que haya varios tramos) |
+| Entradas **inválidas** a propósito | `invalid/schema` (16) e `invalid/semantic` (2); ver §4 | ✅ (falta «tramos encimados», 🔒 hasta que haya varios tramos) |
 
 ## 3. Cómo agregar un caso
 

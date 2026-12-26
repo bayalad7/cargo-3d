@@ -90,7 +90,7 @@ export function buildInput(load: Load): BuiltInput | { errors: LoadErrors } {
 
   if (errors.summary.length > 0 || equipment === undefined || "error" in payload) return { errors };
   return {
-    input: { schemaVersion: "0.2.0", container: toContainer(equipment, Math.floor(payload.value)), items },
+    input: { schemaVersion: "0.3.0", container: toContainer(equipment, Math.floor(payload.value)), items },
     rowKeys,
   };
 }

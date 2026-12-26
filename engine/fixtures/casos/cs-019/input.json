@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "container": {
     "id": "c-rabon",
     "description": "Rabón C2 con caja seca, equipo de la empresa simulado (ADR-0020); camino ET",

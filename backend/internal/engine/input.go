@@ -36,4 +36,23 @@ type EngineInput struct {
 	// los comparte, y cambiar b[0] cambia a[0] (para copiarlos: slices.Clone).
 	// Se explica a fondo en el capítulo 05.
 	Items []CargoItem `json:"items"`
+
+	// MinSupportPercent es qué parte de su base, de 1 a 100, debe tener apoyada
+	// una pieza que no va en el piso. Si es nil (no vino), vale
+	// defaultMinSupportPercent; se lee con supportPercent.
+	MinSupportPercent *int64 `json:"minSupportPercent,omitempty"`
+}
+
+// defaultMinSupportPercent es el apoyo mínimo si la entrada no lo dice. Con más
+// de 50, una pieza con el peso parejo no se voltea al ponerla; lo demás es
+// margen. Es un supuesto por validar en patio (P-071, ADR-0035).
+const defaultMinSupportPercent = 70
+
+// supportPercent es el apoyo mínimo que se aplica: el de la entrada o, si no
+// vino, el valor por omisión del contrato.
+func (in EngineInput) supportPercent() int64 {
+	if in.MinSupportPercent == nil {
+		return defaultMinSupportPercent
+	}
+	return *in.MinSupportPercent
 }

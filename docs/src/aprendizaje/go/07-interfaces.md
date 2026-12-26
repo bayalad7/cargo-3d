@@ -1,8 +1,9 @@
 # 07 — Interfaces
 
 Una interfaz dice **qué sabe hacer** un valor, sin decir qué es. Este capítulo usa las que el backend ya tiene
-(`error`, `io.Reader`, `io.Writer` y `testing.TB`) y muestra cómo se verían las estrategias de ordenamiento de
-`units.go` con una propia. Todo lo que se afirma se probó con Go 1.27 con un programa aparte antes de escribirlo.
+(`error`, `io.Reader`, `io.Writer` y `testing.TB`), muestra cómo se verían las estrategias de ordenamiento de
+`units.go` con una propia y termina con la primera que el motor sí definió, `constraint` (§7). Todo lo que
+se afirma se probó con Go 1.27.
 
 ## 1. Una lista de métodos
 
@@ -182,10 +183,8 @@ en `http.HandlerFunc`, que usa la API ([capítulo 10](10-http-y-json.md)).
 El motor se queda con la función porque sus tres estrategias son **una sola operación, sin datos**. Con la interfaz
 habría tres structs vacíos, cada uno con un método que solo llama a su función.
 
-La respuesta cambia cuando hay varias operaciones que van juntas o datos que preparar. Es lo que puede pasar con las
-**restricciones** del sprint 2.1 (apoyo, orden de descarga, peso por eje): cada una tendría que revisar una colocación,
-quizá guardar cuánto peso lleva cada eje, y decir por qué rechazó. Su diseño está en
-[Restricciones del patio](../../conceptos/restricciones.md).
+La respuesta cambia cuando hay varias operaciones que van juntas o datos propios de cada una. Es lo que pasa con las
+**restricciones** del sprint 2.1: ahí el motor sí usa una interfaz (§7).
 
 **Criterio práctico:** no escribas una interfaz «por si acaso». Escríbela cuando ya hay dos tipos que la cumplen, o
 cuando una prueba necesita poner otra cosa en ese lugar.
@@ -258,6 +257,57 @@ p == q // panic: runtime error: comparing uncomparable type engine.OrderFunc
 Con `ByVolume{}` en los dos lados da `true`, porque un struct sin campos sí es comparable. Entre errores se usa
 `errors.Is` y no `==`.
 
+## 7. La primera interfaz del motor: `constraint`
+
+Desde la sesión 2.1.2, el motor le pregunta a cada regla del patio si una pieza puede ir en un lugar
+([Restricciones del patio](../../conceptos/restricciones.md)):
+
+```go
+type constraint interface { // constraint.go
+	Check(load []placedPiece, next placedPiece) UnplacedReason
+}
+
+type minSupport struct { // support.go
+	percent  int64
+	floorYMM int64
+}
+
+func (m minSupport) Check(load []placedPiece, next placedPiece) UnplacedReason { … }
+```
+
+**Por qué aquí sí,** con la tabla de la §4:
+
+- **Lleva datos, y cada regla los suyos.** El apoyo necesita un porcentaje y la altura del piso; el peso por eje
+  necesitará dónde está cada apoyo. Van en los campos del struct, a la vista.
+- **Habrá más de una.** Son cuatro reglas planeadas y el algoritmo no tiene que saber cuáles son: recorre una
+  `[]constraint` y llama a `Check`.
+- **Dos necesitarán algo más.** Ordenar las piezas o recorrer la carga serán interfaces aparte, y el motor preguntará
+  quién las cumple con la aserción de la §5. Con funciones sueltas no se podría preguntar.
+
+Hoy solo un tipo la cumple, así que parece ir contra el criterio de la §4. La diferencia es que las otras tres ya están
+diseñadas y el prototipo de la sesión 2.1.1 las probó: no es «por si acaso».
+
+### La revisión junto al tipo
+
+```go
+var _ constraint = minSupport{} // support.go
+```
+
+Es la línea de la §3. Si alguien cambia la firma de `Check`, el error sale en `support.go`, junto al método que hay que
+corregir. No es obligatoria: el compilador también lo detectaría en `activeConstraints`, donde se arma la lista.
+
+### Receptor de valor
+
+`Check` se declara sobre `minSupport`, no sobre `*minSupport`. El struct son dos enteros, copiarlo no cuesta casi nada, y
+el método no cambia ningún campo. Así también se ve en la firma que `Check` no guarda nada **en el struct** entre
+llamadas. Ojo: un receptor de valor solo protege los campos copiados. Si el struct tuviera un mapa o un slice, `Check`
+sí podría cambiar su contenido.
+
+### Probar el algoritmo sin una regla de verdad
+
+Una prueba puede poner su propia restricción. `constraint_test.go` usa algunas que contestan siempre lo mismo o que
+rechazan un lugar fijo, para comprobar cómo elige el motor el motivo sin depender del apoyo.
+
 ## Dónde verlo en el código
 
 | Idea | Lugar |
@@ -269,6 +319,7 @@ Con `ByVolume{}` en los dos lados da `true`, porque un struct sin campos sí es 
 | `testing.TB` | `readFile` en `contract_examples_test.go`, `brInput` en `optimize_bench_test.go` |
 | Aserción de tipo y `switch` de tipo | `scanObject` y `scanValue` en `decode.go` |
 | Estrategia como tipo función | `unitOrder` en `units.go` |
+| Interfaz propia y un tipo que la cumple | `constraint` en `constraint.go`, `minSupport` en `support.go` |
 
 ## Para practicar
 

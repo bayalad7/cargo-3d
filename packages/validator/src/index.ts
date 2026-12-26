@@ -15,4 +15,4 @@ export { validatePlan } from "./validate-plan.ts";
  * **Por qué así:** su tipo sale del contrato. Si `schemaVersion` cambia ahí, esta línea deja de compilar y
  * avisa que hay que revisar el validador.
  */
-export const SUPPORTED_SCHEMA_VERSION: LoadPlan["schemaVersion"] = "0.2.0";
+export const SUPPORTED_SCHEMA_VERSION: LoadPlan["schemaVersion"] = "0.3.0";

@@ -63,6 +63,7 @@
     - [CS-022 · Tres entregas en una caja: lo último que se carga sale primero](casos/restricciones/multidestino/cs-022-tres-destinos-lifo.md)
     - [CS-023 · Rollos de acero: el peso no puede quedar en un solo extremo](casos/restricciones/peso-por-eje/cs-023-rollos-de-acero-concentrados.md)
     - [CS-024 · «Este lado arriba»: acostada cabría, parada no](casos/restricciones/orientacion/cs-024-este-lado-arriba.md)
+    - [CS-030 · Perfiles que vuelan sobre su base](casos/restricciones/apoyo/cs-030-perfiles-que-vuelan-sobre-su-base.md)
   - [Límites](casos/limites/README.md)
     - [CS-003 · Pieza más pesada que todo el equipo](casos/limites/peso/cs-003-pieza-mas-pesada-que-el-equipo.md)
     - [CS-025 · VGM de un 40' Dry](casos/limites/vgm/cs-025-vgm-40dv.md)
@@ -137,6 +138,8 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [25 dic · Pruebas de Go sin caché](bitacora/2026-12-25-pruebas-de-go-sin-cache.md)
+    - [25 dic · Apoyo mínimo de las piezas (2.1.2)](bitacora/2026-12-25-apoyo-minimo.md)
     - [25 dic · Diseño de las restricciones del patio (2.1.1)](bitacora/2026-12-25-diseno-de-las-restricciones.md)
     - [25 dic · Versión v0.1.0 (1.7.4)](bitacora/2026-12-25-version-0-1-0.md)
     - [25 dic · Cierre de la fase 1 (1.7.3)](bitacora/2026-12-25-cierre-de-la-fase-1.md)

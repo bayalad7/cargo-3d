@@ -20,7 +20,7 @@ afterEach(() => {
 type Answer = (request: Request) => Promise<Response>;
 
 /** Un cliente sin red: cada petición la contesta la siguiente respuesta de su ruta; la última se repite. */
-function fakeApi({ health = [healthy("0.2.0")], optimize = [] }: { health?: Answer[]; optimize?: Answer[] }) {
+function fakeApi({ health = [healthy("0.3.0")], optimize = [] }: { health?: Answer[]; optimize?: Answer[] }) {
   const sent: Request[] = [];
   const api = createApiClient({
     baseUrl: "http://api.test",
@@ -89,7 +89,7 @@ test("al abrir muestra el nombre, la versión del motor y la captura vacía", as
   render(<App api={api} />);
 
   expect(screen.getByRole("heading", { level: 1, name: "Voxa" })).toBeTruthy();
-  expect(await screen.findByText("0.2.0")).toBeTruthy();
+  expect(await screen.findByText("0.3.0")).toBeTruthy();
   expect(screen.getByText("Conectado")).toBeTruthy();
   expect(field("Pieza, fila 1").value).toBe("");
   expect(screen.queryByRole("heading", { name: "Plan de carga" })).toBeNull();
@@ -121,14 +121,14 @@ test("si la API no contesta a tiempo, deja de esperar", async () => {
 });
 
 test("«Comprobar conexión» vuelve a preguntar y se recupera", async () => {
-  const { api, sent } = fakeApi({ health: [networkDown, healthy("0.2.0")] });
+  const { api, sent } = fakeApi({ health: [networkDown, healthy("0.3.0")] });
   render(<App api={api} />);
 
   fireEvent.click(await screen.findByRole("button", { name: "Comprobar conexión" }));
   // El botón desaparece: el foco queda en la píldora.
   expect(document.activeElement?.textContent).toBe("Consultando");
 
-  expect(await screen.findByText("0.2.0")).toBeTruthy();
+  expect(await screen.findByText("0.3.0")).toBeTruthy();
   expect(screen.queryByText("Sin conexión")).toBeNull();
   expect(sent).toHaveLength(2);
 });
@@ -158,6 +158,17 @@ test("pegar desde Excel, calcular y ver el plan con sus métricas", async () => 
   expect(sent.items).toEqual(EXAMPLE.items);
   expect(sent.container).toMatchObject({ id: "20dv", maxPayloadKg: 28130 });
 }, 15_000); // más que la espera del visor, para que una falla diga qué faltó
+
+// En el 3D se puede ver un hueco: el texto tiene que decir que le falta apoyo (CS-030).
+test("una pieza sin lugar dice que falta un hueco con apoyo", async () => {
+  const noRoom = structuredClone(matching);
+  noRoom.unplaced.find(({ reason }) => reason === "WEIGHT_LIMIT_REACHED")!.reason = "NO_SPACE_AVAILABLE";
+  render(<App api={fakeApi({ optimize: [async () => Response.json(noRoom)] }).api} />);
+  captureExample();
+  fireEvent.click(button("Calcular plan"));
+
+  expect(await screen.findByText("1: no queda un hueco con apoyo suficiente")).toBeTruthy();
+});
 
 test("si falta algo no llama a la API: lo dice arriba y en cada celda", async () => {
   const { api, optimizeCalls } = fakeApi({});
@@ -393,7 +404,7 @@ test("«Descargar reporte» lleva la versión del motor que hizo el plan, no la 
   onTestFinished(() => ["createObjectURL", "revokeObjectURL"].forEach((name) => Reflect.deleteProperty(URL, name)));
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   // El motor se actualizó con la página abierta y después el servidor se cayó.
-  const health = [healthy("0.2.0"), healthy("0.3.0"), networkDown];
+  const health = [healthy("0.3.0"), healthy("0.4.0"), networkDown];
   render(<App api={fakeApi({ health, optimize: [damaged((copy) => (copy.metrics.loadedWeightKg = 1))] }).api} />);
   await screen.findByText("Conectado");
   capture();
@@ -403,12 +414,12 @@ test("«Descargar reporte» lleva la versión del motor que hizo el plan, no la 
 
   await waitFor(() => expect(click).toHaveBeenCalledOnce());
   const report = JSON.parse(await blobs[0]!.text());
-  expect(report).toMatchObject({ engineVersion: "0.3.0", input: { container: { id: "20dv" } }, plan: { metrics: { loadedWeightKg: 1 } } });
+  expect(report).toMatchObject({ engineVersion: "0.4.0", input: { container: { id: "20dv" } }, plan: { metrics: { loadedWeightKg: 1 } } });
   expect(report.issues).toContainEqual(expect.objectContaining({ code: "WRONG_METRIC", path: "/metrics/loadedWeightKg" }));
 });
 
 test("la píldora de conexión se corrige con lo que pasa al calcular", async () => {
-  render(<App api={fakeApi({ health: [healthy("0.2.0"), networkDown, healthy("0.2.0")], optimize: [networkDown, planned] }).api} />);
+  render(<App api={fakeApi({ health: [healthy("0.3.0"), networkDown, healthy("0.3.0")], optimize: [networkDown, planned] }).api} />);
   await screen.findByText("Conectado");
   capture();
 

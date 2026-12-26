@@ -24,6 +24,8 @@
 //     revisión previa por pieza (precheck.go), el orden de las unidades
 //     (units.go) y la pasada voraz (extreme_points.go). Diseño en
 //     docs/src/conceptos/puntos-extremos.md y ADR-0025.
+//   - Las restricciones del patio (constraint.go), con el apoyo mínimo en
+//     support.go. Diseño en docs/src/conceptos/restricciones.md y ADR-0035.
 //   - Las métricas del plan (metrics.go): ocupación de volumen y de peso,
 //     colocadas, no colocadas y sobredimensionadas.
 //
@@ -48,4 +50,4 @@ package engine
 
 // Version es la versión del contrato del motor (contracts/engine.schema.json).
 // Si el formato de entrada o salida cambia, esta versión sube.
-const Version = "0.2.0"
+const Version = "0.3.0"

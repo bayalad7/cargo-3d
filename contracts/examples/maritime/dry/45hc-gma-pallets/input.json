@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "container": {
     "id": "c-45hc",
     "description": "Contenedor 45' HC (L5G1 / 55G1 en ISO 6346:2022), ejemplo sintético; medidas ONE, DSV y Blue Water",

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "containerId": "c-40rh",
   "placements": [
     { "itemId": "pallet-epal", "instance": 0, "sectionId": "main", "xMm": 0, "yMm": 0, "zMm": 0, "dxMm": 1200, "dyMm": 2200, "dzMm": 800, "orientation": "LWH" },

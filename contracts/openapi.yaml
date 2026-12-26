@@ -6,7 +6,7 @@
 openapi: 3.1.0
 info:
   title: Cargo 3D API
-  version: 0.3.0
+  version: 0.4.0
   description: >-
     API de planeación de carga 3D. Los errores que se describen en cada ruta llegan como
     ErrorResponse. Una ruta que no existe (404) o un método no permitido (405) los contesta el
@@ -159,7 +159,7 @@ components:
         engineVersion:
           type: string
           description: Versión del contrato del motor.
-          example: 0.2.0
+          example: 0.3.0
     ErrorResponse:
       type: object
       description: La forma común de los errores.
