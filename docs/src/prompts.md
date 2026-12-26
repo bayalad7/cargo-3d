@@ -893,11 +893,32 @@ que no puedas citar. Propón cómo modelar ejes y distancias en el
 catálogo de equipos, cambia el contrato (axleSupports, axleLoads y
 AXLE_LIMIT_EXCEEDED, sin subir la versión 0.3.0), e implementa en el motor y
 el validador. Convierte CS-023 en fixture y corrige su resultado esperado:
-los rollos se recorren juntos, no se reparten. Resuelve P-023 y P-032.
+los rollos se recorren juntos, no se reparten.
 Primero propón el plan.
 ```
 
 - **Terminada cuando:** cada límite programado tiene su fuente citada en la documentación.
+
+### 2.1.5b — Carga indivisible y centrada
+
+- **Modelo:** `opus` / `high`
+
+**Prompt:**
+
+```
+Sprint 2.1, sesión 5b: el margen de sobredimensión (P-023 y P-032). Lee el
+ADR-0017, «Carga sobredimensionada en carretera» en
+docs/src/conceptos/equipos-y-normas.md (la vigencia de la NOM-040 ya se
+revisó el 2026-12-25), puntos-extremos.md §1 y §8, y los casos CS-008,
+CS-010 y CS-028. Dos cosas: un campo por pieza (indivisible) para que solo
+la carga indivisible use el margen, y centrar sobre z la pieza que rebasa
+por los dos lados. Decide qué pasa con las cargas que hoy usan el margen y no
+traen el campo, y cómo llega el permiso a la API. Cambia el contrato
+primero, sin subir la versión 0.3.0; después el motor y el validador, con
+pruebas, y ajusta los tres casos. Primero propón el plan.
+```
+
+- **Terminada cuando:** en CS-028 las refacciones no usan el margen del permiso y el intercambiador queda centrado.
 
 ### 2.1.6 — Equipos con varios tramos
 

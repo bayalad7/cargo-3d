@@ -19,9 +19,9 @@ import (
 //  2. que el plan sea físicamente posible (checkPlanPhysics), con revisiones
 //     escritas aparte, sin usar el código del algoritmo.
 //
-// Corre los 42 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
+// Corre los 43 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
 // que los de fases posteriores también dan su resultado esperado. Las reglas
-// de texto que ya se cumplen y no se ven en los números (CS-021, CS-022 y CS-024) se
+// de texto que ya se cumplen y no se ven en los números (CS-021 a CS-024) se
 // revisan en checkCaseRules; las demás esperan a la sesión que dice su "from".
 func TestOptimizeMatchesCaseFixtures(t *testing.T) {
 	inputs, err := filepath.Glob(filepath.Join(fixturesDir, "cs-*", "input*.json"))
@@ -169,6 +169,16 @@ func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 		}
 	}
 
+	// CS-023: «Los tres rollos se recorren juntos 2 704 mm hacia la puerta». La
+	// cuenta a mano está en TestAxlesMatchCS023ByHand.
+	if caseID == "CS-023" {
+		for i, pl := range plan.Placements {
+			if want := 2704 + 1500*int64(i); pl.XMM != want {
+				t.Errorf("CS-023: el rollo #%d quedó en x = %d, quería %d", pl.Instance, pl.XMM, want)
+			}
+		}
+	}
+
 	// CS-024: «El refrigerador queda acostado: su alto de 2450 no va sobre y».
 	if caseID == "CS-024" {
 		for _, pl := range plan.Placements {
@@ -193,7 +203,8 @@ func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 //     queda encima de una pieza no apilable;
 //   - ninguna pieza carga encima más de su maxLoadOnTopKg;
 //   - cada pieza puede salir en su parada sin mover la carga de las siguientes;
-//   - el peso cargado no pasa de maxPayloadKg;
+//   - el peso cargado no pasa de maxPayloadKg, y ningún apoyo del equipo, de su
+//     carga máxima;
 //   - cada unidad aparece exactamente una vez (checkAccounting).
 func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
 	t.Helper()
@@ -286,6 +297,21 @@ func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
 
 	if loaded > in.Container.MaxPayloadKG {
 		t.Errorf("peso cargado %d kg pasa de maxPayloadKg %d", loaded, in.Container.MaxPayloadKG)
+	}
+	for i, support := range in.Container.AxleSupports {
+		// Palancas alrededor del OTRO apoyo: así ninguno se calcula restando.
+		other := in.Container.AxleSupports[1-i]
+		var torque int64
+		for _, pl := range plan.Placements {
+			torque += items[pl.ItemID].WeightKG * (2*pl.XMM + pl.DXMM - 2*other.XMM)
+		}
+		load := float64(torque) / float64(2*(support.XMM-other.XMM))
+		if load > float64(support.MaxLoadKG) {
+			t.Errorf("el apoyo %s carga %.3f kg y admite %d", support.ID, load, support.MaxLoadKG)
+		}
+		if got := plan.Metrics.AxleLoads[i].LoadKG; math.Abs(float64(got)-load) > 0.5 {
+			t.Errorf("axleLoads dice %d kg en %s y son %.3f", got, support.ID, load)
+		}
 	}
 	if err := checkAccounting(in.Items, plan); err != nil {
 		t.Errorf("las cuentas no cuadran: %v", err)

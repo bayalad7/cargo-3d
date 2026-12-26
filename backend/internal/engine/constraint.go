@@ -66,6 +66,20 @@ func sorterOf(constraints []constraint) unitSorter {
 	return nil
 }
 
+// loadShifter es otra interfaz OPCIONAL: la cumple una restricción que acepta un
+// plan a condición de recorrer la carga completa hacia la puerta.
+//
+// # Por qué así
+//
+// Los ejes la necesitan: el algoritmo acomoda desde la nariz, y ahí una carga
+// corta y pesada recarga el apoyo delantero (CS-023: 2 rollos de 3). Si todas las
+// piezas avanzan lo mismo, no cambia el apoyo, ni el apilado, ni la entrega.
+type loadShifter interface {
+	// Shift dice cuántos milímetros hay que recorrer load hacia la puerta para que
+	// cumpla. Cero si ya cumple donde está.
+	Shift(load []placedPiece) int64
+}
+
 // placedAt arma la placedPiece de una unidad de la pieza c puesta en box.
 func (c CargoItem) placedAt(box Box) placedPiece {
 	return placedPiece{box: box, weightKG: c.WeightKG, maxOnTopKG: c.maxOnTopKG(), stop: c.stop()}
@@ -76,7 +90,8 @@ func (c CargoItem) placedAt(box Box) placedPiece {
 // importa: decide el motivo de una pieza que no se coloca (packer.best).
 //
 // El apilado solo entra si alguna pieza tiene límite, y la entrega, si hay más de
-// una parada: si no, nunca rechazarían nada, y preguntar cuesta tiempo.
+// una parada: si no, nunca rechazarían nada, y preguntar cuesta tiempo. Los ejes,
+// si el equipo trae sus apoyos.
 func activeConstraints(in EngineInput, section Section) []constraint {
 	active := []constraint{
 		minSupport{percent: in.supportPercent(), floorYMM: section.YMM},
@@ -87,6 +102,10 @@ func activeConstraints(in EngineInput, section Section) []constraint {
 	}
 	if hasSeveralStops(in.Items) {
 		active = append(active, delivery{hasDoor: in.Container.Door != nil})
+	}
+	// Validate ya revisó que sean dos y que el del frente vaya primero.
+	if supports := in.Container.AxleSupports; len(supports) == 2 {
+		active = append(active, axleLimits{front: supports[0], rear: supports[1], endXMM: section.Box().maxX()})
 	}
 	return active
 }

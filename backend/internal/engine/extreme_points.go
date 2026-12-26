@@ -257,6 +257,23 @@ func (p *packer) place(u unit, cand Candidate, oog bool) {
 	p.addPoints(b)
 }
 
+// shiftLoad recorre la carga completa hacia la puerta lo que pida una restricción
+// (loadShifter). Se llama una vez, con la pasada terminada: los puntos extremos no
+// se recorren, así que después ya no se puede colocar nada.
+func (p *packer) shiftLoad() {
+	for _, c := range p.constraints {
+		shifter, ok := c.(loadShifter)
+		if !ok {
+			continue
+		}
+		shift := shifter.Shift(p.placed)
+		for i := range p.placed {
+			p.placed[i].box.XMM += shift
+			p.plan.Placements[i].XMM += shift
+		}
+	}
+}
+
 // addPoints agrega los puntos extremos que deja la caja b recién colocada y
 // quita los que b tapó (§1).
 //

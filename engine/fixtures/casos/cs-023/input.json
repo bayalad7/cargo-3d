@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "0.3.0",
+  "container": {
+    "id": "c-53dry",
+    "description": "Caja seca 53' (53dry) en T3-S2: interior del catálogo, puerta C.H. Robinson 2017; límites por apoyo de la NOM-012 en ET/A con posición de ejes y taras simuladas",
+    "sections": [
+      {
+        "id": "main",
+        "xMm": 0,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 16003,
+        "widthMm": 2540,
+        "heightMm": 2794
+      }
+    ],
+    "door": {
+      "widthMm": 2496,
+      "heightMm": 2794
+    },
+    "maxPayloadKg": 30000,
+    "axleSupports": [
+      {
+        "id": "perno-rey",
+        "xMm": 914,
+        "maxLoadKg": 15979
+      },
+      {
+        "id": "ejes-traseros",
+        "xMm": 13000,
+        "maxLoadKg": 15040
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "rollo",
+      "description": "Rollo de lámina (simulado)",
+      "lengthMm": 1500,
+      "widthMm": 1500,
+      "heightMm": 1500,
+      "weightKg": 8000,
+      "quantity": 3,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ],
+      "stackable": false
+    }
+  ]
+}

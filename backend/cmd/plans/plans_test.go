@@ -149,6 +149,7 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 		string(engine.ReasonExceedsDimensions): 0, string(engine.ReasonExceedsDoor): 0,
 		string(engine.ReasonExceedsMaxWeight): 0, string(engine.ReasonWeightLimitReached): 0,
 		string(engine.ReasonNoSpaceAvailable): 0, string(engine.ReasonDeliveryOrderBlocked): 0,
+		string(engine.ReasonAxleLimitExceeded): 0, "los ejes recorren la carga": 0,
 	}
 	for n := 1; n <= 300; n++ {
 		in := randomInput(1, n)
@@ -210,6 +211,11 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 			if in.Container.Door == nil {
 				counts["las paradas cambian el plan, sin puerta"]++
 			}
+		}
+		// El algoritmo siempre empieza pegado al frente: si nada quedó ahí, la carga
+		// se recorrió.
+		if len(plan.Placements) > 0 && !slices.ContainsFunc(plan.Placements, func(p engine.Placement) bool { return p.XMM == section.XMM }) {
+			counts["los ejes recorren la carga"]++
 		}
 		for _, u := range plan.Unplaced {
 			counts[string(u.Reason)]++

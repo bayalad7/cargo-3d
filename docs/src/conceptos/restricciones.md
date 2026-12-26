@@ -2,9 +2,8 @@
 
 Que las piezas quepan no basta: el plan tiene que poder cargarse, viajar y descargarse. Este documento describe cómo
 entran al motor cuatro reglas del patio: apoyo, apilado, orden de descarga y peso por eje. Se diseñó en la sesión 2.1.1,
-antes de escribir código; las sesiones 2.1.2 a 2.1.5 lo implementan. **Ya están en el motor: el apoyo (2.1.2), el
-apilado (2.1.3) y la entrega (2.1.4).**
-La decisión y sus alternativas están en el [ADR-0035](../adr/0035-restricciones-del-motor.md).
+antes de escribir código, y se programó en las sesiones 2.1.2 a 2.1.5: **las cuatro ya están en el motor.** La decisión y sus
+alternativas están en el [ADR-0035](../adr/0035-restricciones-del-motor.md).
 
 Usa el vocabulario de [Puntos extremos](puntos-extremos.md): una **candidata** es una pieza puesta en un punto con una
 orientación.
@@ -67,8 +66,8 @@ Rechazar lugares no alcanza para dos reglas. Se comprobó con un prototipo:
 | CS-022, tres entregas | **8 de 24:** las de Colima entran primero, se van al fondo y ya no se puede poner nada delante | 24 de 24, si las piezas se ordenan por parada |
 | CS-023, rollos de acero | **2 de 3:** el tercero sobrecarga el apoyo delantero y no hay puntos más atrás que probar | 3 de 3, si la carga se recorre hacia la puerta |
 
-Por eso una restricción puede tener, además, uno de estos métodos. `unitSorter` está desde la 2.1.4; `loadShifter` llega
-en la 2.1.5.
+Por eso una restricción puede tener, además, uno de estos métodos. `unitSorter` está desde la 2.1.4 y `loadShifter`,
+desde la 2.1.5.
 
 ```go
 // unitSorter lo cumple una restricción que necesita su propio orden de colocación.
@@ -258,7 +257,7 @@ entrega urge más: maximiza el volumen.
 ### Peso por eje (sesión 2.1.5)
 
 El equipo se apoya en dos puntos, como una tabla sobre dos caballetes: en un semirremolque, el perno rey (que carga
-sobre el tracto) y los ejes traseros.
+sobre el tracto) y los ejes traseros. Mientras más cerca de un caballete queda una pieza, más carga ese.
 
 ```text
   nariz                                                            puerta
@@ -276,27 +275,41 @@ carga en A = W − carga en B
 ```
 
 **Regla:** ninguno de los dos pasa de su máximo. **El motor no conoce la NOM-012** ([ADR-0016](../adr/0016-que-rechaza-el-motor.md)):
-recibe dónde está cada apoyo y cuánta **carga** admite, ya descontadas las taras. Quien llama hace esa cuenta, igual que
-con `maxPayloadKg`.
+recibe dónde está cada apoyo y cuánta **carga** admite (`axleSupports`), ya descontadas las taras. Quien llama hace esa
+cuenta, igual que con `maxPayloadKg`; la fórmula y las fuentes están en
+[Equipos y normas](equipos-y-normas.md#de-la-norma-a-axlesupports).
 
 **Recorrer la carga.** Si todas las piezas avanzan lo mismo hacia la puerta, nada se encima, nada pierde apoyo y nadie
 estorba a nadie: solo cambia el peso por eje. Por eso `Check` acepta una candidata si **algún** corrimiento, de cero al
-espacio que queda libre, cumple los dos límites. Es una cuenta directa, sin probar milímetro por milímetro. Al final,
-`Shift` da el corrimiento más chico que cumple.
+espacio que queda libre, cumple los dos límites. Al terminar, `Shift` da el corrimiento más chico que cumple y el motor lo
+aplica a toda la carga.
 
-**CS-023 a mano,** con apoyos y límites **supuestos** (`xA` = 900, `xB` = 13 000, máximos de 18 700 y 15 000 kg):
+**Basta una cuenta,** sin probar milímetro por milímetro. Al recorrer la carga, su peso pasa de A a B siempre al mismo ritmo,
+así que el corrimiento que apenas alivia a A es también el que menos carga a B. Si con ese B se pasa o la carga ya no cabe,
+ningún otro sirve. Una prueba compara la cuenta con probar todos los corrimientos en 3 000 cargas al azar.
+
+**CS-023 a mano,** con los límites de la Tabla A-2 y taras y ejes traseros supuestos (`xA` = 914, `xB` = 13 000, máximos de
+15 979 y 15 040 kg):
 
 | | Centros de los 3 rollos de 8 000 kg (mm) | Apoyo A | Apoyo B |
 |---|---|---|---|
-| Pegados a la nariz | 750, 2 250, 3 750 | **21 322 kg** (se pasa) | 2 678 kg |
-| Recorridos 1 323 mm | 2 073, 3 573, 5 073 | 18 698 kg | 5 302 kg |
+| Pegados a la nariz | 750, 2 250, 3 750 | **21 347 kg** (se pasa) | 2 653 kg |
+| Recorridos 2 704 mm | 3 454, 4 954, 6 454 | 15 977 kg | 8 023 kg |
 
-- **Deja un hueco en la nariz,** que en el patio se calza para que la carga no se mueva.
-- **No resuelve todo.** Si la carga llena el largo, no hay hacia dónde recorrerla, y alguna pieza puede quedar fuera
-  aunque otro acomodo sí cumpliera. Eso le toca a la búsqueda del sprint 2.2.
+**Los límites se comparan sin dividir,** con enteros: justo en el máximo cumple y cualquier fracción de más no. En
+`metrics.axleLoads` las cargas van al kilo más cercano, y las dos suman siempre el peso del plan.
+
+**Límites de esta regla:**
+
+- **Deja un hueco en la nariz,** que en el patio se calza para que la carga no se mueva. El plan todavía no lo avisa.
+- **Recorre la carga, no la reacomoda.** Si la carga llena el largo, no hay hacia dónde moverla, y alguna pieza puede quedar
+  fuera aunque otro acomodo sí cumpliera. En el ejemplo `53dv-axle-limits`, un panel largo queda al frente, los rollos atrás,
+  y el tercero ya no entra. Eso le toca a la búsqueda del sprint 2.2 (P-070).
+- **No hay carga mínima.** Un peso delante del apoyo A le quita peso al B: un solo rollo pegado a la nariz deja −109 kg.
+  `axleLoads` lo muestra tal cual y el motor lo acepta, porque no encontramos una fuente que fije un mínimo.
+- **El tracto cuenta como un solo apoyo.** El perno rey reparte su carga entre el eje direccional y los motrices según dónde va
+  la quinta rueda. El motor compara con la suma de los dos, así que no nota si uno se pasa y el otro no.
 - **Con varios tramos** (sesión 2.1.6) una pieza no puede cruzar el escalón: ahí hay que decidir cómo se recorre.
-- **Un peso delante del apoyo A levanta el B.** Un solo rollo pegado a la nariz deja −99 kg en B. La 2.1.5 decide si hace
-  falta un mínimo.
 
 ## Qué motivo lleva la pieza que no se coloca
 
@@ -307,7 +320,7 @@ motivo es el de **la que llegó más lejos**:
 |---|---|
 | `NO_SPACE_AVAILABLE` | No hay hueco con apoyo suficiente y donde se pueda apilar |
 | `DELIVERY_ORDER_BLOCKED` | Sí hay hueco, pero en todos estorbaría a otra entrega, u otra le estorbaría |
-| `AXLE_LIMIT_EXCEEDED` (nuevo) | Hay hueco que no estorba, pero pasa el límite de un apoyo |
+| `AXLE_LIMIT_EXCEEDED` | Hay hueco que no estorba, pero pasa el límite de un apoyo |
 
 En el contrato, los dos últimos van después de `NO_SPACE_AVAILABLE` y antes de `TIME_LIMIT_REACHED`. El apoyo y el apilado
 no llevan motivo propio: para quien planea, los dos significan que no hubo dónde ponerla.
@@ -325,11 +338,11 @@ Todo entra en la versión **0.3.0**, que se va completando durante el sprint 2.1
 | `maxLoadOnTopKg` | `CargoItem`, **ya existe** | 2.1.3 | Ya no está reservado; con `stackable: false` cuenta como 0 |
 | `deliverySequence` | `CargoItem`, **ya existe** | 2.1.4 | Ya no está reservado; sin él, la pieza baja al último |
 | `DELIVERY_ORDER_BLOCKED` | `UnplacedReason` | 2.1.4 | |
-| `axleSupports` | `Container`, opcional | 2.1.5 | Exactamente dos apoyos: `id`, `xMm` y `maxLoadKg`. En un camión rígido el delantero queda antes de la caja, con `xMm` negativo |
+| `axleSupports` | `Container`, opcional | 2.1.5 | Exactamente dos apoyos, del frente hacia la puerta: `id`, `xMm` (de −10 000 a 60 000) y `maxLoadKg` (de 1 a 200 000). En un camión rígido el delantero queda antes de la caja, con `xMm` negativo |
 | `AXLE_LIMIT_EXCEEDED` | `UnplacedReason` | 2.1.5 | |
-| `axleLoads` | `Metrics`, opcional | 2.1.5 | Carga de cada apoyo; la usan el PDF (2.5) y el validador |
+| `axleLoads` | `Metrics`, opcional | 2.1.5 | `supportId` y `loadKg` de cada apoyo, en el mismo orden. Puede ser negativa; la usan el PDF (2.5) y el validador |
 
-Los nombres y rangos de la 2.1.5 se confirman ahí, junto con el campo para la carga indivisible (P-023).
+Falta el campo para la carga indivisible (P-023), que es de la sesión 2.1.5b.
 
 **El validador** recalcula las cuatro reglas desde el plan, sin código del motor. Con el plan final puede comprobar que
 se cumplen, pero no que faltaba un hueco. Sí puede desmentir un motivo imposible: `DELIVERY_ORDER_BLOCKED` sin paradas
@@ -349,8 +362,8 @@ contra 2,1 s con 1 000 piezas distintas).
 | 1 000 unidades, 100 tipos | 0,53 s | 0,56 s | 0,61 s | 1,9 s | 2,6 s |
 | 1 000 piezas distintas | 3,2 s | 3,5 s | 3,3 s | **7,0 s** | 6,3 s |
 
-Las instancias BR no traen paradas, por eso no hay dato de entrega. Los ejes no costaron tiempo medible, pero en estas cargas nunca rechazaron nada: hay que
-medirlos otra vez en la 2.1.5 (P-072).
+Las instancias BR no traen paradas, por eso no hay dato de entrega. Los ejes no costaron tiempo medible, pero en estas cargas nunca rechazaron nada; con
+cargas que sí rechazan se midieron en la 2.1.5 ([abajo](#los-ejes-en-el-motor)).
 
 - **Preguntar cuesta poco.** `Check` solo corre con candidatas que ya caben, y cada pregunta recorre las piezas una vez.
   El apilado es la excepción: el prototipo comparaba todas contra todas.
@@ -445,3 +458,19 @@ azar, con el prototipo de la 2.1.4:
 | BR5 | 80,3 % | 76,4 % | 75,3 % |
 | BR10 | 74,3 % | 65,8 % | 65,6 % |
 | BR15 | 71,8 % | 63,6 % | 63,1 % |
+
+### Los ejes, en el motor
+
+Medido en la sesión 2.1.5 (Go 1.27, Apple M4), con pesos de 1 a 18 kg y dos apoyos con un máximo bajo, para que se rechacen
+muchas piezas. Las dos primeras están en `BenchmarkOptimize`; las cajas chicas se midieron aparte y una sola vez:
+
+| Carga | Sin apoyos | Con apoyos | Rechazadas por los ejes |
+|---|---|---|---|
+| BR1, problema 65 (476) | 46 ms · 86,0 % | 5 ms · 48,3 % | 280 |
+| Sintética, 1 000 piezas distintas | 2,0 s · 69,5 % | 1,6 s · 62,4 % | 416 |
+| Cajas chicas, 20 tipos de 100 (2 000) | **30,5 s** · 73,9 % | 4,4 s · 45,4 % | 1 130 |
+
+- **Los ejes no alargan el cálculo:** al quedar menos piezas colocadas, cada búsqueda recorre menos.
+- **Un equipo sin apoyos no paga nada:** las 1 500 BR dan los planes de la línea base.
+- **Las cajas chicas pasan de los 10 segundos de la API sin ninguna restricción opcional,** aunque caben todas. No es la misma
+  carga que la del apilado ni la de la entrega. Acelerar el motor le toca a la sesión 2.2.1 (P-041).

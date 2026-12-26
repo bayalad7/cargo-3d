@@ -14,8 +14,8 @@ const invalidFiles = files.filter((file) => file.endsWith(".json") && relative(e
 
 // Si alguien mueve la carpeta, las pruebas de abajo se quedarían sin casos y pasarían sin revisar nada.
 test("encuentra los ejemplos del contrato", () => {
-  expect(exampleDirs.length).toBeGreaterThanOrEqual(28);
-  expect(invalidFiles.length).toBeGreaterThanOrEqual(17);
+  expect(exampleDirs.length).toBeGreaterThanOrEqual(29);
+  expect(invalidFiles.length).toBeGreaterThanOrEqual(20);
 });
 
 test.each(exampleDirs.map((dir) => [relative(examplesDir, dir), dir]))("%s es válido", (_name, dir) => {
@@ -32,6 +32,7 @@ const anyPlan = readJson(join(exampleDirs[0] ?? "", "output.json"));
 
 // Los que el esquema no puede detectar tienen su propio código; los demás son SCHEMA_VIOLATION.
 const semanticCodes: Record<string, IssueCode> = {
+  "axle-supports-out-of-order.json": "INVALID_AXLE_SUPPORTS",
   "door-with-overhang.json": "OVERHANG_WITH_DOOR",
   "duplicate-item-id.json": "DUPLICATE_ITEM_ID",
 };

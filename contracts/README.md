@@ -83,6 +83,11 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
   parada, su carga sale sin mover la de las siguientes. Con puerta se descarga por ella; sin puerta, por cualquiera de los dos
   lados. Si unas piezas lo traen y otras no, las que no lo traen bajan después de todas. La que no se puede colocar sin estorbar
   sale en `unplaced` con `DELIVERY_ORDER_BLOCKED`.
+- **Peso por eje** (ADR-0035): `container.axleSupports` son los dos puntos donde descansa el equipo, del frente hacia la puerta,
+  cada uno con su posición (`xMm`) y la **carga** que admite (`maxLoadKg`). Los calcula quien llama, igual que `maxPayloadKg`
+  ([de dónde salen](../docs/src/conceptos/equipos-y-normas.md#de-la-norma-a-axlesupports)). El motor puede recorrer la
+  carga completa hacia la puerta y dejar un hueco en la nariz. La pieza que no cabe sin pasar un límite sale en `unplaced`
+  con `AXLE_LIMIT_EXCEEDED`, y `metrics.axleLoads` dice cuánto carga cada apoyo. Sin `axleSupports`, no se revisa nada de esto.
 - **Lo que no cupo no es un error:** sale en `unplaced` con su motivo (ADR-0016). Cada unidad lleva **un solo** motivo,
   el primero que se cumpla en el orden de `UnplacedReason`. Los errores de validación son
   solo para entradas mal formadas.
@@ -93,7 +98,7 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
   equipo con `door` no lleva margen. Los límites legales los fija quien llama al motor.
 - **Límites de tamaño:** el esquema solo pone rangos físicos. Cuántas unidades, cuántos bytes y cuánto tiempo de
   cálculo acepta una petición los pone la API (`openapi.yaml`, respuestas 413 y 504); el esquema no es la única barrera.
-- **Lo que el esquema no puede revisar:** en la entrada, ids repetidos y tramos encimados (validación del motor,
+- **Lo que el esquema no puede revisar:** en la entrada, ids repetidos, tramos encimados y apoyos en desorden (validación del motor,
   sesión 1.1.4); en la salida, que cada pieza quede dentro de su tramo y de su margen, por ejemplo que un `zMm`
   negativo no pase de `−overhang.leftMm` (`packages/validator`, sprint 1.4). Una puerta más grande que el interior es válida (pasa en el reefer, con la línea de carga por
   debajo de la puerta): simplemente no limita.
@@ -156,6 +161,7 @@ examples/
    │  └─ 48cn-coils/
    ├─ dry-van/               caja seca
    │  ├─ 48dv-mixed/
+   │  ├─ 53dv-axle-limits/
    │  ├─ 53dv-contract-coverage/
    │  ├─ 53dv-stacked/
    │  └─ 53dv-two-stops/
@@ -192,6 +198,7 @@ examples/
 | `road/dry-van/48dv-mixed` | Caja seca 48' | Ancho conservador (2 489): una pieza de 2,5 m ya no cabe; la puerta es más ancha que el interior | `EXCEEDS_DIMENSIONS` |
 | `road/dry-van/53dv-stacked` | Caja seca 53' | Tarimas en dos niveles, apoyadas completas | `WEIGHT_LIMIT_REACHED` |
 | `road/dry-van/53dv-contract-coverage` | Caja seca 53' | Las 6 orientaciones, orientaciones por omisión, `minSupportPercent`, `maxLoadOnTopKg` y `deliverySequence` (lo que se entrega primero va junto a la puerta) | ninguno |
+| `road/dry-van/53dv-axle-limits` | Caja seca 53' | Dos apoyos con su carga máxima: hay lugar para el tercer rollo, pero los ejes traseros se pasarían | `AXLE_LIMIT_EXCEEDED` |
 | `road/dry-van/53dv-two-stops` | Caja seca 53' | Dos paradas: hay lugar para el segundo mueble, pero la carga de la segunda parada le taparía la salida | `DELIVERY_ORDER_BLOCKED` |
 | `road/flatbed/48fb-steel` | Plataforma 48' | Sin puerta; altura útil = 4 250 − 1 478 mm de cama (NOM-012) | `EXCEEDS_DIMENSIONS` |
 | `road/flatbed/53fb-long-pipes` | Plataforma 53' | Tubos de 16 m que no caben en una de 48' | `TIME_LIMIT_REACHED` (ilustrativo) |

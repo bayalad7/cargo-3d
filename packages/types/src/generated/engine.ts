@@ -8,7 +8,7 @@
  */
 export type Orientation = "LWH" | "WLH" | "LHW" | "HLW" | "WHL" | "HWL";
 /**
- * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); DELIVERY_ORDER_BLOCKED (hay hueco válido, pero en todos estorbaría a una entrega o quedaría sin salida; solo si la carga baja en paradas distintas); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (ejes, centro de gravedad) se agregan cuando existan.
+ * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); DELIVERY_ORDER_BLOCKED (hay hueco válido, pero en todos estorbaría a una entrega o quedaría sin salida; solo si la carga baja en paradas distintas); AXLE_LIMIT_EXCEEDED (hay hueco que no estorba a ninguna entrega, pero en todos un apoyo del equipo pasaría de su maxLoadKg, aun recorriendo la carga; solo si vienen los axleSupports); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (centro de gravedad) se agregan cuando existan.
  */
 export type UnplacedReason =
   | "EXCEEDS_DIMENSIONS"
@@ -17,6 +17,7 @@ export type UnplacedReason =
   | "WEIGHT_LIMIT_REACHED"
   | "NO_SPACE_AVAILABLE"
   | "DELIVERY_ORDER_BLOCKED"
+  | "AXLE_LIMIT_EXCEEDED"
   | "TIME_LIMIT_REACHED";
 /**
  * Identificador corto: letras sin acentos, dígitos, punto, guion y guion bajo; de 1 a 64 caracteres.
@@ -29,6 +30,7 @@ export type Id = string;
 export interface EngineSchemaDefinitions {
   EngineInput: EngineInput;
   Container: Container;
+  AxleSupport: AxleSupport;
   Section: Section;
   Overhang: Overhang;
   Door: Door;
@@ -39,6 +41,7 @@ export interface EngineSchemaDefinitions {
   UnplacedItem: UnplacedItem;
   UnplacedReason: UnplacedReason;
   Metrics: Metrics;
+  AxleLoad: AxleLoad;
   Id: Id;
 }
 /**
@@ -89,6 +92,13 @@ export interface Container {
    * Tara del equipo. Opcional; sirve para calcular el VGM (SOLAS VI/2). El motor no la usa para acomodar.
    */
   tareKg?: number;
+  /**
+   * Los dos puntos donde el equipo descansa sobre los ejes, del frente hacia la puerta: en un semirremolque, el perno rey y el centro de los ejes traseros. El primero lleva un xMm menor que el segundo y sus ids son distintos (lo revisa la validación del motor). Si vienen, ningún apoyo carga más que su maxLoadKg, y el motor puede recorrer la carga completa hacia la puerta, dejando un hueco al frente que se calza en el patio. Si no vienen, no se revisa el peso por eje. Ver ADR-0035.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  axleSupports?: AxleSupport[];
 }
 /**
  * Un tramo del espacio de carga: una caja con su esquina mínima en coordenadas del equipo y sus medidas útiles. En una plataforma, heightMm es la altura útil: 4 250 mm (NOM-012) menos la altura de la cama de ese tramo.
@@ -153,6 +163,23 @@ export interface Door {
    * Alto libre de la puerta, sobre y.
    */
   heightMm: number;
+}
+/**
+ * Un apoyo del equipo: dónde está y cuánta carga admite.
+ */
+export interface AxleSupport {
+  /**
+   * Identificador del apoyo, por ejemplo «perno-rey».
+   */
+  id: Id;
+  /**
+   * Posición del apoyo sobre x, en las mismas coordenadas que los tramos. Es negativa si queda antes de la caja, como el eje delantero de un camión rígido.
+   */
+  xMm: number;
+  /**
+   * Peso máximo de CARGA en este apoyo, ya resuelto fuera del motor: lo que permite la NOM-012-SCT-2 a los ejes que lo sostienen, menos lo que el vehículo vacío ya pesa ahí. Se redondea hacia abajo.
+   */
+  maxLoadKg: number;
 }
 /**
  * Un tipo de pieza y cuántas unidades hay. Las medidas y el peso son de UNA unidad y se redondean hacia arriba al capturarlos. «Como viene» (orientación LWH) significa largo sobre x, ancho sobre z y alto sobre y.
@@ -320,4 +347,24 @@ export interface Metrics {
    * loadedWeightKg entre maxPayloadKg.
    */
   weightUtilization: number;
+  /**
+   * Cuánta carga recibe cada apoyo de axleSupports, en el mismo orden. Viene si, y solo si, la entrada los trae.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  axleLoads?: AxleLoad[];
+}
+/**
+ * La carga que recibe un apoyo del equipo. Las dos suman loadedWeightKg.
+ */
+export interface AxleLoad {
+  /**
+   * El id del apoyo en axleSupports.
+   */
+  supportId: Id;
+  /**
+   * Peso de la carga sobre el apoyo, al kilo más cercano, sin contar el peso del vehículo. Es negativo si la carga le quita peso, como cuando toda queda delante del perno rey.
+   */
+  loadKg: number;
 }

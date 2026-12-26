@@ -51,6 +51,9 @@ func BenchmarkOptimize(b *testing.B) {
 		// es cuando se prueban ocho variantes.
 		{"entrega/1000 distintas", withStops(syntheticInput(1000, 1), 3, false)},
 		{"entrega/1000 distintas, frágiles", withStops(syntheticInput(1000, 1), 3, true)},
+		// Con ejes que sí rechazan piezas (P-072).
+		{"ejes/BR1-065", withAxles(brInput(b, 1, 65), 1500)},
+		{"ejes/1000 distintas", withAxles(syntheticInput(1000, 1), 700)},
 	}
 	for _, load := range loads {
 		b.Run(load.name, func(b *testing.B) {
@@ -146,6 +149,22 @@ func withStops(in EngineInput, stops int64, fragile bool) EngineInput {
 		if fragile && rng.IntN(3) == 0 {
 			in.Items[i].Stackable = new(false)
 		}
+	}
+	return in
+}
+
+// withAxles regresa la carga in con pesos de 1 a 18 kg y dos apoyos que admiten
+// maxLoadKG cada uno. Usa una semilla fija.
+func withAxles(in EngineInput, maxLoadKG int64) EngineInput {
+	rng := rand.New(rand.NewPCG(9, 9))
+	in.Items = slices.Clone(in.Items) // para no cambiar la carga de quien llama
+	for i := range in.Items {
+		in.Items[i].WeightKG = 1 + rng.Int64N(18)
+	}
+	length := in.Container.Sections[0].LengthMM
+	in.Container.AxleSupports = []AxleSupport{
+		{ID: "front", XMM: length / 18, MaxLoadKG: maxLoadKG},
+		{ID: "rear", XMM: length * 8 / 10, MaxLoadKG: maxLoadKG},
 	}
 	return in
 }

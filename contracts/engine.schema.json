@@ -66,7 +66,26 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100000
+        },
+        "axleSupports": {
+          "description": "Los dos puntos donde el equipo descansa sobre los ejes, del frente hacia la puerta: en un semirremolque, el perno rey y el centro de los ejes traseros. El primero lleva un xMm menor que el segundo y sus ids son distintos (lo revisa la validación del motor). Si vienen, ningún apoyo carga más que su maxLoadKg, y el motor puede recorrer la carga completa hacia la puerta, dejando un hueco al frente que se calza en el patio. Si no vienen, no se revisa el peso por eje. Ver ADR-0035.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/$defs/AxleSupport" }
         }
+      }
+    },
+    "AxleSupport": {
+      "title": "AxleSupport",
+      "description": "Un apoyo del equipo: dónde está y cuánta carga admite.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "xMm", "maxLoadKg"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id", "description": "Identificador del apoyo, por ejemplo «perno-rey»." },
+        "xMm": { "description": "Posición del apoyo sobre x, en las mismas coordenadas que los tramos. Es negativa si queda antes de la caja, como el eje delantero de un camión rígido.", "type": "integer", "minimum": -10000, "maximum": 60000 },
+        "maxLoadKg": { "description": "Peso máximo de CARGA en este apoyo, ya resuelto fuera del motor: lo que permite la NOM-012-SCT-2 a los ejes que lo sostienen, menos lo que el vehículo vacío ya pesa ahí. Se redondea hacia abajo.", "type": "integer", "minimum": 1, "maximum": 200000 }
       }
     },
     "Section": {
@@ -214,7 +233,7 @@
     },
     "UnplacedReason": {
       "title": "UnplacedReason",
-      "description": "Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); DELIVERY_ORDER_BLOCKED (hay hueco válido, pero en todos estorbaría a una entrega o quedaría sin salida; solo si la carga baja en paradas distintas); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (ejes, centro de gravedad) se agregan cuando existan.",
+      "description": "Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); DELIVERY_ORDER_BLOCKED (hay hueco válido, pero en todos estorbaría a una entrega o quedaría sin salida; solo si la carga baja en paradas distintas); AXLE_LIMIT_EXCEEDED (hay hueco que no estorba a ninguna entrega, pero en todos un apoyo del equipo pasaría de su maxLoadKg, aun recorriendo la carga; solo si vienen los axleSupports); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (centro de gravedad) se agregan cuando existan.",
       "enum": [
         "EXCEEDS_DIMENSIONS",
         "EXCEEDS_DOOR",
@@ -222,6 +241,7 @@
         "WEIGHT_LIMIT_REACHED",
         "NO_SPACE_AVAILABLE",
         "DELIVERY_ORDER_BLOCKED",
+        "AXLE_LIMIT_EXCEEDED",
         "TIME_LIMIT_REACHED"
       ]
     },
@@ -238,7 +258,25 @@
         "loadedWeightKg": { "description": "Suma del peso de las unidades acomodadas.", "type": "integer", "minimum": 0 },
         "loadedVolumeMm3": { "description": "Suma de dx·dy·dz de las unidades acomodadas, en mm³. Cabe sin problema en int64 y en Number de JavaScript.", "type": "integer", "minimum": 0 },
         "volumeUtilization": { "description": "loadedVolumeMm3 entre el volumen nominal de todos los tramos (sin contar el margen de overhang). Normalmente va de 0 a 1, pero puede pasar de 1 cuando hay piezas sobredimensionadas (outOfGauge) que ocupan el margen.", "type": "number", "minimum": 0 },
-        "weightUtilization": { "description": "loadedWeightKg entre maxPayloadKg.", "type": "number", "minimum": 0, "maximum": 1 }
+        "weightUtilization": { "description": "loadedWeightKg entre maxPayloadKg.", "type": "number", "minimum": 0, "maximum": 1 },
+        "axleLoads": {
+          "description": "Cuánta carga recibe cada apoyo de axleSupports, en el mismo orden. Viene si, y solo si, la entrada los trae.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/$defs/AxleLoad" }
+        }
+      }
+    },
+    "AxleLoad": {
+      "title": "AxleLoad",
+      "description": "La carga que recibe un apoyo del equipo. Las dos suman loadedWeightKg.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["supportId", "loadKg"],
+      "properties": {
+        "supportId": { "$ref": "#/$defs/Id", "description": "El id del apoyo en axleSupports." },
+        "loadKg": { "description": "Peso de la carga sobre el apoyo, al kilo más cercano, sin contar el peso del vehículo. Es negativo si la carga le quita peso, como cuando toda queda delante del perno rey.", "type": "integer" }
       }
     },
     "Id": {

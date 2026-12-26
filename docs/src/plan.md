@@ -174,8 +174,8 @@ Al terminar, al menos una empresa planea sus cargas reales con Cargo 3D cada sem
 ### Sprint 2.1 — Restricciones del patio
 
 - [x] Apoyo y estabilidad, apilabilidad, orden de descarga por destino.
-- [ ] Reparto de peso por eje según la NOM-012 vigente (verifica la versión antes de programarla).
-- [ ] Cada restricción es una **interfaz** de Go intercambiable, con pruebas y su sección en conceptos.
+- [x] Reparto de peso por eje según la NOM-012 vigente (verifica la versión antes de programarla).
+- [x] Cada restricción es una **interfaz** de Go intercambiable, con pruebas y su sección en conceptos.
 - [ ] Equipos con varios tramos: escalonada, doble caída, cama baja y RGN (sesión 2.1.6).
 
 ### Sprint 2.2 — Metaheurística en paralelo

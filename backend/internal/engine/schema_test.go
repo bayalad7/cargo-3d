@@ -45,6 +45,8 @@ var contractTypes = map[string]reflect.Type{
 	"Section":      reflect.TypeFor[Section](),
 	"Overhang":     reflect.TypeFor[Overhang](),
 	"Door":         reflect.TypeFor[Door](),
+	"AxleSupport":  reflect.TypeFor[AxleSupport](),
+	"AxleLoad":     reflect.TypeFor[AxleLoad](),
 	"CargoItem":    reflect.TypeFor[CargoItem](),
 	"LoadPlan":     reflect.TypeFor[LoadPlan](),
 	"Placement":    reflect.TypeFor[Placement](),
@@ -111,6 +113,12 @@ func TestValidateRangesMatchSchema(t *testing.T) {
 		{"Container", "container", func(doc map[string]any) map[string]any { return doc["container"].(map[string]any) }},
 		{"Door", "container.door", func(doc map[string]any) map[string]any {
 			return doc["container"].(map[string]any)["door"].(map[string]any)
+		}},
+		{"AxleSupport", "container.axleSupports[0]", func(doc map[string]any) map[string]any {
+			support := map[string]any{"id": "frente", "xMm": 900, "maxLoadKg": 15000}
+			rear := map[string]any{"id": "atras", "xMm": 5000, "maxLoadKg": 15000}
+			doc["container"].(map[string]any)["axleSupports"] = []any{support, rear}
+			return support
 		}},
 		{"Section", "container.sections[0]", section},
 		{"Overhang", "container.sections[0].overhang", func(doc map[string]any) map[string]any {

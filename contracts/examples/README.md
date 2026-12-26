@@ -48,7 +48,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 | Ruta | Equipo | Estado | Qué falta |
 |---|---|---|---|
 | `dry-van/48dv-*` | Caja seca 48' | ✅ `48dv-mixed` | Interior completo de un fabricante mexicano (hoy ancho Remosa + largo y puerta C.H. Robinson); los 30 000 kg son capacidad estructural Fruehauf, no útil legal NOM-012 |
-| `dry-van/53dv-*` | Caja seca 53' | ✅ `53dv-stacked`, `53dv-contract-coverage`, `53dv-two-stops` | — (puerta conservadora de C.H. Robinson, 2 496 × 2 794) |
+| `dry-van/53dv-*` | Caja seca 53' | ✅ `53dv-stacked`, `53dv-contract-coverage`, `53dv-two-stops`, `53dv-axle-limits` | — (puerta conservadora de C.H. Robinson, 2 496 × 2 794) |
 | `reefer-van/53rv-*` | Caja refrigerada (thermo) 53' | ✅ `53rv-pallets` | Carga útil 30 000 = máximo Alzper 53' (estructural, no útil legal); interior C.H. Robinson 2017 por confirmar |
 | `reefer-van/48rv-*` | Caja refrigerada (thermo) 48' | ✅ `48rv-pallets` | Carga útil 25 000 = máximo Alzper 48' (estructural, no útil legal); interior C.H. Robinson 2017 por confirmar |
 | `flatbed/40fb-*` | Plataforma 40' | ⏳ | Altura de cama (Fruehauf PM-HT2-40W da largo, ancho, tara y capacidad) |
@@ -96,9 +96,10 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 | `WEIGHT_LIMIT_REACHED` | `20dv-heavy`, `53dv-stacked`, `40fr-oog`, `48rv-pallets` | ✅ |
 | `NO_SPACE_AVAILABLE` | `40hc-tall-pallets`, `45hc-gma-pallets`, `20rf-epal-pallets` | ✅ |
 | `DELIVERY_ORDER_BLOCKED` | `53dv-two-stops` | ✅ |
+| `axleSupports`, `axleLoads` y `AXLE_LIMIT_EXCEEDED` | `53dv-axle-limits` | ✅ |
 | `TIME_LIMIT_REACHED` | `53fb-long-pipes` (ilustrativo) | ✅ |
 | Varios tramos (`sections` > 1) | — | 🔒 hasta que el contrato lo acepte |
-| Entradas **inválidas** a propósito | `invalid/schema` (16) e `invalid/semantic` (2); ver §4 | ✅ (falta «tramos encimados», 🔒 hasta que haya varios tramos) |
+| Entradas **inválidas** a propósito | `invalid/schema` (17) e `invalid/semantic` (3); ver §4 | ✅ (falta «tramos encimados», 🔒 hasta que haya varios tramos) |
 
 ## 3. Cómo agregar un caso
 
@@ -117,6 +118,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
    - orientaciones dentro de `allowedOrientations`; si hay puerta, `dz ≤ ancho` y `dy ≤ alto` de la puerta;
    - nada flotando: lo que tiene `yMm > 0` se apoya completo sobre otras piezas;
    - si hay varias paradas, cada pieza sale en la suya sin mover la carga de las siguientes;
+   - si hay apoyos, ninguno carga más que su `maxLoadKg`, y `axleLoads` trae la carga de cada uno;
    - peso cargado ≤ `maxPayloadKg`; colocadas + no colocadas = `quantity` de cada pieza;
    - cada `reason` es el primero que se cumple en el orden del contrato;
    - métricas exactas (las ocupaciones con 4 decimales).
@@ -138,6 +140,7 @@ Cada archivo rompe **una sola regla** de la misma entrada mínima válida, y su 
 | Archivo | Regla | De dónde sale |
 |---|---|---|
 | `duplicate-item-id.json` | Los ids de las piezas no se repiten | JSON Schema no lo puede expresar |
+| `axle-supports-out-of-order.json` | Los apoyos del equipo van del frente hacia la puerta | ADR-0035 |
 | `door-with-overhang.json` | Un equipo con puerta no lleva margen OOG | ADR-0017 |
 
 Los **casos de uso** (simulados, ADR-0020) no van aquí sino en `docs/src/casos/`, y sus fixtures en `engine/fixtures/casos/` (sesión 1.1.5).

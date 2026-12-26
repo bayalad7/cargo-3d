@@ -135,6 +135,9 @@ const (
 	// ReasonDeliveryOrderBlocked: hay hueco válido, pero en todos estorbaría a una
 	// entrega o quedaría sin salida.
 	ReasonDeliveryOrderBlocked UnplacedReason = "DELIVERY_ORDER_BLOCKED"
+	// ReasonAxleLimitExceeded: hay hueco que no estorba a ninguna entrega, pero en
+	// todos un apoyo del equipo pasaría de su carga máxima.
+	ReasonAxleLimitExceeded UnplacedReason = "AXLE_LIMIT_EXCEEDED"
 	// ReasonTimeLimitReached: el motor se detuvo por tiempo.
 	ReasonTimeLimitReached UnplacedReason = "TIME_LIMIT_REACHED"
 )
@@ -163,4 +166,17 @@ type Metrics struct {
 	VolumeUtilization float64 `json:"volumeUtilization"`
 	// WeightUtilization es LoadedWeightKG entre MaxPayloadKG, de 0 a 1.
 	WeightUtilization float64 `json:"weightUtilization"`
+
+	// AxleLoads es la carga de cada apoyo de Container.AxleSupports, en el mismo
+	// orden; nil si el equipo no los trae.
+	AxleLoads []AxleLoad `json:"axleLoads,omitempty"`
+}
+
+// AxleLoad es la carga que recibe un apoyo del equipo.
+type AxleLoad struct {
+	// SupportID es el id del apoyo.
+	SupportID string `json:"supportId"`
+	// LoadKG es el peso de la carga sobre el apoyo, sin contar el del vehículo.
+	// Es negativo si la carga le quita peso.
+	LoadKG int64 `json:"loadKg"`
 }

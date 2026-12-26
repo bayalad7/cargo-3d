@@ -717,6 +717,11 @@
       "volumeM3": 32.5
     },
     {
+      "axlePositions": {
+        "kingpinXMm": null,
+        "notes": "La ficha citada da el perno rey de la caja de 53' (36\" del puente frontal); no se confirmó para la de 48'. Tampoco publica dónde quedan los ejes traseros: se miden en la unidad o los da la empresa.",
+        "rearAxlesXMm": null
+      },
       "bedHeightMm": null,
       "capacityL": null,
       "category": "road-dry",
@@ -753,6 +758,11 @@
       "volumeM3": 100.33
     },
     {
+      "axlePositions": {
+        "kingpinXMm": 914,
+        "notes": "Fruehauf de México: perno rey a 36\" (914 mm) del puente frontal, por fuera; la ficha no da el grueso del puente, así que la posición desde el interior puede ser un poco menor, y con 914 la carga trasera se calcula de menos: conviene medirla. Suspensión trasera deslizante: la posición de los ejes cambia en cada unidad y se mide o la da la empresa.",
+        "rearAxlesXMm": null
+      },
       "bedHeightMm": null,
       "capacityL": null,
       "category": "road-dry",
@@ -765,7 +775,8 @@
       "examples": [
         "contracts/examples/road/dry-van/53dv-stacked",
         "contracts/examples/road/dry-van/53dv-contract-coverage",
-        "contracts/examples/road/dry-van/53dv-two-stops"
+        "contracts/examples/road/dry-van/53dv-two-stops",
+        "contracts/examples/road/dry-van/53dv-axle-limits"
       ],
       "exteriorMm": {
         "heightMm": 4198,
@@ -791,6 +802,11 @@
       "volumeM3": 113.57
     },
     {
+      "axlePositions": {
+        "kingpinXMm": null,
+        "notes": "La fuente citada no publica el perno rey ni los ejes traseros: se miden en la unidad o los da la empresa.",
+        "rearAxlesXMm": null
+      },
       "bedHeightMm": null,
       "capacityL": null,
       "category": "road-reefer",
@@ -827,6 +843,11 @@
       "volumeM3": null
     },
     {
+      "axlePositions": {
+        "kingpinXMm": null,
+        "notes": "La fuente citada no publica el perno rey ni los ejes traseros: se miden en la unidad o los da la empresa.",
+        "rearAxlesXMm": null
+      },
       "bedHeightMm": null,
       "capacityL": null,
       "category": "road-reefer",
@@ -863,6 +884,11 @@
       "volumeM3": 105.25
     },
     {
+      "axlePositions": {
+        "kingpinXMm": null,
+        "notes": "La fuente citada no publica el perno rey ni los ejes traseros: se miden en la unidad o los da la empresa.",
+        "rearAxlesXMm": null
+      },
       "bedHeightMm": 1478,
       "capacityL": null,
       "category": "road-flatbed",
@@ -900,6 +926,11 @@
       "volumeM3": null
     },
     {
+      "axlePositions": {
+        "kingpinXMm": 914,
+        "notes": "Fruehauf de México: perno rey a 36\" (914 mm) del puente frontal, por fuera; la ficha no da el grueso del puente, así que la posición desde el interior puede ser un poco menor, y con 914 la carga trasera se calcula de menos: conviene medirla. No publica dónde quedan los ejes traseros: se mide en la unidad o lo da la empresa.",
+        "rearAxlesXMm": null
+      },
       "bedHeightMm": null,
       "capacityL": null,
       "category": "road-flatbed",
@@ -936,7 +967,7 @@
   ],
   "info": {
     "generated": "2026-11-25",
-    "note": "Catálogo canónico de equipos de Cargo 3D. Fuente única: docs/src/catalogos/equipos.md (26 equipos, versión 2026-11-25). null = la fuente citada no publica ese dato; no es un cero. Medidas en milímetros enteros (Mm), pesos en kilogramos enteros (Kg), volumen en m3 publicado por la fuente, capacidad de tanques en litros (L). Conversión al motor: sections = una caja con lengthMm/widthMm/heightMm del interiorMm, door = doorMm, maxPayloadKg y tareKg directos; donde interiorMm o doorMm son null el equipo no se puede usar como contenedor cerrado sin medir la unidad. En reefers, interiorMm.heightMm es el alto interior publicado (Hapag-Lloyd), no la línea de carga: loadLineMm es la línea de carga Maersk (ISO 1496-2) cuando existe. En cajas de carretera maxPayloadKg es la capacidad estructural publicada por el fabricante, no la útil legal NOM-012: útil legal = mínimo(útil del equipo, PBV - tara del tracto - tara del equipo), por tipo de camino. examples = ejemplos de contracts/examples/ que usan el equipo; exampleNote = por qué no tiene ejemplo. El tanque ISO 20' y el chasis portacontenedor se retiraron el 2026-11-25: no son espacios de carga para el motor.",
+    "note": "Catálogo canónico de equipos de Cargo 3D. Fuente única: docs/src/catalogos/equipos.md (26 equipos, versión 2026-11-25). null = la fuente citada no publica ese dato; no es un cero. Medidas en milímetros enteros (Mm), pesos en kilogramos enteros (Kg), volumen en m3 publicado por la fuente, capacidad de tanques en litros (L). Conversión al motor: sections = una caja con lengthMm/widthMm/heightMm del interiorMm, door = doorMm, maxPayloadKg y tareKg directos; donde interiorMm o doorMm son null el equipo no se puede usar como contenedor cerrado sin medir la unidad. En reefers, interiorMm.heightMm es el alto interior publicado (Hapag-Lloyd), no la línea de carga: loadLineMm es la línea de carga Maersk (ISO 1496-2) cuando existe. En cajas de carretera maxPayloadKg es la capacidad estructural publicada por el fabricante, no la útil legal NOM-012: útil legal = mínimo(útil del equipo, PBV - tara del tracto - tara del equipo), por tipo de camino. axlePositions (solo carretera) = posición sobre x del perno rey y del centro de los ejes traseros; sin las dos no se puede revisar el peso por eje, y la carga máxima de cada apoyo la calcula quien llama al motor (docs/src/conceptos/equipos-y-normas.md). examples = ejemplos de contracts/examples/ que usan el equipo; exampleNote = por qué no tiene ejemplo. El tanque ISO 20' y el chasis portacontenedor se retiraron el 2026-11-25: no son espacios de carga para el motor.",
     "repo": "bayalad7/cargo-3d",
     "schemaVersion": "0.1.0",
     "source": "docs/src/catalogos/equipos.md"

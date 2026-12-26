@@ -50,6 +50,14 @@ func TestValidateReportsEachProblem(t *testing.T) {
 		{"id con acento", func(in *EngineInput) { in.Container.ID = "camión" }, ErrInvalidID, "container.id"},
 		{"id de 65 caracteres", func(in *EngineInput) { in.Container.ID = strings.Repeat("a", 65) }, ErrInvalidID, "container.id"},
 		{"descripción de 201 caracteres", func(in *EngineInput) { in.Container.Description = strings.Repeat("ñ", 201) }, ErrTextTooLong, "container.description"},
+		{"un solo apoyo", func(in *EngineInput) { in.Container.AxleSupports = axles(900, 5000)[:1] }, ErrAxleSupports, "container.axleSupports"},
+		{"lista de apoyos vacía", func(in *EngineInput) { in.Container.AxleSupports = []AxleSupport{} }, ErrAxleSupports, "container.axleSupports"},
+		{"apoyos al revés", func(in *EngineInput) { in.Container.AxleSupports = axles(5000, 900) }, ErrAxleSupports, "container.axleSupports[1].xMm"},
+		{"apoyos en el mismo lugar", func(in *EngineInput) { in.Container.AxleSupports = axles(900, 900) }, ErrAxleSupports, "container.axleSupports[1].xMm"},
+		{"apoyos con el mismo id", func(in *EngineInput) {
+			in.Container.AxleSupports = axles(900, 5000)
+			in.Container.AxleSupports[1].ID = in.Container.AxleSupports[0].ID
+		}, ErrDuplicateID, "container.axleSupports[1].id"},
 		{"sin tramos", func(in *EngineInput) { in.Container.Sections = nil }, ErrSectionCount, "container.sections"},
 		{"dos tramos", func(in *EngineInput) {
 			in.Container.Sections = append(in.Container.Sections, Section{ID: "b", XMM: 6000, LengthMM: 100, WidthMM: 100, HeightMM: 100})

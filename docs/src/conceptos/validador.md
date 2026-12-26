@@ -48,6 +48,7 @@ entrada y plan ──► 1. contrato ──► 2. entrada ──► 3. plan ─�
 | `SCHEMA_VIOLATION` | La entrada o el plan no cumplen el contrato |
 | `DUPLICATE_ITEM_ID` | Dos piezas de la entrada con el mismo id |
 | `OVERHANG_WITH_DOOR` | Un equipo con puerta trae margen de sobredimensión ([ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md)) |
+| `INVALID_AXLE_SUPPORTS` | Los dos apoyos del equipo tienen el mismo id o no van del frente hacia la puerta |
 | `CONTAINER_MISMATCH` | El plan es de otro equipo |
 | `UNKNOWN_ITEM`, `UNKNOWN_SECTION` | El plan menciona una pieza o un tramo que no existe |
 | `ORIENTATION_NOT_ALLOWED` | La pieza no permite ese giro |
@@ -62,6 +63,7 @@ entrada y plan ──► 1. contrato ──► 2. entrada ──► 3. plan ─�
 | `TOP_LOAD_EXCEEDED` | Carga encima más de su `maxLoadOnTopKg`, contando todos los niveles |
 | `BLOCKS_DELIVERY` | No puede salir en su parada: algo que baja después está encima o le tapa la salida |
 | `OVERWEIGHT` | La carga pesa más que `maxPayloadKg` |
+| `AXLE_OVERLOADED` | Un apoyo del equipo carga más que su `maxLoadKg` |
 | `INSTANCE_OUT_OF_RANGE`, `DUPLICATE_UNIT` | Número de unidad que no existe o repetido |
 | `QUANTITY_MISMATCH` | Colocadas más no colocadas no suman la cantidad de la entrada |
 | `DUPLICATE_UNPLACED` | La misma pieza con el mismo motivo en dos grupos |
@@ -80,6 +82,10 @@ de abajo hacia arriba, una pieza a la vez, y el validador recorre el plan termin
 es la de [Restricciones, «Orden de descarga»](restricciones.md#orden-de-descarga-sesión-214). La misma tabla de límites está
 en las pruebas del motor y en las del validador.
 
+`AXLE_OVERLOADED` sale una vez por apoyo. La regla es la de [Restricciones, «Peso por eje»](restricciones.md#peso-por-eje-sesión-215).
+El motor calcula un apoyo y resta para el otro; aquí cada uno sale de su propia cuenta, con las distancias al apoyo contrario. El
+hueco que queda en la nariz al recorrer la carga no es un problema del plan.
+
 El 70 % está escrito aquí y en el motor, a propósito: cada uno tiene su prueba, y la del validador lo compara con el
 contrato.
 
@@ -94,7 +100,8 @@ demás reglas usan la verdadera.
   el final. Ejemplo: a una tarima de 60 kg le tocó turno con peso de sobra y sin hueco, y después entraron piezas
   chicas que agotaron el peso. Su motivo correcto es `NO_SPACE_AVAILABLE`, aunque al final tampoco cupiera en peso.
   `WEIGHT_LIMIT_REACHED` sí se puede desmentir: la carga solo crece, así que si la pieza cabe en peso al final, también
-  cabía en su turno. `DELIVERY_ORDER_BLOCKED` se rechaza si toda la carga baja en la misma parada.
+  cabía en su turno. `DELIVERY_ORDER_BLOCKED` se rechaza si toda la carga baja en la misma parada, y
+  `AXLE_LIMIT_EXCEEDED`, si el equipo no trae apoyos.
 - **Que el plan sea bueno.** Un equipo casi vacío puede ser un plan válido.
 
 ## El banco de pruebas
@@ -102,7 +109,7 @@ demás reglas usan la verdadera.
 `pnpm bank` corre el motor y revisa todos sus planes ([ADR-0028](../adr/0028-banco-de-pruebas.md)):
 
 ```text
-engine/fixtures/casos/ (42) ──┐
+engine/fixtures/casos/ (43) ──┐
 engine/fixtures/br/ (1 500) ──┼──► motor (Go) ──► build/bank/plans.jsonl ──► validador ──► pasa o falla
 al azar, semilla (8 000) ─────┘                                                  ▲
         └──────────────────────── la misma entrada, leída aparte ────────────────┘
@@ -142,5 +149,4 @@ versión del motor.
 
 ## Lo que llega después
 
-El peso por eje llega en la sesión 2.1.5.
 Los equipos de varios tramos, en la 2.1.6: ahí se agregan los tramos encimados o repetidos.

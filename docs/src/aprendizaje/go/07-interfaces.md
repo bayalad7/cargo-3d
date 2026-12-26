@@ -2,7 +2,7 @@
 
 Una interfaz dice **qué sabe hacer** un valor, sin decir qué es. Este capítulo usa las que el backend ya tiene
 (`error`, `io.Reader`, `io.Writer` y `testing.TB`), muestra cómo se verían las estrategias de ordenamiento de
-`units.go` con una propia y termina con las que el motor sí definió: `constraint` (§7) y `unitSorter`, que es opcional (§8). Todo lo que
+`units.go` con una propia y termina con las que el motor sí definió: `constraint` (§7) y las opcionales `unitSorter` y `loadShifter` (§8). Todo lo que
 se afirma se probó con Go 1.27.
 
 ## 1. Una lista de métodos
@@ -312,7 +312,7 @@ necesita saber, cuánto pesa y cuánto aguanta cada pieza, le llega en `load` y 
 Una prueba puede poner su propia restricción. `constraint_test.go` usa algunas que contestan siempre lo mismo o que
 rechazan un lugar fijo, para comprobar cómo elige el motor el motivo sin depender del apoyo.
 
-## 8. Una interfaz opcional: `unitSorter`
+## 8. Interfaces opcionales: `unitSorter` y `loadShifter`
 
 La entrega no solo rechaza lugares: también necesita que lo último en bajar se coloque primero. Las demás restricciones no
 piden ningún orden. En vez de agregarle a `constraint` un método que casi todas dejarían vacío, hay otra interfaz:
@@ -363,6 +363,28 @@ var (
 
 Con `constraint` esa línea era una comodidad. Con una interfaz opcional es la única revisión del compilador.
 
+### La segunda: `loadShifter`
+
+Los ejes piden otra ayuda: recorrer la carga completa hacia la puerta. Es otro método, así que es **otra** interfaz, y no uno
+más de `unitSorter`:
+
+```go
+type loadShifter interface { // constraint.go
+	Shift(load []placedPiece) int64
+}
+```
+
+| Restricción | `constraint` | `unitSorter` | `loadShifter` |
+|---|---|---|---|
+| `minSupport`, `stacking` | sí | no | no |
+| `delivery` | sí | sí | no |
+| `axleLimits` | sí | no | sí |
+
+Con las dos ayudas en una sola interfaz, `delivery` tendría un `Shift` vacío y `axleLimits`, un `Compare` vacío. En Go es normal que
+una interfaz tenga un solo método: quien la cumple escribe solo lo que de verdad hace.
+
+`packer.shiftLoad` pregunta igual que `sorterOf`, con la misma aserción `c.(loadShifter)`.
+
 ## Dónde verlo en el código
 
 | Idea | Lugar |
@@ -374,8 +396,8 @@ Con `constraint` esa línea era una comodidad. Con una interfaz opcional es la �
 | `testing.TB` | `readFile` en `contract_examples_test.go`, `brInput` en `optimize_bench_test.go` |
 | Aserción de tipo y `switch` de tipo | `scanObject` y `scanValue` en `decode.go` |
 | Estrategia como tipo función | `unitOrder` en `units.go` |
-| Interfaz propia y tres tipos que la cumplen | `constraint` en `constraint.go`, `minSupport` en `support.go`, `stacking` en `stacking.go`, `delivery` en `delivery.go` |
-| Interfaz opcional y cómo se pregunta por ella | `unitSorter` y `sorterOf` en `constraint.go` |
+| Interfaz propia y cuatro tipos que la cumplen | `constraint` en `constraint.go`, `minSupport` en `support.go`, `stacking` en `stacking.go`, `delivery` en `delivery.go`, `axleLimits` en `axles.go` |
+| Interfaz opcional y cómo se pregunta por ella | `unitSorter`, `loadShifter` y `sorterOf` en `constraint.go`; `shiftLoad` en `extreme_points.go` |
 
 ## Para practicar
 

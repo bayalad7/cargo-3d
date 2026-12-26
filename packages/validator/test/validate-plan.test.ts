@@ -422,6 +422,87 @@ describe("salida en cada parada", () => {
   });
 });
 
+// La muestra pesa 50 kg: base en los centros 250 y 750, y top en 250. Con apoyos en 150 y 850 (700 mm de separación):
+// atrás (20 × 100 + 20 × 600 + 10 × 100) / 700 = 21,43 kg; al frente, 28,57 kg.
+describe("peso por eje", () => {
+  const check = (frontMax: number, rearMax: number, loads: [number, number] = [29, 21]): string[] => {
+    const input = sampleInput();
+    input.container.axleSupports = [
+      { id: "frente", xMm: 150, maxLoadKg: frontMax },
+      { id: "atras", xMm: 850, maxLoadKg: rearMax },
+    ];
+    const plan = samplePlan();
+    setMetrics(plan, { axleLoads: [{ supportId: "frente", loadKg: loads[0] }, { supportId: "atras", loadKg: loads[1] }] });
+    return validatePlan(input, plan).map(({ code, path, message }) => `${code} ${path} ${message}`);
+  };
+
+  test("cada apoyo se compara con su propio máximo", () => {
+    expect(check(29, 22)).toEqual([]);
+    expect(check(28, 22)).toEqual(["AXLE_OVERLOADED /placements el apoyo frente carga 28,6 kg y admite 28 kg"]);
+    expect(check(29, 21)).toEqual(["AXLE_OVERLOADED /placements el apoyo atras carga 21,5 kg y admite 21 kg"]);
+  });
+
+  test("justo en el máximo cumple, también con un apoyo antes de la caja", () => {
+    const input = sampleInput();
+    input.container.axleSupports = [
+      { id: "frente", xMm: -550, maxLoadKg: 20 },
+      { id: "atras", xMm: 1450, maxLoadKg: 25 },
+    ];
+    const plan = samplePlan();
+    // Centros recorridos para que la suma sea exacta: 20 × 800 + 20 × 1 300 + 10 × 800 = 50 000; entre 2 000, 25.
+    setMetrics(plan, { axleLoads: [{ supportId: "frente", loadKg: 25 }, { supportId: "atras", loadKg: 25 }] });
+    expect(validatePlan(input, plan).map(({ code }) => code)).toEqual(["AXLE_OVERLOADED"]);
+    input.container.axleSupports[0]!.maxLoadKg = 25;
+    expect(validatePlan(input, plan)).toEqual([]);
+  });
+
+  test("las cargas del plan tienen que ser las de sus piezas", () => {
+    expect(check(50, 50, [28, 22])).toEqual([
+      "WRONG_METRIC /metrics/axleLoads/0/loadKg dice 28 y debería ser 29",
+      "WRONG_METRIC /metrics/axleLoads/1/loadKg dice 22 y debería ser 21",
+    ]);
+    expect(check(50, 50, [29, 22])).toContain("WRONG_METRIC /metrics/axleLoads suman 51 y la carga pesa 50");
+  });
+
+  test("axleLoads viene si, y solo si, el equipo trae apoyos", () => {
+    const loads = [{ supportId: "frente", loadKg: 29 }, { supportId: "atras", loadKg: 21 }];
+    const plan = samplePlan();
+    setMetrics(plan, { axleLoads: loads });
+    expect(validatePlan(sampleInput(), plan).map(({ path, message }) => `${path} ${message}`)).toEqual([
+      "/metrics/axleLoads sobra: la entrada no trae axleSupports",
+    ]);
+
+    const input = sampleInput();
+    input.container.axleSupports = [{ id: "frente", xMm: 150, maxLoadKg: 50 }, { id: "atras", xMm: 850, maxLoadKg: 50 }];
+    expect(validatePlan(input, samplePlan()).map(({ path, message }) => `${path} ${message}`)).toEqual([
+      "/metrics/axleLoads falta: la entrada trae axleSupports",
+    ]);
+    setMetrics(plan, { axleLoads: loads.toReversed() });
+    expect(validatePlan(input, plan).map(({ path }) => path)).toEqual(["/metrics/axleLoads/0/supportId", "/metrics/axleLoads/1/supportId"]);
+  });
+
+  test("sin apoyos, AXLE_LIMIT_EXCEEDED se rechaza; con ellos, se acepta", () => {
+    const input = sampleInput();
+    const plan = samplePlan();
+    plan.unplaced[0]!.reason = "AXLE_LIMIT_EXCEEDED";
+    expect(validatePlan(input, plan).map(({ code }) => code)).toEqual(["WRONG_UNPLACED_REASON"]);
+
+    input.container.axleSupports = [{ id: "frente", xMm: 150, maxLoadKg: 50 }, { id: "atras", xMm: 850, maxLoadKg: 50 }];
+    setMetrics(plan, { axleLoads: [{ supportId: "frente", loadKg: 29 }, { supportId: "atras", loadKg: 21 }] });
+    expect(validatePlan(input, plan)).toEqual([]);
+  });
+
+  test.each([
+    { name: "al revés", supports: [{ id: "a", xMm: 850 }, { id: "b", xMm: 150 }] },
+    { name: "en el mismo lugar", supports: [{ id: "a", xMm: 850 }, { id: "b", xMm: 850 }] },
+    { name: "con el mismo id", supports: [{ id: "a", xMm: 150 }, { id: "a", xMm: 850 }] },
+  ])("los apoyos $name se rechazan", ({ supports }) => {
+    const input = sampleInput();
+    input.container.axleSupports = supports.map((support) => ({ ...support, maxLoadKg: 50 }));
+    expect(validatePlan(input, samplePlan()).map(({ code }) => code)).toEqual(["INVALID_AXLE_SUPPORTS"]);
+  });
+});
+
 describe("motivo de una pieza sin colocar", () => {
   // heavy: 100 × 100 × 100 mm y 60 kg. En el plan ya van 50 kg.
   const reasonCases: {
@@ -513,6 +594,7 @@ describe("motivo de una pieza sin colocar", () => {
     "WEIGHT_LIMIT_REACHED",
     "NO_SPACE_AVAILABLE",
     "DELIVERY_ORDER_BLOCKED",
+    "AXLE_LIMIT_EXCEEDED",
     "TIME_LIMIT_REACHED",
   ] as const;
 

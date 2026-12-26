@@ -63,6 +63,12 @@ test("una cifra equivocada dice cuál es", () => {
   ]);
 });
 
+test("una carga por eje equivocada dice de qué habla", () => {
+  expect(sentences(({ metrics }) => (metrics.axleLoads = [{ supportId: "a", loadKg: 1 }, { supportId: "b", loadKg: 2 }])).problems).toEqual([
+    "Resumen equivocado: carga por eje (kg), sobra: la entrada no trae axleSupports",
+  ]);
+});
+
 test("con sobrepeso el plan se puede mostrar, aunque su ocupación pase del rango del contrato", () => {
   const light = { ...input, container: { ...input.container, maxPayloadKg: 20_000 } };
   const plan = structuredClone(good);

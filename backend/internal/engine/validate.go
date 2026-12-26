@@ -227,6 +227,35 @@ func (v *validator) container(c Container) {
 
 	v.rangeCheck("container.maxPayloadKg", c.MaxPayloadKG, 1, 200000)
 	v.optionalRange("container.tareKg", c.TareKG, 0, 100000)
+	v.axleSupports(c.AxleSupports)
+}
+
+// axleSupports revisa los apoyos del equipo: ninguno o dos, con ids distintos y
+// el del frente primero. Dos apoyos en el mismo lugar no reparten nada, y la
+// cuenta del peso por eje dividiría entre cero.
+func (v *validator) axleSupports(supports []AxleSupport) {
+	if supports == nil {
+		return
+	}
+	// Go: nil es «no vino» y [] es «vino vacía»; los dos miden cero, por eso
+	// arriba se pregunta por nil y no por len.
+	if len(supports) != 2 {
+		v.add("container.axleSupports", ErrAxleSupports, "trae %d apoyos y deben ser 2", len(supports))
+		return
+	}
+	for i, s := range supports {
+		path := fmt.Sprintf("container.axleSupports[%d]", i)
+		v.id(path+".id", s.ID)
+		v.rangeCheck(path+".xMm", s.XMM, -10000, 60000)
+		v.rangeCheck(path+".maxLoadKg", s.MaxLoadKG, 1, 200000)
+	}
+	front, rear := supports[0], supports[1]
+	if front.ID == rear.ID {
+		v.add("container.axleSupports[1].id", ErrDuplicateID, "%s ya se usó en container.axleSupports[0]", short(rear.ID))
+	}
+	if front.XMM >= rear.XMM {
+		v.add("container.axleSupports[1].xMm", ErrAxleSupports, "es %d y debe ser mayor que el del primer apoyo, %d", rear.XMM, front.XMM)
+	}
 }
 
 // section revisa un tramo: su id, su esquina, sus medidas y su margen.

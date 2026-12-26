@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "0.3.0",
+  "container": {
+    "id": "c-53dv",
+    "description": "Caja seca 53' en T3-S2, ejemplo sintético; límites por apoyo de la NOM-012 (ET y A) con taras y posición trasera supuestas",
+    "sections": [
+      {
+        "id": "main",
+        "xMm": 0,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 16003,
+        "widthMm": 2540,
+        "heightMm": 2794
+      }
+    ],
+    "door": {
+      "widthMm": 2496,
+      "heightMm": 2794
+    },
+    "maxPayloadKg": 30000,
+    "axleSupports": [
+      {
+        "id": "perno-rey",
+        "xMm": 914,
+        "maxLoadKg": 15979
+      },
+      {
+        "id": "ejes-traseros",
+        "xMm": 13000,
+        "maxLoadKg": 15040
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "panel",
+      "description": "Panel aislante largo",
+      "lengthMm": 10000,
+      "widthMm": 2400,
+      "heightMm": 2400,
+      "weightKg": 1000,
+      "quantity": 1,
+      "allowedOrientations": [
+        "LWH"
+      ]
+    },
+    {
+      "id": "rollo",
+      "description": "Rollo de lámina",
+      "lengthMm": 1500,
+      "widthMm": 1500,
+      "heightMm": 1500,
+      "weightKg": 8000,
+      "quantity": 3,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ],
+      "stackable": false
+    }
+  ]
+}

@@ -11,7 +11,7 @@ import (
 // misma que usa el validador según el contrato («Metrics»).
 const metricsTolerance = 0.0001
 
-// checkMetrics compara dos Metrics: los conteos y las sumas exactos, y las
+// checkMetrics compara dos Metrics: los conteos, las sumas y los ejes exactos, y las
 // ocupaciones con metricsTolerance.
 func checkMetrics(t *testing.T, got, want Metrics) {
 	t.Helper()
@@ -20,6 +20,9 @@ func checkMetrics(t *testing.T, got, want Metrics) {
 		got.OutOfGaugeCount != want.OutOfGaugeCount || got.LoadedWeightKG != want.LoadedWeightKG ||
 		got.LoadedVolumeMM3 != want.LoadedVolumeMM3 {
 		t.Errorf("conteos:\n got %+v\nwant %+v", got, want)
+	}
+	if !slices.Equal(got.AxleLoads, want.AxleLoads) {
+		t.Errorf("axleLoads = %+v, quería %+v", got.AxleLoads, want.AxleLoads)
 	}
 	// Go: dos float64 casi nunca se comparan con ==; se revisa que la
 	// diferencia sea menor que una tolerancia. math.Abs da el valor absoluto.
@@ -32,7 +35,7 @@ func checkMetrics(t *testing.T, got, want Metrics) {
 }
 
 // TestComputeMetricsMatchesContractExamples calcula las métricas de cada uno
-// de los 28 ejemplos de contracts/examples/ con su entrada y sus colocaciones,
+// de los 29 ejemplos de contracts/examples/ con su entrada y sus colocaciones,
 // y las compara con las que trae el ejemplo. Los ejemplos se escribieron
 // aparte (y los revisa packages/validator), así que sirven de comprobación
 // independiente.

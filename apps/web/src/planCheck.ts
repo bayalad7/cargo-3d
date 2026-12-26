@@ -26,6 +26,7 @@ const TITLES: Readonly<Record<IssueCode, string>> = {
   SCHEMA_VIOLATION: "Datos incompletos o fuera de rango",
   DUPLICATE_ITEM_ID: "Nombre de pieza repetido",
   OVERHANG_WITH_DOOR: "Equipo con puerta y margen de sobredimensión",
+  INVALID_AXLE_SUPPORTS: "Apoyos de los ejes mal capturados",
   CONTAINER_MISMATCH: "El plan es de otro equipo",
   UNKNOWN_ITEM: "Pieza que no está en la carga",
   UNKNOWN_SECTION: "Tramo que no está en el equipo",
@@ -41,6 +42,7 @@ const TITLES: Readonly<Record<IssueCode, string>> = {
   TOP_LOAD_EXCEEDED: "Demasiado peso encima",
   BLOCKS_DELIVERY: "Entrega sin salida",
   OVERWEIGHT: "Sobrepeso",
+  AXLE_OVERLOADED: "Sobrepeso en los ejes",
   INSTANCE_OUT_OF_RANGE: "Más piezas que las capturadas",
   DUPLICATE_UNIT: "Pieza colocada dos veces",
   QUANTITY_MISMATCH: "Las cantidades no cuadran",
@@ -60,6 +62,7 @@ const METRICS: Readonly<Record<Metric, string>> = {
   loadedVolumeMm3: "volumen cargado (mm³)",
   volumeUtilization: "volumen ocupado",
   weightUtilization: "peso ocupado",
+  axleLoads: "carga por eje (kg)",
 };
 
 /** Los códigos cuyo mensaje ya nombra a la pieza. */
@@ -83,7 +86,9 @@ const TECHNICAL: ReadonlySet<IssueCode> = new Set(["SCHEMA_VIOLATION", "WRONG_UN
  * desde 1, como en la etiqueta del dibujo.
  */
 function subjectOf({ code, path }: Issue, plan: LoadPlan): string | undefined {
-  const metric = METRICS[path.replace("/metrics/", "") as Metric];
+  // «/metrics/axleLoads/0/loadKg» también habla de axleLoads.
+  const [, name] = /^\/metrics\/([^/]+)/.exec(path) ?? [];
+  const metric = METRICS[name as Metric];
   if (metric !== undefined) return metric;
   const [, list, index] = /^\/(placements|unplaced)\/(\d+)/.exec(path) ?? [];
   if (list === undefined || NAMES_PIECE.has(code)) return undefined;

@@ -16,6 +16,7 @@ const REASONS: Readonly<Record<UnplacedReason, string>> = {
   WEIGHT_LIMIT_REACHED: "ya no alcanza el peso",
   NO_SPACE_AVAILABLE: "no queda un hueco donde se pueda apoyar o apilar",
   DELIVERY_ORDER_BLOCKED: "le taparía la salida a otra entrega, u otra se la taparía",
+  AXLE_LIMIT_EXCEEDED: "los ejes cargarían de más",
   TIME_LIMIT_REACHED: "se acabó el tiempo de cálculo",
 };
 

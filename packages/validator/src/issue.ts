@@ -8,6 +8,7 @@ export type IssueCode =
   // Entrada: lo que el esquema no puede expresar.
   | "DUPLICATE_ITEM_ID"
   | "OVERHANG_WITH_DOOR"
+  | "INVALID_AXLE_SUPPORTS"
   // Plan: a qué se refiere cada colocación.
   | "CONTAINER_MISMATCH"
   | "UNKNOWN_ITEM"
@@ -26,6 +27,7 @@ export type IssueCode =
   | "BLOCKS_DELIVERY"
   // Plan: peso y cuentas.
   | "OVERWEIGHT"
+  | "AXLE_OVERLOADED"
   | "INSTANCE_OUT_OF_RANGE"
   | "DUPLICATE_UNIT"
   | "QUANTITY_MISMATCH"

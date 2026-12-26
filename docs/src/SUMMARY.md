@@ -140,6 +140,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [25 dic · Peso por eje (2.1.5)](bitacora/2026-12-25-peso-por-eje.md)
     - [25 dic · Orden de descarga por destino (2.1.4)](bitacora/2026-12-25-orden-de-descarga.md)
     - [25 dic · Apilado: peso que aguanta cada pieza (2.1.3)](bitacora/2026-12-25-apilado.md)
     - [25 dic · Pruebas de Go sin caché](bitacora/2026-12-25-pruebas-de-go-sin-cache.md)

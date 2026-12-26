@@ -53,10 +53,10 @@ caso al índice de su categoría y a `SUMMARY.md`.
 
 Desde la sesión 1.1.5, cada caso es un fixture del motor: `engine/fixtures/casos/cs-NNN/input.json`, una variante por
 cada equipo o camino que el caso compara (por ejemplo `input-camino-b.json`) y su `.expect.json` con el resultado
-esperado. Hay 42 fixtures de 29 casos. Los de la fase 2 entran en cuanto el contrato tiene sus campos
-(CS-021, 022, 025, 026, 027, 030, 031 y 032); su regla se exige desde la sesión que dice su `.expect.json`.
+esperado. Hay 43 fixtures de 30 casos. Los de la fase 2 entran en cuanto el contrato tiene sus campos
+(CS-021 a 023, 025, 026, 027, 030, 031 y 032); su regla se exige desde la sesión que dice su `.expect.json`.
 
-Todavía no son fixtures CS-016 (falta la altura de cama), CS-023 (no hay campos de peso por eje) y CS-029 (dos tramos,
+Todavía no son fixtures CS-016 (falta la altura de cama) y CS-029 (dos tramos,
 P-012). La lista completa, con la fuente de cada medida, está en `engine/fixtures/README.md`.
 
 Si se cambia un caso, se cambia su fixture en el mismo commit: `go test -count=1 ./backend/...` revisa que las cuentas

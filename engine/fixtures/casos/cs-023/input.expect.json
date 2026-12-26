@@ -1,0 +1,19 @@
+{
+  "case": "CS-023",
+  "doc": "docs/src/casos/restricciones/peso-por-eje/cs-023-rollos-de-acero-concentrados.md",
+  "variant": "Caja seca 53' en T3-S2",
+  "phase": "2.1",
+  "validInput": true,
+  "expected": {
+    "placedCount": 3,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 24000,
+    "unplaced": []
+  },
+  "rules": [
+    {
+      "from": "2.1",
+      "text": "Los tres rollos se recorren juntos 2 704 mm hacia la puerta, y ningún apoyo pasa de su máximo"
+    }
+  ]
+}

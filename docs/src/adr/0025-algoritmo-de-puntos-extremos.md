@@ -81,7 +81,7 @@ El algoritmo completo, con ejemplo, está en [Puntos extremos](../conceptos/punt
     son distintas (sesión 1.4.4; con dos pasadas eran 0,84 s). El límite de tiempo lo pone la API (ADR-0029). Con cajas chicas de tipos
     parecidos tarda mucho más: 3 000 unidades, 77 s (sesión 1.5.1, P-041; ADR-0029).
   - Una pieza sobredimensionada rebasa desde la esquina del margen en lugar de quedar centrada (se revisa en la
-    2.1.5, con P-023).
+    2.1.5b, con P-023).
   - El apoyo es solo «algo de contacto»; el porcentaje mínimo llega en la 2.1.
 - **Qué tendríamos que hacer para revertirla:**
   - El criterio y las variantes son funciones y una lista dentro de `internal/engine`, sin efecto en el contrato.

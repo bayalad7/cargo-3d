@@ -78,3 +78,18 @@ La entrega usa la interfaz opcional de orden, `unitSorter`. Quedó decidido:
 - **Lo frágil y la parada:** ningún orden gana siempre, así que se prueban los dos, y son hasta ocho variantes.
 
 Detalle y mediciones en [Restricciones, «Orden de descarga»](../conceptos/restricciones.md#orden-de-descarga-sesión-214).
+
+## Nota de la sesión 2.1.5
+
+Los ejes usan la interfaz opcional `loadShifter`. Quedó decidido:
+
+- **El motor no trae ningún límite de la NOM-012.** Cada apoyo llega con su posición y su carga máxima; las tablas, sus fuentes
+  y la fórmula están en [Equipos y normas](../conceptos/equipos-y-normas.md#de-la-norma-a-axlesupports).
+- **El corrimiento es el más chico que cumple,** y se aplica una vez, ya elegida la variante.
+- **Sin carga mínima por apoyo:** no hay una fuente que la fije. Una carga negativa se muestra tal cual.
+- **Los ejes del tracto cuentan como un solo apoyo.** Es una aproximación: no detecta si uno de ellos se pasa por separado.
+- **En el catálogo,** el perno rey solo se llena si la ficha lo publica. La posición de los ejes traseros queda en `null`: ninguna
+  ficha la da y en una suspensión deslizante cambia.
+
+La carga indivisible (P-023) y centrar lo que rebasa por los dos lados (P-032) pasaron a la sesión 2.1.5b: son reglas del margen
+([ADR-0017](0017-carga-sobredimensionada-y-open-top.md)), no de los ejes.

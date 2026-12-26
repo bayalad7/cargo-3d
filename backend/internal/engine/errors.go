@@ -45,6 +45,9 @@ var (
 	// sobredimensión mayor que cero; el margen es solo para tramos abiertos
 	// (ADR-0017).
 	ErrDoorWithOverhang = errors.New("puerta con margen de sobredimensión")
+	// ErrAxleSupports: los apoyos del equipo no son dos, o no van del frente hacia
+	// la puerta.
+	ErrAxleSupports = errors.New("apoyos del equipo inválidos")
 	// ErrNoOrientations: allowedOrientations vino vacía ([]) (P-025).
 	ErrNoOrientations = errors.New("sin orientaciones permitidas")
 	// ErrUnknownOrientation: una orientación que no es una de las seis.

@@ -154,6 +154,17 @@ fmt.Println(float64(loaded) / float64(payload)) // 0.35549235691432635
 Por eso `fraction` convierte **cada** operando antes de dividir. `float64(loaded / payload)` no sirve: la división
 entera ya pasó y convierte un `0`.
 
+Truncar es cortar **hacia cero**, no hacia abajo. Con números negativos se nota, y el residuo lleva el signo del que se divide:
+
+```go
+var a, b int64 = -7, 2
+fmt.Println(a / b) // -3, no -4
+fmt.Println(a % b) // -1
+```
+
+En el motor importa en `roundDiv` (`axles.go`): la carga de un apoyo puede ser negativa, y sin corregir el residuo negativo se
+redondearía al kilo equivocado.
+
 **2. `float64` guarda exactos los enteros solo hasta 2⁵³.** `float64` tiene 53 bits para los dígitos, así que
 2⁵³ = 9 007 199 254 740 992 se guarda exacto, pero 2⁵³ + 1 ya no: al convertirlo queda en 2⁵³.
 
@@ -340,7 +351,7 @@ llamar al motor, y es el **menor** de dos números:
 
 El motor no conoce la NOM porque la norma cambia y depende del **viaje**, no de la geometría. Si viviera en el motor,
 cada ajuste de la norma obligaría a tocar el algoritmo y a volver a probarlo. Así, el motor solo responde «¿cabe y no
-pasa de X kg?» y la tabla de la NOM se prueba aparte, en la sesión 2.1.5 (ADR-0016). Además cumple la regla de
+pasa de X kg?» y la tabla de la NOM se aplica fuera del motor (ADR-0016). Además cumple la regla de
 `CLAUDE.md`: `internal/engine` no depende de nada que no sea geometría y peso.
 
 ### Hacia dónde se redondea cada valor
@@ -359,7 +370,7 @@ esa alternativa está en ADR-0016.
 
 ## 8. Cómo se prueba que coincide con el contrato
 
-`contract_examples_test.go` toma los 28 `input.json` de `contracts/examples/` y hace esto con cada uno:
+`contract_examples_test.go` toma los 29 `input.json` de `contracts/examples/` y hace esto con cada uno:
 
 1. Lo lee como `EngineInput` en **modo estricto** (`DisallowUnknownFields`): si el JSON trae un campo que el struct no
    tiene, falla. `json.Unmarshal` normal lo ignoraría en silencio.

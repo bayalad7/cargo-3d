@@ -214,6 +214,7 @@ func TestStoppingEarlyNeverChangesThePlan(t *testing.T) {
 				best = result
 			}
 		}
+		best.shiftLoad() // Optimize recorre la carga al final, ya elegida la variante
 
 		plan, err := Optimize(t.Context(), in)
 		if err != nil {

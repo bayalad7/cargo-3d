@@ -64,7 +64,8 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 - Por id de `contracts/equipment.json`, sin cambiarlo. La descripción del equipo de cada entrada dice la fuente.
 - Lo que el catálogo no publica:
   - **Puerta de las cajas secas** (`53dry`, `48dry`): 2 496 × 2 794 del repo (C.H. Robinson 2017), en CS-011, 012, 021,
-    022 y 026.
+    022, 023 y 026.
+  - **Ejes traseros y taras** de CS-023: simulados; el perno rey, de la ficha de Fruehauf.
   - **Cajas refrigeradas** (`48rv`, `53rv`): interior y puerta de los ejemplos del repo (C.H. Robinson 2017), que no
     coinciden con el catálogo (P-020), en CS-013 y 014.
   - **Puerta del `40rf`**: no está publicada; la variante de CS-007 va sin puerta (P-013). No cambia el resultado: la
@@ -105,6 +106,7 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 | [CS-020](../../docs/src/casos/carretera/rigidos/cs-020-torton-cemento-llantas.md) | `cs-020/input.json` | 10 llantas (17 000 kg) | 1 | 11 | 1 WEIGHT_LIMIT_REACHED |
 | [CS-021](../../docs/src/casos/restricciones/apilado/cs-021-fragil-no-debajo.md) | `cs-021/input.json` | Caja seca 53' | 2.1 | 40 | — |
 | [CS-022](../../docs/src/casos/restricciones/multidestino/cs-022-tres-destinos-lifo.md) | `cs-022/input.json` | Caja seca 48' | 2.1 | 24 | — |
+| [CS-023](../../docs/src/casos/restricciones/peso-por-eje/cs-023-rollos-de-acero-concentrados.md) | `cs-023/input.json` | Caja seca 53' en T3-S2 | 2.1 | 3 | — |
 | [CS-024](../../docs/src/casos/restricciones/orientacion/cs-024-este-lado-arriba.md) | `cs-024/input-6-orientaciones.json` | Las 6 orientaciones | 1 | 1 | — |
 | [CS-024](../../docs/src/casos/restricciones/orientacion/cs-024-este-lado-arriba.md) | `cs-024/input.json` | Este lado arriba | 1 | 0 | 1 EXCEEDS_DIMENSIONS |
 | [CS-025](../../docs/src/casos/limites/vgm/cs-025-vgm-40dv.md) | `cs-025/input.json` | 40' Dry | 1.5 | 24 | — |
@@ -126,7 +128,6 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 | Caso | Por qué | Cuándo |
 |---|---|---|
 | [CS-016](../../docs/src/casos/carretera/plataforma/cs-016-40fb-sin-altura-de-cama.md) | La entrada no se puede armar: falta la altura de cama del `40fb` | 2.3 (equipos de la empresa) |
-| [CS-023](../../docs/src/casos/restricciones/peso-por-eje/cs-023-rollos-de-acero-concentrados.md) | El contrato todavía no tiene campos de peso por eje | 2.1.5 |
 | [CS-029](../../docs/src/casos/carretera/plataforma/cs-029-escalonada-dos-tramos.md) | Necesita dos tramos y el contrato acepta uno (P-012) | 2.1.6 |
 
 ## `br/`

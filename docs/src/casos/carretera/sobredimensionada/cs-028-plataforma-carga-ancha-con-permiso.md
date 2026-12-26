@@ -5,7 +5,7 @@
 | **Estado** | Simulado (2026-11-25) |
 | **Categoría** | Carretera › Carga sobredimensionada |
 | **Equipo** | `48fb` — Plataforma flatbed 48' (catálogo) en T3-S2 |
-| **Fase en que aplica** | 1 (el margen lateral ya existe en el contrato); el permiso lo arma la API (sesiones 2.1.5 y 2.3) |
+| **Fase en que aplica** | 1 (el margen lateral ya existe en el contrato); el permiso lo arma la API (sesiones 2.1.5b y 2.3) |
 | **Motivos esperados** | `EXCEEDS_DIMENSIONS` (sin permiso) |
 
 ## Situación
@@ -57,8 +57,8 @@ Mide 3,2 m de ancho: más que los 2,6 m que permite la NOM-012. La empresa trami
 ## Qué validar con datos reales
 
 - Un permiso real de la SCT para un movimiento de este tipo: qué datos trae y si coinciden con la Tabla B.
-- Si la NOM-040 sigue vigente o hay versión nueva (su texto cita la NOM-012 de 2008, no la de 2017): se revisa en la
-  sesión 2.1.5 junto con el DOF (P-023).
+- La NOM-040 sigue vigente (revisado el 2026-12-25), aunque su texto cita la NOM-012 de 2008:
+  [Equipos y normas](../../../conceptos/equipos-y-normas.md#carga-sobredimensionada-en-carretera-nom-040).
 - Hoy el contrato pone el margen por **tramo**: para que las tarimas no usen el margen del permiso hace falta un campo
   por pieza (por ejemplo `indivisible: true`). Es un cambio de contrato pendiente (P-023).
 

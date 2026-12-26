@@ -16,7 +16,7 @@ import (
 // equipos con puerta, plataformas con margen, tramos que no empiezan en el
 // origen, piezas que no caben, que no pasan por la puerta o que agotan el peso,
 // giros limitados, piezas que no aceptan nada encima o solo cierto peso,
-// varios mínimos de apoyo y varias paradas.
+// varios mínimos de apoyo, varias paradas y límites de peso por eje.
 // TestRandomBankCoversTheHardSituations comprueba que de verdad aparecen.
 //
 // # Por qué así
@@ -66,6 +66,16 @@ func randomInput(seed uint64, n int) engine.EngineInput {
 			if !oneIn(rng, 5) {
 				in.Items[i].DeliverySequence = new(between(rng, 1, 3))
 			}
+		}
+	}
+	// Y los ejes, en una de cada tres: el apoyo delantero puede quedar antes del
+	// tramo, como en un camión rígido, y los máximos van de holgados a no alcanzar.
+	if oneIn(rng, 3) {
+		section := in.Container.Sections[0]
+		limit := func() int64 { return max(1, in.Container.MaxPayloadKG*between(rng, 5, 90)/100) }
+		in.Container.AxleSupports = []engine.AxleSupport{
+			{ID: "front", XMM: section.XMM + between(rng, -1500, 1500), MaxLoadKG: limit()},
+			{ID: "rear", XMM: section.XMM + section.LengthMM*between(rng, 55, 100)/100, MaxLoadKG: limit()},
 		}
 	}
 	return in

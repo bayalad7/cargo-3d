@@ -72,6 +72,7 @@ var problemCodes = []struct {
 	{engine.ErrSectionCount, "INVALID_SECTION_COUNT"},
 	{engine.ErrSectionsOverlap, "SECTIONS_OVERLAP"},
 	{engine.ErrDoorWithOverhang, "DOOR_WITH_OVERHANG"},
+	{engine.ErrAxleSupports, "INVALID_AXLE_SUPPORTS"},
 	{engine.ErrNoOrientations, "NO_ORIENTATIONS"},
 	{engine.ErrUnknownOrientation, "UNKNOWN_ORIENTATION"},
 	{engine.ErrDuplicateOrientation, "DUPLICATE_ORIENTATION"},

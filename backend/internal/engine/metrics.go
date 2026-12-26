@@ -16,6 +16,7 @@ package engine
 //     tramos (Container.Volume, sin el margen de overhang). Puede pasar de 1
 //     si hay piezas que rebasan y ocupan el margen.
 //   - weightUtilization: loadedWeightKg entre maxPayloadKg (de 0 a 1).
+//   - axleLoads: la carga de cada apoyo del equipo, si los trae (axles.go).
 //
 // # Por qué así
 //
@@ -65,6 +66,7 @@ func computeMetrics(c Container, items []CargoItem, plan LoadPlan) Metrics {
 
 	m.VolumeUtilization = fraction(m.LoadedVolumeMM3, c.Volume())
 	m.WeightUtilization = fraction(m.LoadedWeightKG, c.MaxPayloadKG)
+	m.AxleLoads = axleLoads(c.AxleSupports, plan.Placements, weightOf)
 
 	return m
 }

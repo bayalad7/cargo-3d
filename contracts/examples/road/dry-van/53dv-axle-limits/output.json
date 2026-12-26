@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "0.3.0",
+  "containerId": "c-53dv",
+  "placements": [
+    { "itemId": "panel", "instance": 0, "sectionId": "main", "xMm": 0, "yMm": 0, "zMm": 0, "dxMm": 10000, "dyMm": 2400, "dzMm": 2400, "orientation": "LWH" },
+    { "itemId": "rollo", "instance": 0, "sectionId": "main", "xMm": 10000, "yMm": 0, "zMm": 0, "dxMm": 1500, "dyMm": 1500, "dzMm": 1500, "orientation": "LWH" },
+    { "itemId": "rollo", "instance": 1, "sectionId": "main", "xMm": 11500, "yMm": 0, "zMm": 0, "dxMm": 1500, "dyMm": 1500, "dzMm": 1500, "orientation": "LWH" }
+  ],
+  "unplaced": [
+    { "itemId": "rollo", "quantity": 1, "reason": "AXLE_LIMIT_EXCEEDED" }
+  ],
+  "metrics": {
+    "placedCount": 3,
+    "unplacedCount": 1,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 17000,
+    "loadedVolumeMm3": 64350000000,
+    "volumeUtilization": 0.5666,
+    "weightUtilization": 0.5667,
+    "axleLoads": [
+      { "supportId": "perno-rey", "loadKg": 2648 },
+      { "supportId": "ejes-traseros", "loadKg": 14352 }
+    ]
+  }
+}

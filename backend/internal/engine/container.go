@@ -119,6 +119,26 @@ type Container struct {
 	// con int64 + omitempty, una tara escrita como 0 desaparecería al volver a
 	// JSON. nil = no vino; un puntero a 0 = vino y vale 0.
 	TareKG *int64 `json:"tareKg,omitempty"`
+
+	// AxleSupports son los dos puntos donde el equipo descansa sobre los ejes,
+	// del frente hacia la puerta: en un semirremolque, el perno rey y el centro
+	// de los ejes traseros. Opcional: sin ellos no se revisa el peso por eje.
+	AxleSupports []AxleSupport `json:"axleSupports,omitempty"`
+}
+
+// AxleSupport es un apoyo del equipo: dónde está y cuánta carga admite
+// (docs/src/conceptos/restricciones.md, «Peso por eje»).
+type AxleSupport struct {
+	// ID identifica el apoyo, por ejemplo "perno-rey".
+	ID string `json:"id"`
+	// XMM es su posición sobre x, en las mismas coordenadas que los tramos. Es
+	// negativa si queda antes de la caja, como el eje delantero de un camión
+	// rígido.
+	XMM int64 `json:"xMm"`
+	// MaxLoadKG es el peso máximo de CARGA en este apoyo. Como MaxPayloadKG,
+	// llega resuelto: quien llama resta del límite de la NOM-012 lo que el
+	// vehículo vacío ya pesa ahí, y redondea hacia abajo.
+	MaxLoadKG int64 `json:"maxLoadKg"`
 }
 
 // Volume devuelve el volumen NOMINAL del equipo en mm³: la suma del volumen

@@ -1,4 +1,4 @@
-import type { CargoItem, Container, EngineInput, LoadPlan, Metrics, Placement, UnplacedReason } from "@cargo-3d/types";
+import type { AxleSupport, CargoItem, Container, EngineInput, LoadPlan, Metrics, Placement, UnplacedReason } from "@cargo-3d/types";
 import {
   type Box,
   isInside,
@@ -103,6 +103,17 @@ function checkInput({ container, items }: EngineInput): Issue[] {
       });
     }
   });
+
+  // Dos apoyos en el mismo lugar no reparten nada: la cuenta del peso por eje dividiría entre cero.
+  const [front, rear] = container.axleSupports ?? [];
+  if (front && rear && (front.id === rear.id || front.xMm >= rear.xMm)) {
+    issues.push({
+      code: "INVALID_AXLE_SUPPORTS",
+      source: "input",
+      path: "/container/axleSupports",
+      message: "los dos apoyos deben tener ids distintos e ir del frente hacia la puerta",
+    });
+  }
   return issues;
 }
 
@@ -140,9 +151,19 @@ function checkPlan(input: EngineInput, plan: PlanLists, metrics: Metrics | undef
     const limit = input.container.maxPayloadKg;
     report("OVERWEIGHT", "/placements", `la carga pesa ${loadedKg} kg y el máximo es ${limit} kg`);
   }
+  const axleLoads = axleLoadsOf(pieces, input.container);
+  for (const { support, kg } of axleLoads) {
+    if (kg <= support.maxLoadKg) continue;
+    // Hacia arriba y con un decimal: 15 000,02 kg no se debe leer como 15 000.
+    const shown = String(Math.ceil(kg * 10) / 10).replace(".", ",");
+    report("AXLE_OVERLOADED", "/placements", `el apoyo ${support.id} carga ${shown} kg y admite ${support.maxLoadKg} kg`);
+  }
   checkUnits(pieces, plan, input, report);
   checkUnplaced(plan, items, input, loadedKg, report);
-  if (metrics) checkMetrics(metrics, plan, pieces, input.container, loadedKg, report);
+  if (metrics) {
+    checkMetrics(metrics, plan, pieces, input.container, loadedKg, report);
+    checkAxleMetrics(metrics, axleLoads, loadedKg, report);
+  }
   return issues;
 }
 
@@ -407,6 +428,53 @@ function checkDelivery(
   }
 }
 
+/** Cuánta carga recibe un apoyo del equipo, sin redondear. */
+interface SupportLoad {
+  support: AxleSupport;
+  kg: number;
+}
+
+/**
+ * La carga de cada apoyo del equipo, o una lista vacía si no los trae.
+ *
+ * **Cómo funciona:** el equipo es una tabla sobre dos caballetes. Lo que recibe uno sale de las palancas alrededor del
+ * **otro**: cada peso por su distancia, entre la distancia que separa a los dos
+ * (docs/src/conceptos/restricciones.md, «Peso por eje»).
+ *
+ * **Por qué así:** el motor calcula un apoyo y resta para el otro. Aquí cada uno sale de su propia cuenta. Las distancias
+ * van al doble para que el centro de una pieza de largo impar sea entero; así la única división es la última, y justo en
+ * el límite el resultado es exacto.
+ */
+function axleLoadsOf(pieces: readonly PlacedPiece[], { axleSupports }: Container): SupportLoad[] {
+  const [front, rear] = axleSupports ?? [];
+  if (!front || !rear) return [];
+  const loadOn = (support: AxleSupport, other: AxleSupport): SupportLoad => {
+    const torque = pieces.reduce((sum, { box, item }) => sum + (item?.weightKg ?? 0) * (2 * box.x + box.dx - 2 * other.xMm), 0);
+    return { support, kg: torque / (2 * (support.xMm - other.xMm)) };
+  };
+  return [loadOn(front, rear), loadOn(rear, front)];
+}
+
+/** `axleLoads` viene solo si el equipo trae apoyos, y dice la carga de cada uno al kilo más cercano. */
+function checkAxleMetrics({ axleLoads }: Metrics, expected: readonly SupportLoad[], loadedKg: number, report: Report): void {
+  if ((axleLoads?.length ?? 0) !== expected.length) {
+    const message = axleLoads ? "sobra: la entrada no trae axleSupports" : "falta: la entrada trae axleSupports";
+    report("WRONG_METRIC", "/metrics/axleLoads", message);
+    return;
+  }
+  if (!axleLoads) return;
+  expected.forEach(({ support, kg }, index) => {
+    const load = axleLoads[index];
+    if (load?.supportId !== support.id) {
+      report("WRONG_METRIC", `/metrics/axleLoads/${index}/supportId`, `dice ${load?.supportId} y debería ser ${support.id}`);
+    } else if (Math.abs(load.loadKg - kg) > 0.5) {
+      report("WRONG_METRIC", `/metrics/axleLoads/${index}/loadKg`, `dice ${load.loadKg} y debería ser ${Math.round(kg)}`);
+    }
+  });
+  const total = axleLoads.reduce((sum, { loadKg }) => sum + loadKg, 0);
+  if (total !== loadedKg) report("WRONG_METRIC", "/metrics/axleLoads", `suman ${total} y la carga pesa ${loadedKg}`);
+}
+
 /** Cada unidad de la entrada aparece exactamente una vez, colocada o sin colocar. */
 function checkUnits(pieces: readonly PlacedPiece[], plan: PlanLists, input: EngineInput, report: Report): void {
   const seen = new Set<string>();
@@ -469,7 +537,8 @@ function checkUnplaced(
  * - falta de hueco y falta de tiempo no se pueden demostrar, y se aceptan;
  * - falta de peso sí se puede desmentir: la carga solo crece, así que si al final la pieza todavía cabía en
  *   peso, también cabía en su turno;
- * - tapar la salida de otra entrega solo puede pasar si la carga baja en más de una parada.
+ * - tapar la salida de otra entrega solo puede pasar si la carga baja en más de una parada;
+ * - pasar el límite de un apoyo, solo si el equipo los trae.
  */
 function acceptedReasons(item: CargoItem, { container, items }: EngineInput, loadedKg: number): UnplacedReason[] {
   const spaces = container.sections.map(sectionBoxWithOverhang);
@@ -488,11 +557,12 @@ function acceptedReasons(item: CargoItem, { container, items }: EngineInput, loa
     ...(outOfWeight ? ["WEIGHT_LIMIT_REACHED" as const] : []),
     "NO_SPACE_AVAILABLE",
     ...(severalStops ? ["DELIVERY_ORDER_BLOCKED" as const] : []),
+    ...(container.axleSupports ? ["AXLE_LIMIT_EXCEEDED" as const] : []),
     "TIME_LIMIT_REACHED",
   ];
 }
 
-/** Las métricas del plan coinciden con lo que dicen sus propias listas y la entrada. */
+/** Las métricas del plan coinciden con lo que dicen sus propias listas y la entrada. Las de los ejes van en `checkAxleMetrics`. */
 function checkMetrics(
   metrics: Metrics,
   plan: PlanLists,
@@ -505,7 +575,7 @@ function checkMetrics(
   const loadedVolumeMm3 = pieces.reduce((sum, { box }) => sum + volumeOf(box), 0);
   const capacityMm3 = container.sections.reduce((sum, section) => sum + volumeOf(sectionBox(section)), 0);
 
-  const expected: Metrics = {
+  const expected: Omit<Metrics, "axleLoads"> = {
     placedCount: plan.placements.length,
     unplacedCount: plan.unplaced.reduce((sum, { quantity }) => sum + quantity, 0),
     outOfGaugeCount: plan.placements.filter(({ outOfGauge }) => outOfGauge).length,
@@ -514,8 +584,8 @@ function checkMetrics(
     volumeUtilization: loadedVolumeMm3 / capacityMm3,
     weightUtilization: loadedKg / container.maxPayloadKg,
   };
-  // Object.keys regresa string[]; aquí se sabe que son los nombres de Metrics.
-  for (const name of Object.keys(expected) as (keyof Metrics)[]) {
+  // Object.keys regresa string[]; aquí se sabe que son los nombres de expected.
+  for (const name of Object.keys(expected) as (keyof typeof expected)[]) {
     const tolerance = name.endsWith("Utilization") ? utilizationTolerance : 0;
     if (Math.abs(metrics[name] - expected[name]) > tolerance) {
       report("WRONG_METRIC", `/metrics/${name}`, `dice ${metrics[name]} y debería ser ${expected[name]}`);

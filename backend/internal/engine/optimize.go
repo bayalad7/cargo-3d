@@ -95,7 +95,8 @@ func variantsFor(items []CargoItem, constraints []constraint) []variant {
 //     primera variante.
 //  5. Revisa que el plan cuadre con la entrada (cada unidad exactamente una
 //     vez, colocada o sin colocar); si no, regresa ErrPlanAccounting.
-//  6. Calcula las métricas del plan (computeMetrics).
+//  6. Recorre la carga completa hacia la puerta si los ejes lo piden (loadShifter).
+//  7. Calcula las métricas del plan (computeMetrics).
 //
 // # Por qué así
 //
@@ -174,7 +175,11 @@ func Optimize(ctx context.Context, in EngineInput) (LoadPlan, error) {
 		return LoadPlan{}, err
 	}
 
-	// 6. Las métricas, calculadas desde el plan final (metrics.go).
+	// 6. La carga se recorre si los ejes lo piden. Las variantes se comparan sin
+	// recorrer: no cambia ni cuántas caben ni cuáles.
+	best.shiftLoad()
+
+	// 7. Las métricas, calculadas desde el plan final (metrics.go).
 	plan := best.plan
 	plan.Metrics = computeMetrics(in.Container, in.Items, plan)
 

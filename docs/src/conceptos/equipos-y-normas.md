@@ -101,13 +101,59 @@ maxPayloadKg = mínimo entre
 **Ejemplo:** caja de 53' (6 810 kg, fabricante) con tractocamión de 8 800 kg (supuesto) en T3-S2 por camino ET o A:
 46 500 − 8 800 − 6 810 = 30 890 kg. Por camino B: 38 000 − 8 800 − 6 810 = 22 390 kg.
 
-### Cambios a la vista
+### De la norma a `axleSupports`
 
-Al 2026-11-21 no se encontró ningún proyecto de modificación publicado. Una
-[nota de septiembre de 2026](https://thelogisticsworld.com/transporte/camion-torton-capacidad-carga-medidsa-principales-usos-ventajas-mexico-sict/)
-dice que el programa 2026 la contempla, y el 19/11/2026 salió un aviso de autorregulación que
-[según T21](https://t21.us/self-regulation-of-road-transport-these-are-the-requirements-set-by-the-sict/) no cambia
-pesos ni dimensiones. **Se vuelve a revisar el DOF en la sesión 2.1.5**, antes de programar los límites.
+El motor revisa el peso por eje si el equipo trae sus dos apoyos ([Restricciones, «Peso por eje»](restricciones.md#peso-por-eje-sesión-215)).
+Ninguno de estos números está programado: los calcula quien llama al motor.
+
+```
+maxLoadKg de un apoyo = límite de los ejes que lo sostienen (Tabla A-2) − lo que el vehículo vacío ya pesa en ellos
+```
+
+**Ejemplo:** la caja de 53' de CS-023 en T3-S2 por camino ET o A.
+
+| Dato | Valor | De dónde sale |
+|---|---|---|
+| Límite de los ejes del tracto | 27 500 kg = 6 500 (sencillo, 2 llantas) + 21 000 (motriz tándem, 8 llantas) | Tabla A-2 |
+| Límite de los ejes traseros | 19 000 kg (tándem, 8 llantas) | Tabla A-2 |
+| Perno rey | `xMm` 914: a 36" del puente frontal | [Ficha Fruehauf 53'](https://fruehauf.mx/pdf/Fruehauf_CajaSeca_FLEET-FLYER_FBAWD91.5-LP-HT3-53W.pdf) |
+| Tara de la caja | 6 680 kg, aproximada | La misma ficha |
+| Centro de los ejes traseros | `xMm` 13 000 | **Supuesto** |
+| Tara del tracto | 8 800 kg | **Supuesto** |
+| Centro de la tara de la caja | a la mitad de su largo exterior: 16 154 / 2 = 8 077 mm | **Supuesto** |
+
+```
+tara de la caja en los ejes traseros = 6 680 × (8 077 − 914) / (13 000 − 914) = 3 959,03 kg
+tara de la caja en el perno rey      = 6 680 − 3 959,03                       = 2 720,97 kg
+
+perno rey:      27 500 − 8 800 − 2 720,97 = 15 979,03 → 15 979 kg de carga
+ejes traseros:  19 000 − 3 959,03         = 15 040,97 → 15 040 kg de carga
+```
+
+**Se redondea al final y hacia abajo,** como pide el contrato: con la tara ya redondeada a 3 959 saldrían 15 041, un kilo de más.
+Sin redondear, las dos suman 31 020 kg, lo mismo que da el bruto de la Tabla B-2: 46 500 − 8 800 − 6 680.
+
+**Qué falta para usarlo con una unidad real:**
+
+- **Los ejes traseros no tienen posición de catálogo.** En la caja de 53' de Fruehauf la suspensión es deslizante: la posición
+  cambia en cada unidad y hasta en cada viaje. Se mide o la da la empresa. Por eso en `contracts/equipment.json` va en `null` (`axlePositions`).
+- **El perno rey se mide desde afuera.** La ficha no da el grueso del puente frontal; desde el interior queda un poco menos.
+  Usar 914 **calcula de menos la carga trasera**: con un puente de 34 mm, por ejemplo, CS-023 pondría unos 45 kg más atrás. Antes de
+  cargar cerca del límite, se mide desde el interior.
+- **El tracto se trata como un solo apoyo.** Cuánto le toca al eje direccional y cuánto a los motrices depende de la quinta rueda.
+  Se compara con la suma de los dos, así que uno podría pasarse sin que el plan lo note.
+
+### Vigencia, revisada el 2026-12-25
+
+- **NOM-012-SCT-2-2017: vigente**, según
+  [PLATIICA](https://platiica.economia.gob.mx/normalizacion/nom-012-sct-2-2017/). En los índices del DOF posteriores al
+  2026-11-21 no aparece ninguna modificación; se revisaron los títulos, no el texto completo de cada nota.
+- **Hay una modificación programada, sin publicar.** Es uno de los temas del
+  [Programa Nacional de Infraestructura de la Calidad 2026](https://sidof.segob.gob.mx/notas/docFuente/5780781), con fecha
+  estimada de enero a diciembre de 2026. No se encontró un proyecto en consulta. Si se publica, cambian las tablas de aquí y los
+  números que recibe el motor; el motor no.
+- El [aviso de autorregulación del 19/11/2026](https://sidof.segob.gob.mx/notas/docFuente/5804314) cita la NOM-012 «o la que la
+  sustituya». En la parte leída, la primera, no cambia pesos ni dimensiones.
 
 ## Carga sobredimensionada en carretera (NOM-040)
 
@@ -133,7 +179,9 @@ especial de la SCT bajo la NOM-040-SCT-2-2012 (DOF del 20 de marzo de 2013). Le�
 En Cargo 3D el permiso no lo conoce el motor: la API convierte el ancho y alto autorizados en el margen (`overhang`) del
 tramo y agrega al plan el tipo de combinación y lo que exige (caso
 [CS-028](../casos/carretera/sobredimensionada/cs-028-plataforma-carga-ancha-con-permiso.md)). La norma cita la NOM-012
-de 2008; su vigencia se revisa en la sesión 2.1.5 (P-023).
+de 2008, pero **sigue vigente**: así lo dice
+[PLATIICA](https://platiica.economia.gob.mx/normalizacion/nom-040-sct-2-2012/) (revisado el 2026-12-25), y el DOF del
+27/11/2026 publicó un [aviso de horarios](https://sidof.segob.gob.mx/notas/docFuente/5805740) con fundamento en su numeral 5.6.
 
 ## Plataformas con varios tramos
 
