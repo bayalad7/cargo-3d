@@ -116,6 +116,8 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 | [CS-028](../../docs/src/casos/carretera/sobredimensionada/cs-028-plataforma-carga-ancha-con-permiso.md) | `cs-028/input.json` | Sin permiso (margen 5 mm por lado) | 1 | 2 | 1 EXCEEDS_DIMENSIONS |
 | [CS-030](../../docs/src/casos/restricciones/apoyo/cs-030-perfiles-que-vuelan-sobre-su-base.md) | `cs-030/input-minimo-60.json` | Apoyo mínimo de 60 % | 2.1 | 2 | — |
 | [CS-030](../../docs/src/casos/restricciones/apoyo/cs-030-perfiles-que-vuelan-sobre-su-base.md) | `cs-030/input.json` | Apoyo mínimo por omisión (70 %) | 2.1 | 1 | 1 NO_SPACE_AVAILABLE |
+| [CS-031](../../docs/src/casos/restricciones/apilado/cs-031-el-peso-se-acumula-hacia-abajo.md) | `cs-031/input-aguanta-1000.json` | Cada caja aguanta 1 000 kg | 2.1 | 30 | — |
+| [CS-031](../../docs/src/casos/restricciones/apilado/cs-031-el-peso-se-acumula-hacia-abajo.md) | `cs-031/input.json` | Cada caja aguanta 600 kg | 2.1 | 20 | 10 NO_SPACE_AVAILABLE |
 
 ### Casos que todavía no son fixtures
 

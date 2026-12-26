@@ -60,8 +60,10 @@ type CargoItem struct {
 	// el valor cero de bool) y la pieza pasaría a ser apilable. Grave.
 	Stackable *bool `json:"stackable,omitempty"`
 
-	// MaxLoadOnTopKG es el peso máximo que soporta encima. 0 es válido (nada
-	// encima), por eso es *int64. Reservado para el sprint 2.1.
+	// MaxLoadOnTopKG es el peso máximo que soporta encima, contando todos los
+	// niveles. 0 es válido (nada encima), por eso es *int64; si es nil no hay
+	// límite. Para calcular, usa maxOnTopKG (stacking.go), que también toma en
+	// cuenta Stackable.
 	MaxLoadOnTopKG *int64 `json:"maxLoadOnTopKg,omitempty"`
 
 	// DeliverySequence es el orden de entrega (1 = se descarga primero, va

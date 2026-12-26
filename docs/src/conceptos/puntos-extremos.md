@@ -104,7 +104,7 @@ Después de proyectar:
 La lista de puntos se mantiene **ordenada por (x, y, z)**. Ese orden es el del criterio de §2, así que el
 recorrido puede detenerse en la primera candidata buena.
 
-Un punto «encima» de una pieza no apilable sí puede quedar en la lista: lo que se rechaza es la **candidata** que
+Un punto «encima» de una pieza que no aguanta nada sí puede quedar en la lista: lo que se rechaza es la **candidata** que
 se apoyaría en ella (§2). Así la regla vive en un solo lugar.
 
 ## §2 Cómo se elige el mejor punto y la mejor orientación
@@ -123,10 +123,11 @@ Una candidata es una unidad puesta con una orientación y con su esquina mínima
 4. **Apoyo suficiente:** si la caja no está en el piso del tramo, la suma de `Box.Contact` con las piezas de abajo es
    al menos `minSupportPercent` de su base (70 % si no viene). Desde la sesión 2.1.2 es una restricción,
    [`minSupport`](restricciones.md#apoyo-sesión-212); en la fase 1 bastaba con que no flotara del todo.
-5. **Nada encima de lo no apilable,** visto desde los dos lados:
-   - ninguna pieza sobre la que se apoya tiene `stackable: false`;
-   - si la pieza nueva tiene `stackable: false`, ninguna ya colocada queda apoyada en ella. Pasa cuando una pieza quedó
-     volada y la nueva entra justo en el hueco de abajo:
+5. **Ninguna pieza carga más de lo que aguanta,** visto desde los dos lados. Desde la sesión 2.1.3 es otra restricción,
+   [`stacking`](restricciones.md#apilado-sesión-213); en la fase 1 solo contaba `stackable: false`:
+   - las piezas que quedan debajo de la nueva, en cualquier nivel, aguantan el peso que les llega;
+   - la pieza nueva aguanta lo que quede encima de ella. Pasa cuando una pieza quedó volada y la nueva entra justo en el
+     hueco de abajo:
 
 ```text
    vista de lado (y hacia arriba, x hacia la puerta)
@@ -141,8 +142,8 @@ Una candidata es una unidad puesta con una orientación y con su esquina mínima
 La segunda mitad de la regla 5 se agregó en la sesión 1.4.3: el banco de pruebas encontró planes que la rompían con
 entradas al azar ([ADR-0028](../adr/0028-banco-de-pruebas.md)).
 
-Las reglas 1 a 3 y la 5 se revisan primero; solo a la candidata que las cumple se le preguntan las restricciones. La 5
-pasa a ser otra restricción en la sesión 2.1.3, junto con `maxLoadOnTopKg` (§8).
+Las reglas 1 a 3 se revisan primero; solo a la candidata que las cumple se le preguntan las restricciones, que son la 4 y
+la 5.
 
 ### Tres criterios de «mejor»
 
@@ -185,6 +186,10 @@ al 4. Después se ordenan con una **estrategia intercambiable**, de mayor a meno
 | Área de base (variantes 3 y 4) | `largo × ancho` (como viene) | Pisos parejos: las bases grandes abajo |
 | Peso | `weightKg` | Cuando el peso se acaba antes que el espacio, o para dejar lo pesado abajo |
 
+**Lo que no aguanta nada encima va al final** (sesión 2.1.3), y dentro de cada grupo manda la estrategia. Una pieza así
+cierra el espacio que tiene arriba: si va primero por ser grande, desperdicia toda la columna. Cuánto se gana:
+[Restricciones, «Lo frágil se coloca al final»](restricciones.md#lo-frágil-se-coloca-al-final).
+
 **Desempate:** por `id` de la pieza (orden de bytes, así que `"B"` va antes que `"a"`) y luego por número de unidad.
 Como los ids no se repiten, nunca empatan dos unidades distintas: con la misma entrada siempre sale el mismo orden,
 aunque las piezas vengan en otro orden en el JSON. Por eso basta `slices.SortFunc`, sin necesidad de un orden estable
@@ -219,6 +224,8 @@ ya no cabe otro atravesado (1 200 + 1 200 > 2 280), así que entra a lo largo, y
 800 y 4 de 1 200 (los números del dibujo son el orden de colocación). CS-004 y CS-007 tienen el mismo patrón.
 
 Por eso `Optimize` corre la pasada con **cuatro variantes fijas** y se queda con la mejor:
+
+Las cuatro dejan lo frágil al final (§3):
 
 | Variante | Orden de las piezas | Orden de las orientaciones |
 |---|---|---|
@@ -347,7 +354,8 @@ piezas agrupadas por franjas de `x`) para no revisar el traslape contra todas.
 
 ## §7 Ejemplo a mano: 3 piezas en un contenedor chico
 
-Es el ejemplo que la sesión 1.3.3 convierte en prueba: `Optimize` tiene que dar **exactamente** este plan.
+Es el ejemplo que la sesión 1.3.3 convirtió en prueba: `Optimize` tiene que dar **exactamente** este plan. Hasta la 2.1.3,
+`a` era `stackable: false`; ahora aguanta 10 kg, para que siga yendo primero y los pasos sean los mismos.
 
 ### La entrada
 
@@ -357,11 +365,11 @@ Es el ejemplo que la sesión 1.3.3 convierte en prueba: `Optimize` tiene que dar
 | Puerta | 500 × 500 mm |
 | `maxPayloadKg` | 1 000 kg |
 
-| Pieza | L × A × H (mm) | Volumen | Peso | Orientaciones | Apilable |
+| Pieza | L × A × H (mm) | Volumen | Peso | Orientaciones | Aguanta encima |
 |---|---|---|---|---|---|
-| `a` | 600 × 500 × 200 | 60 000 000 mm³ | 60 kg | `LWH`, `WLH` («este lado arriba») | **no** |
-| `b` | 500 × 400 × 300 | 60 000 000 mm³ | 40 kg | `LWH`, `WLH` | sí |
-| `c` | 400 × 300 × 200 | 24 000 000 mm³ | 20 kg | las 6 | sí |
+| `a` | 600 × 500 × 200 | 60 000 000 mm³ | 60 kg | `LWH`, `WLH` («este lado arriba») | **10 kg** |
+| `b` | 500 × 400 × 300 | 60 000 000 mm³ | 40 kg | `LWH`, `WLH` | sin límite |
+| `c` | 400 × 300 × 200 | 24 000 000 mm³ | 20 kg | las 6 | sin límite |
 
 ### Revisión previa (§5)
 
@@ -373,7 +381,8 @@ Es el ejemplo que la sesión 1.3.3 convierte en prueba: `Optimize` tiene que dar
 
 ### Orden (§3)
 
-`a` y `b` **empatan** en volumen (60 000 000 mm³): desempata el id y va primero `a`. Orden: `a`, `b`, `c`.
+`a` y `b` **empatan** en volumen (60 000 000 mm³): desempata el id y va primero `a`. Ninguna es
+frágil: `a` aguanta poco, pero no cero. Orden: `a`, `b`, `c`.
 
 ### Variante 1, paso a paso
 
@@ -394,7 +403,7 @@ Puntos: `(0, 200, 0)` y `(600, 0, 0)`, ordenados por `(x, y, z)`.
 
 | Punto | Orientación | Caja (x, y, z / dx × dy × dz) | ¿Válida? |
 |---|---|---|---|
-| `(0, 200, 0)` | `LWH` | 0, 200, 0 / 500 × 300 × 400 | No: se apoyaría en `a`, que no es apilable (regla 5) |
+| `(0, 200, 0)` | `LWH` | 0, 200, 0 / 500 × 300 × 400 | No: `a` cargaría 40 kg y aguanta 10 (regla 5) |
 | `(0, 200, 0)` | `WLH` | 0, 200, 0 / 400 × 300 × 500 | No: misma razón |
 | `(600, 0, 0)` | `LWH` | 600, 0, 0 / 500 × 300 × 400 | No: termina en x = 1 100 > 1 000 |
 | `(600, 0, 0)` | `WLH` | 600, 0, 0 / 400 × 300 × 500 | **Sí** |
@@ -414,9 +423,9 @@ El punto `(600, 0, 0)` quedó dentro de `b` y se quita. Puntos: `(0, 200, 0)`, `
 
 | Punto | Orientación | ¿Válida? |
 |---|---|---|
-| `(0, 200, 0)` | las 6 | No: todas se apoyarían en `a` (regla 5) |
+| `(0, 200, 0)` | las 6 | No: en todas, `a` cargaría 20 kg y aguanta 10 (regla 5) |
 | `(0, 300, 0)` | las 6 | No: no tienen apoyo. Abajo está `a`, cuya cara de arriba está en y = 200, no en 300; `b` empieza en x = 600 y `c` mide a lo más 400 sobre `x`. Contacto 0 (regla 4) |
-| `(600, 300, 0)` | `LWH` → 600, 300, 0 / 400 × 200 × 300 | **Sí:** dentro (x llega a 1 000, y a 500), sin traslape, apoyada en `b`, que sí es apilable |
+| `(600, 300, 0)` | `LWH` → 600, 300, 0 / 400 × 200 × 300 | **Sí:** dentro (x llega a 1 000, y a 500), sin traslape, apoyada en `b`, que no tiene límite |
 
 Se coloca `c` en `(600, 300, 0)`, `LWH`, medidas 400 × 200 × 300. Ya no hay más unidades.
 
@@ -435,9 +444,9 @@ pero ahí no hay nada a esa altura donde apoyarse.
  Vista desde arriba (y sale de la hoja)          Vista desde la derecha (z sale de la hoja)
 
  z=0   ┌─────────────────┬───────────┐          y=500 ┌─────────────────┬───────────┐
-       │                 │ b  (c     │                │    (vacío;      │     c     │
-       │        a        │   encima, │          y=300 │   sobre a no    ├───────────┤
- z=300 │                 │   hasta   │                │   va nada)      │           │
+       │                 │ b  (c     │                │  (vacío: a no   │     c     │
+       │        a        │   encima, │          y=300 │   aguanta a b   ├───────────┤
+ z=300 │                 │   hasta   │                │   ni a c)       │           │
        │                 │   z=300)  │          y=200 ├─────────────────┤     b     │
        │                 │           │                │        a        │           │
  z=500 └─────────────────┴───────────┘          y=0   └─────────────────┴───────────┘
@@ -451,7 +460,7 @@ pero ahí no hay nada a esa altura donde apoyarse.
 ### Variante 2 y elección
 
 Con las orientaciones al revés, `a` y `b` quedan igual: `a` solo tiene una útil, y a `b` le pasa lo mismo que en la
-variante 1 (en `(0, 200, 0)` se apoyaría en `a`, y en `(600, 0, 0)` solo cabe `WLH`). `c` llega al mismo punto,
+variante 1 (en `(0, 200, 0)` pesa de más para `a`, y en `(600, 0, 0)` solo cabe `WLH`). `c` llega al mismo punto,
 `(600, 300, 0)`, pero recorre su lista invertida: `HWL`, `WHL`, `HLW`, `LHW`, `WLH`, `LWH`. Ahí solo quedan 200 mm de
 alto, así que gana la primera que mide 200 sobre `y`:
 
@@ -472,12 +481,11 @@ carga: la 1 ya colocó las tres piezas sin rebasar.
 
 ## §8 Qué queda fuera de la fase 1
 
-El diseño de las cuatro restricciones del sprint 2.1 está en [Restricciones del patio](restricciones.md). La primera, el
-apoyo mínimo, ya está en el motor.
+El diseño de las cuatro restricciones del sprint 2.1 está en [Restricciones del patio](restricciones.md). Las dos
+primeras, el apoyo mínimo y el apilado, ya están en el motor.
 
 | Regla | Qué falta | Dónde llega |
 |---|---|---|
-| `maxLoadOnTopKg` | Cuánto peso aguanta una pieza encima | Sesión 2.1.3 |
 | Orden de descarga (`deliverySequence`) | Lo de la última parada al fondo | Sesión 2.1.4 |
 | Peso por eje y centro de gravedad | NOM-012 y reparto de la carga | Sesión 2.1.5 (ejes) y fase 3 (centro de gravedad) |
 | Margen solo para carga indivisible | Que lo divisible no use el margen del permiso | Sesión 2.1.5 (P-023) |
@@ -495,10 +503,10 @@ aquí.
 | Entrada | `Optimize(ctx context.Context, in EngineInput) (LoadPlan, error)`: valida, revisa, corre las variantes y elige | `optimize.go` |
 | §1 | `newPacker` (puntos iniciales), `packer.addPoints`, `projectDown`, `projectBack`, `projectLeft`, `sortPoints` | `extreme_points.go` |
 | §1 | `Section.marginBox` (el tramo con su margen) y `Box.containsPoint` (punto dentro de una caja, semiabierto) | `container.go`, `box.go` |
-| §2 | `packer.best` (la primera candidata normal válida gana) y `packer.valid` (reglas 3 y 5) | `extreme_points.go` |
-| §2 | `constraint`, `activeConstraints`, `minSupport` (regla 4) y `packer.checkConstraints` | `constraint.go`, `support.go`, `extreme_points.go` |
+| §2 | `packer.best` (la primera candidata normal válida gana) y `packer.overlaps` (regla 3) | `extreme_points.go` |
+| §2 | `constraint`, `activeConstraints`, `minSupport` (regla 4), `stacking` (regla 5) y `packer.checkConstraints` | `constraint.go`, `support.go`, `stacking.go`, `extreme_points.go` |
 | §2 | `CargoItem.candidatesIn`: las candidatas en un punto, con las orientaciones útiles en el orden de la variante | `candidates.go` |
-| §3 | `expandUnits`, `byVolume`, `byBaseArea`, `byWeight` y `sortUnits` | `units.go` |
+| §3 | `expandUnits`, `byVolume`, `byBaseArea`, `byWeight`, `fragileLast` y `sortUnits` | `units.go` |
 | §4 | `variants`, `runPass` y `packer.betterThan` | `optimize.go` |
 | §5 | `precheckItem` (revisión previa por pieza) y `packer.pack` (peso restante y espacio) | `precheck.go`, `extreme_points.go` |
 | §5 | `checkAccounting`: cada unidad exactamente una vez; si no, `ErrPlanAccounting` (P-026) | `optimize.go` |
@@ -511,7 +519,7 @@ que dan la misma caja (una pieza de 1 000 × 1 000 × 500, con `LWH` y `WLH`), s
 así que en la variante 2 sale `WLH`. `Candidates` sigue igual por fuera y llama a `candidatesIn` con
 `c.Orientations()`.
 
-**Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 38 fixtures de
+**Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 40 fixtures de
 `engine/fixtures/casos/`, todos dan su `.expect.json` y cada plan pasa revisiones físicas escritas aparte del
 algoritmo. `TestOptimizeCS006SecondVariantWins` deja escrito por qué se prueban las
 orientaciones al revés, y `TestBaseAreaVariantWinsWhenVolumeOrderLosesSpace`, por qué se ordena también por área.

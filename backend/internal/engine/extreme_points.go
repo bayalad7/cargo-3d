@@ -171,7 +171,6 @@ func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate,
 	// reason) nacen en su valor cero, como variables normales.
 	var fallback Candidate
 	haveFallback := false
-	stackable := it.IsStackable()
 
 	// furthest es cuántas restricciones cumplió, a lo más, una candidata
 	// rechazada; −1 mientras no se haya rechazado ninguna.
@@ -180,8 +179,8 @@ func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate,
 
 	for _, pt := range p.points {
 		for _, c := range it.candidatesIn(pt, p.space, orientations) {
-			next := placedPiece{box: c.Box, stackable: stackable}
-			if !p.valid(next) {
+			next := it.placedAt(c.Box)
+			if p.overlaps(next) {
 				continue
 			}
 			if passed, rejected := p.checkConstraints(next); rejected != "" {
@@ -217,35 +216,16 @@ func (p *packer) checkConstraints(next placedPiece) (int, UnplacedReason) {
 	return len(p.constraints), ""
 }
 
-// valid dice si next puede ocupar su lugar sin tomar en cuenta las
-// restricciones (§2, reglas 3 y 5; la 1 y la 2 ya las garantizan precheckItem y
-// candidatesIn, y la 4 es la restricción de apoyo, minSupport):
-//
-//   - no se encima con ninguna pieza colocada;
-//   - no se apoya en ninguna que no sea apilable;
-//   - si next no es apilable, ninguna ya colocada queda apoyada en ella.
-//
-// # Por qué así
-//
-// La última regla hace falta porque las piezas no siempre se colocan de abajo
-// hacia arriba: una puede quedar volada y otra entrar después en el hueco de
-// abajo. Si mide justo lo que el hueco, la de arriba queda apoyada en ella. Lo
-// encontró el banco de pruebas en 11 de 24 000 entradas al azar (ADR-0028).
-//
-// Las dos reglas de apilado pasan a ser una restricción en la sesión 2.1.3.
-func (p *packer) valid(next placedPiece) bool {
+// overlaps dice si next se encima con alguna pieza colocada (§2, regla 3). La 1 y
+// la 2 ya las garantizan precheckItem y candidatesIn; la 4 y la 5 son
+// restricciones (minSupport y stacking).
+func (p *packer) overlaps(next placedPiece) bool {
 	for _, q := range p.placed {
 		if next.box.Intersects(q.box) {
-			return false
-		}
-		if !q.stackable && next.box.Contact(q.box) > 0 {
-			return false
-		}
-		if !next.stackable && q.box.Contact(next.box) > 0 {
-			return false
+			return true
 		}
 	}
-	return true
+	return false
 }
 
 // place coloca la unidad u en la candidata cand: la agrega al plan y a las
@@ -266,7 +246,7 @@ func (p *packer) place(u unit, cand Candidate, oog bool) {
 		Orientation: cand.Orientation,
 		OutOfGauge:  oog,
 	})
-	p.placed = append(p.placed, placedPiece{box: b, stackable: u.item.IsStackable()})
+	p.placed = append(p.placed, u.item.placedAt(b))
 	p.noFit = "" // cambió lo colocado: lo que no cabía puede caber ahora
 	p.loadedKG += u.item.WeightKG
 	p.loadedVolumeMM3 += b.DXMM * b.DYMM * b.DZMM

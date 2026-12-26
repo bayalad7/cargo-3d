@@ -79,45 +79,24 @@ func TestProjectPointStopsAtWallOrBox(t *testing.T) {
 	}
 }
 
-// TestCandidateIsRejectedWhenOverlappingOrOnNonStackable revisa las reglas 3 y 5
-// de §2 (packer.valid). La 4, que nada flota, es la restricción de apoyo
-// (support_test.go).
-func TestCandidateIsRejectedWhenOverlappingOrOnNonStackable(t *testing.T) {
-	stackable := placedPiece{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}, stackable: true}
-	fragile := placedPiece{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}, stackable: false}
-	// raised está volada: su cara de abajo queda en y = 300.
-	raised := placedPiece{box: Box{YMM: 300, DXMM: 600, DYMM: 200, DZMM: 500}, stackable: true}
-
+// TestOverlapsOnlyWhenSharingVolume revisa la regla 3 de §2 (packer.overlaps):
+// tocarse no es encimarse. Las reglas 4 y 5 son restricciones (support_test.go y
+// stacking_test.go).
+func TestOverlapsOnlyWhenSharingVolume(t *testing.T) {
+	placed := placedPiece{box: Box{DXMM: 600, DYMM: 200, DZMM: 500}}
 	tests := []struct {
-		name         string
-		placed       placedPiece
-		box          Box
-		nonStackable bool // la pieza nueva no acepta nada encima
-		want         bool
+		name string
+		box  Box
+		want bool
 	}{
-		{name: "en el piso, sin tocar nada: válida", placed: stackable, box: Box{XMM: 600, DXMM: 400, DYMM: 300, DZMM: 500}, want: true},
-		{name: "se encima con a: inválida", placed: stackable, box: Box{XMM: 500, DXMM: 400, DYMM: 300, DZMM: 500}, want: false},
-		{name: "encima de una apilable: válida", placed: stackable, box: Box{YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300}, want: true},
-		{name: "encima de una no apilable: inválida", placed: fragile, box: Box{YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300}, want: false},
-		{
-			// Solo se toca por una arista (x = 600): el contacto es 0.
-			name:   "a la altura de una no apilable, pero al lado: válida",
-			placed: fragile,
-			box:    Box{XMM: 600, YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300},
-			want:   true,
-		},
-		{name: "apilable, justo debajo de otra: válida", placed: raised, box: Box{DXMM: 400, DYMM: 300, DZMM: 500}, want: true},
-		{name: "no apilable, justo debajo de otra: inválida", placed: raised, box: Box{DXMM: 400, DYMM: 300, DZMM: 500}, nonStackable: true, want: false},
-		{name: "no apilable, debajo pero sin tocarla: válida", placed: raised, box: Box{DXMM: 400, DYMM: 299, DZMM: 500}, nonStackable: true, want: true},
-		{name: "no apilable, al lado de la que está volada: válida", placed: raised, box: Box{XMM: 600, DXMM: 400, DYMM: 300, DZMM: 500}, nonStackable: true, want: true},
-		{name: "no apilable, encima de una apilable: válida", placed: stackable, box: Box{YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300}, nonStackable: true, want: true},
+		{"pegada, delante", Box{XMM: 600, DXMM: 400, DYMM: 300, DZMM: 500}, false},
+		{"apoyada encima", Box{YMM: 200, DXMM: 400, DYMM: 200, DZMM: 300}, false},
+		{"1 mm adentro", Box{XMM: 599, DXMM: 400, DYMM: 300, DZMM: 500}, true},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := testPacker(tt.placed)
-			if got := p.valid(placedPiece{box: tt.box, stackable: !tt.nonStackable}); got != tt.want {
-				t.Errorf("valid(%+v) = %v, quería %v", tt.box, got, tt.want)
+			if got := testPacker(placed).overlaps(placedPiece{box: tt.box}); got != tt.want {
+				t.Errorf("overlaps(%+v) = %v, quería %v", tt.box, got, tt.want)
 			}
 		})
 	}
@@ -138,7 +117,7 @@ func TestAddPointsMatchesHandExample(t *testing.T) {
 		t.Errorf("después de a: puntos = %+v, quería %+v", p.points, want)
 	}
 
-	p.placed = append(p.placed, placedPiece{box: b, stackable: true})
+	p.placed = append(p.placed, placedPiece{box: b})
 	p.addPoints(b)
 	want = []Point{{YMM: 200}, {YMM: 300}, {XMM: 600, YMM: 300}}
 	if !slices.Equal(p.points, want) {
@@ -266,6 +245,7 @@ func TestRememberingWhatDidNotFitNeverChangesThePlan(t *testing.T) {
 	for _, set := range []int{1, 4, 7, 10, 15} {
 		loads[fmt.Sprintf("BR%d", set)] = brInput(t, set, 1)
 	}
+	loads["con límites de apilado"] = withTopLimits(brInput(t, 7, 1))
 
 	for name, in := range loads {
 		t.Run(name, func(t *testing.T) {

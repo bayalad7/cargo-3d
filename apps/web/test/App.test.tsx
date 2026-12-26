@@ -167,7 +167,7 @@ test("una pieza sin lugar dice que falta un hueco con apoyo", async () => {
   captureExample();
   fireEvent.click(button("Calcular plan"));
 
-  expect(await screen.findByText("1: no queda un hueco con apoyo suficiente")).toBeTruthy();
+  expect(await screen.findByText("1: no queda un hueco donde se pueda apoyar o apilar")).toBeTruthy();
 });
 
 test("si falta algo no llama a la API: lo dice arriba y en cada celda", async () => {

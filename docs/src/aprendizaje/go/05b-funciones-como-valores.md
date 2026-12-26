@@ -2,7 +2,8 @@
 
 Este capítulo usa el ordenamiento de unidades de la sesión 1.3.2, en `backend/internal/engine/units.go` (el tipo
 `unitOrder`, las estrategias `byVolume`, `byBaseArea` y `byWeight`, y `sortUnits`), y la colocación de la sesión 1.3.3
-en `optimize.go` y `extreme_points.go` (§4 a §6). Todo lo que se afirma se probó con
+en `optimize.go` y `extreme_points.go` (§4 a §6). El apilado de la sesión 2.1.3 agrega una función que regresa otra
+(§2) y la recursión (§8). Todo lo que se afirma se probó con
 Go 1.27 con un programa aparte antes de escribirlo.
 
 El algoritmo de puntos extremos coloca las unidades en un orden, y ese orden tiene que poder cambiar: `Optimize`
@@ -36,10 +37,12 @@ variable que guarda una función, y se llama igual que cualquier otra: `order(a,
 (§4 del concepto) eligen una estrategia y la pasan; agregar otra es escribir una función nueva con la misma firma.
 
 ```go
-sortUnits(units, byVolume)   // variantes 1 y 2 de Optimize
-sortUnits(units, byBaseArea) // variantes 3 y 4
+sortUnits(units, byVolume)   // la base de las variantes 1 y 2 de Optimize
+sortUnits(units, byBaseArea) // la base de las variantes 3 y 4
 sortUnits(units, byWeight)   // sin usar todavía: cuando el peso se acaba antes que el espacio
 ```
+
+`Optimize` no las pasa tal cual: antes las envuelve con `fragileLast` (§2).
 
 ### Trampa: el valor cero de una función es `nil`
 
@@ -82,6 +85,39 @@ No toda función anónima es un closure. `inRange` usa `MaxGeometryMM`, que es u
 funciones anónimas que no encierran ninguna variable. Un closure de verdad está en
 `TestSortUnitsIsDeterministicForAnyInputOrder`: la función que recibe `t.Run` usa `o`, `base`, `reversed` y
 `rotated`, variables de la prueba que la rodea.
+
+### Una función que regresa otra función
+
+`fragileLast` recibe una estrategia de orden y regresa **otra**: la misma, pero con lo frágil al final.
+
+```go
+func fragileLast(order unitOrder) unitOrder { // units.go
+	if order == nil {
+		return nil
+	}
+	return func(a, b unit) int {
+		aFragile, bFragile := a.item.maxOnTopKG() == 0, b.item.maxOnTopKG() == 0
+		switch {
+		case aFragile == bFragile:
+			return order(a, b) // las dos iguales: decide la estrategia original
+		case aFragile:
+			return 1 // a después de b
+		default:
+			return -1
+		}
+	}
+}
+```
+
+La función que regresa es un closure: usa `order`, que es un parámetro de `fragileLast`. `fragileLast` ya terminó cuando
+`sortUnits` la llama, pero `order` sigue existiendo mientras el closure lo necesite.
+
+Cada llamada crea su propio `order`: `fragileLast(byVolume)` y `fragileLast(byBaseArea)` no se mezclan. Así, una regla
+nueva se combina con las tres estrategias sin escribir tres funciones más.
+
+**Trampa: envolver `nil` no da `nil`.** Sin el `if`, `fragileLast(nil)` regresaría una función que sí existe, y la revisión
+`order == nil` de `sortUnits` ya no la detendría. El `panic` saldría al llamarla, lejos del error. Lo cuida
+`TestFragileLastKeepsTheOrderWithinEachGroup`.
 
 ## 3. Ordenar con `slices.SortFunc`
 
@@ -159,10 +195,10 @@ type variant struct { // optimize.go
 }
 
 var variants = []variant{
-	{name: "volumen, orientaciones de la pieza", order: byVolume},
-	{name: "volumen, orientaciones al revés", order: byVolume, reverseOrientations: true},
-	{name: "área de base, orientaciones de la pieza", order: byBaseArea},
-	{name: "área de base, orientaciones al revés", order: byBaseArea, reverseOrientations: true},
+	{name: "volumen, orientaciones de la pieza", order: fragileLast(byVolume)},
+	{name: "volumen, orientaciones al revés", order: fragileLast(byVolume), reverseOrientations: true},
+	{name: "área de base, orientaciones de la pieza", order: fragileLast(byBaseArea)},
+	{name: "área de base, orientaciones al revés", order: fragileLast(byBaseArea), reverseOrientations: true},
 }
 ```
 
@@ -228,6 +264,82 @@ Desde Go 1.22, `range` acepta un entero: `for n := range 5` recorre 0, 1, 2, 3 y
 (aquí `int64`, porque `Quantity` es `int64`). Si el número es 0 o negativo, el ciclo no da ninguna vuelta: no hay
 `panic`.
 
+## 8. Recursión: una función que se llama a sí misma
+
+¿Cuánto peso tiene encima una pieza? El de cada una que descansa en ella, **más lo que esa carga**. La respuesta usa la
+misma pregunta, un nivel más arriba, y así se escribe en `stacking.go` (aquí sin la parte que guarda resultados):
+
+```go
+func (p *pile) onTopGrams(i int) int64 {
+	var sum int64
+	for j := range p.len() {
+		area := p.at(j).box.Contact(p.at(i).box)
+		if area == 0 {
+			continue // j no descansa en i
+		}
+		sum += ceilDiv((p.at(j).weightKG*gramsPerKG+p.onTopGrams(j))*area, p.supportedArea(j))
+	}
+	return sum
+}
+```
+
+Con tres cajas de 40 kg, una sobre otra:
+
+```text
+onTopGrams(abajo)
+  └─ encima está la de en medio: 40 000 + onTopGrams(en medio)
+       └─ encima está la de arriba: 40 000 + onTopGrams(arriba)
+            └─ no tiene nada encima: 0
+       = 40 000
+  = 80 000 g: 80 kg
+```
+
+Una función recursiva necesita dos cosas:
+
+- **Un caso que ya no se llame.** Aquí es la pieza que no tiene nada encima: el ciclo no encuentra a nadie y regresa 0.
+- **Que cada llamada se acerque a ese caso.** Cada paso sube un nivel, y ninguna pieza está encima de sí misma.
+
+### Trampa: si no termina, el programa se cae
+
+Cada llamada ocupa memoria en la **pila** de la goroutine. En Go la pila crece sola, así que un millón de niveles funciona.
+Una recursión sin fin llega al límite, 1 GB en una computadora de 64 bits:
+
+```text
+runtime: goroutine stack exceeds 1000000000-byte limit
+fatal error: stack overflow
+```
+
+No es un `panic`: `recover` no lo atrapa y el programa termina.
+
+### Guardar lo ya calculado
+
+Si una pieza descansa en dos, las dos preguntan por ella. En una pila cruzada, las preguntas se duplican en cada nivel: con
+veinte niveles serían alrededor de un millón. Por eso `onTopGrams` guarda cada resultado en un mapa y, si ya lo tiene, no
+vuelve a calcular:
+
+```go
+if grams, ok := p.known[i]; ok {
+	return grams
+}
+```
+
+**Trampa:** `known` empieza en `nil`. **Leer** de un mapa `nil` es válido y no encuentra nada; **escribir** en él es un
+`panic` (`assignment to entry in nil map`). Por eso se crea con `make` justo antes del primer guardado.
+
+### Recorrer una lista que crece
+
+`stacking.Check` revisa la pieza nueva y las que están debajo, y va agregando a la lista mientras la recorre:
+
+```go
+under := []int{len(load)}
+for i := 0; i < len(under); i++ { // len(under) se lee en cada vuelta
+	… // puede hacer append a under
+}
+```
+
+Con `for range under` no serviría: `range` lee el largo **una sola vez**, al empezar. Con una lista de un elemento daría una
+sola vuelta, aunque adentro se agregaran más.
+
 ## Dónde verlo en el código
 
 | Idea | Lugar |
@@ -237,9 +349,12 @@ Desde Go 1.22, `range` acepta un entero: `for n := range 5` recorre 0, 1, 2, 3 y
 | Comparar una función contra `nil` | `sortUnits` en `units.go`, probado por `TestSortUnitsWithNilOrderLeavesUnitsAsTheyAre` |
 | Función anónima | `inRange` en `Box.InRange` (`box.go`), `same` en `units_test.go` |
 | Closure (usa variables de afuera) | la función que recibe `t.Run` en `TestSortUnitsIsDeterministicForAnyInputOrder` |
+| Función que regresa otra función | `fragileLast` en `units.go` |
 | `slices.SortFunc` | `sortUnits` en `units.go` |
 | `cmp.Compare` y `cmp.Or` | `byVolume` y `tieBreak` en `units.go` |
 | `range` sobre un entero | `expandUnits` en `units.go` |
 | Campo de tipo función | `variant` en `optimize.go` |
 | Valor método | `b.containsPoint` en `packer.addPoints`; `p.projectDown` y otros en `TestProjectPointStopsAtWallOrBox` |
 | Salir de dos ciclos con `return` | `packer.best` en `extreme_points.go` |
+| Recursión con resultados guardados | `pile.onTopGrams` en `stacking.go` |
+| Lista que crece mientras se recorre | `stacking.Check` en `stacking.go` |

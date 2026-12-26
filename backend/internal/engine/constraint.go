@@ -1,5 +1,7 @@
 package engine
 
+import "slices"
+
 // placedPiece es una pieza en su lugar: su caja y lo que las restricciones
 // necesitan saber de ella.
 //
@@ -7,8 +9,9 @@ package engine
 // usa: guardar aquí la pieza completa (CargoItem) hizo el motor un 50 % más
 // lento en el prototipo de la sesión 2.1.1.
 type placedPiece struct {
-	box       Box
-	stackable bool
+	box        Box
+	weightKG   int64
+	maxOnTopKG int64 // cuánto aguanta encima; noTopLimit si no tiene límite
 }
 
 // constraint es una regla del patio que la carga debe cumplir
@@ -34,11 +37,24 @@ type constraint interface {
 	Check(load []placedPiece, next placedPiece) UnplacedReason
 }
 
+// placedAt arma la placedPiece de una unidad de la pieza c puesta en box.
+func (c CargoItem) placedAt(box Box) placedPiece {
+	return placedPiece{box: box, weightKG: c.WeightKG, maxOnTopKG: c.maxOnTopKG()}
+}
+
 // activeConstraints regresa las restricciones que aplican a la entrada in al
 // acomodar en el tramo section, en el orden en que se consultan. El orden
 // importa: decide el motivo de una pieza que no se coloca (packer.best).
+//
+// El apilado solo entra si alguna pieza tiene límite: sin ninguno nunca
+// rechazaría nada, y preguntar cuesta tiempo.
 func activeConstraints(in EngineInput, section Section) []constraint {
-	return []constraint{
+	active := []constraint{
 		minSupport{percent: in.supportPercent(), floorYMM: section.YMM},
 	}
+	// Go: ContainsFunc pregunta si algún elemento cumple la función.
+	if slices.ContainsFunc(in.Items, func(it CargoItem) bool { return it.maxOnTopKG() != noTopLimit }) {
+		active = append(active, stacking{})
+	}
+	return active
 }

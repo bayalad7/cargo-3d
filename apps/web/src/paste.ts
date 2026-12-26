@@ -36,7 +36,10 @@ const HEADERS: Readonly<Record<Column, readonly string[]>> = {
   rotate: ["puede girar", "se puede girar"],
 };
 
-/** Columnas que la persona espera que cuenten y que el motor todavía no usa (sprint 2.1), con el aviso de cada una. */
+/**
+ * Columnas que la persona espera que cuenten y que todavía no llegan al plan, con el aviso de cada una. El motor ya usa
+ * el peso máximo encima (sesión 2.1.3), pero la tabla no tiene dónde capturarlo; el orden de entrega, ni el motor.
+ */
 const NOT_YET: ReadonlyArray<{ names: readonly string[]; notice: string }> = [
   {
     names: ["entrega", "orden entrega", "orden de entrega"],

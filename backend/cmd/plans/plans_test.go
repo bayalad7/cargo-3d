@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -117,6 +118,21 @@ func TestRandomInputIsRepeatable(t *testing.T) {
 	}
 }
 
+// changesWithoutTopLimits dice si el plan de in sería otro sin los límites de
+// peso encima: es decir, si en esa entrada los límites sirvieron de algo.
+func changesWithoutTopLimits(t *testing.T, in engine.EngineInput, plan engine.LoadPlan) bool {
+	t.Helper()
+	in.Items = slices.Clone(in.Items)
+	for i := range in.Items {
+		in.Items[i].MaxLoadOnTopKG = nil
+	}
+	free, err := engine.Optimize(t.Context(), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return !slices.Equal(free.Placements, plan.Placements)
+}
+
 // TestRandomBankCoversTheHardSituations: las primeras 300 entradas de "pnpm
 // bank" (bastan para contar, y la prueba es rápida) son válidas y sus planes
 // pasan por todo lo que el banco dice probar. Si alguien cambia un rango y las
@@ -128,6 +144,7 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 		"pieza no apilable colocada": 0, "pieza con giros limitados": 0,
 		"pieza sobre otra": 0, "pieza sobredimensionada": 0,
 		"apoyo mínimo indicado": 0, "pieza que vuela sobre su apoyo": 0,
+		"pieza con límite de peso encima, cargando algo": 0, "el límite de peso encima cambia el plan": 0,
 		string(engine.ReasonExceedsDimensions): 0, string(engine.ReasonExceedsDoor): 0,
 		string(engine.ReasonExceedsMaxWeight): 0, string(engine.ReasonWeightLimitReached): 0,
 		string(engine.ReasonNoSpaceAvailable): 0,
@@ -153,8 +170,10 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 			counts["tramo fuera del origen"]++
 		}
 		stackable := make(map[string]bool, len(in.Items))
+		limited := make(map[string]bool, len(in.Items))
 		for _, item := range in.Items {
 			stackable[item.ID] = item.IsStackable()
+			limited[item.ID] = item.MaxLoadOnTopKG != nil
 			if item.AllowedOrientations != nil {
 				counts["pieza con giros limitados"]++
 			}
@@ -173,9 +192,17 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 					counts["pieza que vuela sobre su apoyo"]++
 				}
 			}
+			if limited[p.ItemID] && slices.ContainsFunc(plan.Placements, func(above engine.Placement) bool {
+				return above.Box().Contact(p.Box()) > 0
+			}) {
+				counts["pieza con límite de peso encima, cargando algo"]++
+			}
 			if p.OutOfGauge {
 				counts["pieza sobredimensionada"]++
 			}
+		}
+		if changesWithoutTopLimits(t, in, plan) {
+			counts["el límite de peso encima cambia el plan"]++
 		}
 		for _, u := range plan.Unplaced {
 			counts[string(u.Reason)]++

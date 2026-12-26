@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -43,6 +44,9 @@ func BenchmarkOptimize(b *testing.B) {
 		{"cabe todo/100", syntheticInput(20, 5)},
 		{"sintetica/1000 de 100 tipos", syntheticInput(100, 10)},
 		{"sintetica/1000 distintas", syntheticInput(1000, 1)}, // el peor caso
+		// Con límites de apilado que sí rechazan lugares (P-072).
+		{"apilado/BR1-065", withTopLimits(brInput(b, 1, 65))},
+		{"apilado/1000 distintas", withTopLimits(syntheticInput(1000, 1))},
 	}
 	for _, load := range loads {
 		b.Run(load.name, func(b *testing.B) {
@@ -109,6 +113,20 @@ func brInput(tb testing.TB, set, problem int) EngineInput {
 	}
 	tb.Fatalf("BR%d no tiene problema %d (error al leer: %v)", set, problem, scanner.Err())
 	return EngineInput{}
+}
+
+// withTopLimits regresa la carga in con pesos de 1 a 18 kg y piezas que aguantan
+// encima de 1 a 4 veces su peso. Una de cada cinco no aguanta nada. Usa una
+// semilla fija.
+func withTopLimits(in EngineInput) EngineInput {
+	rng := rand.New(rand.NewPCG(7, 7))
+	in.Items = slices.Clone(in.Items) // para no cambiar la carga de quien llama
+	for i := range in.Items {
+		it := &in.Items[i]
+		it.WeightKG = 1 + rng.Int64N(18)
+		it.MaxLoadOnTopKG = new(it.WeightKG * rng.Int64N(5))
+	}
+	return in
 }
 
 // syntheticInput arma una carga de una caja de 53' con types tipos de pieza y

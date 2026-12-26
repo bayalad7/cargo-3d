@@ -2,7 +2,8 @@
 
 Que las piezas quepan no basta: el plan tiene que poder cargarse, viajar y descargarse. Este documento describe cómo
 entran al motor cuatro reglas del patio: apoyo, apilado, orden de descarga y peso por eje. Se diseñó en la sesión 2.1.1,
-antes de escribir código; las sesiones 2.1.2 a 2.1.5 lo implementan. **Ya está en el motor: el apoyo (2.1.2).**
+antes de escribir código; las sesiones 2.1.2 a 2.1.5 lo implementan. **Ya están en el motor: el apoyo (2.1.2) y el
+apilado (2.1.3).**
 La decisión y sus alternativas están en el [ADR-0035](../adr/0035-restricciones-del-motor.md).
 
 Usa el vocabulario de [Puntos extremos](puntos-extremos.md): una **candidata** es una pieza puesta en un punto con una
@@ -14,7 +15,7 @@ El algoritmo sigue proponiendo candidatas y cada restricción contesta una sola 
 válida si pongo esta pieza aquí?**
 
 ```text
- por cada unidad, en orden ◄───────────────── ① ordenar (solo entrega)
+ por cada unidad, en orden ◄───────────────── ① ordenar (lo frágil al final; por entrega)
    por cada punto y orientación:
      ¿cabe dentro del equipo y sin encimarse?   no ──► siguiente candidata
      ② ¿la permite cada restricción activa?     no ──► siguiente candidata, y se anota el motivo
@@ -25,7 +26,7 @@ válida si pongo esta pieza aquí?**
 
 Dos reglas se quedan en el algoritmo porque son geometría y no cambian con la carga: no salirse del equipo y no
 encimarse. Las reglas 4 y 5 de [Puntos extremos §2](puntos-extremos.md) (nada flota, nada encima de lo no apilable)
-pasan a ser las restricciones de apoyo y de apilado. La 5 sigue dentro del algoritmo hasta la sesión 2.1.3.
+son las restricciones de apoyo y de apilado.
 
 ## La interfaz
 
@@ -34,8 +35,9 @@ Está en `backend/internal/engine/constraint.go`:
 ```go
 // placedPiece es una pieza en su lugar, con lo que las restricciones necesitan saber de ella.
 type placedPiece struct {
-	box       Box
-	stackable bool
+	box        Box
+	weightKG   int64
+	maxOnTopKG int64 // cuánto aguanta encima; noTopLimit si no tiene límite
 }
 
 // constraint es una regla que la carga debe cumplir.
@@ -52,8 +54,8 @@ type constraint interface {
 
 Una regla nueva es un tipo con ese método, agregado a la lista de `activeConstraints`. El algoritmo no cambia.
 
-`placedPiece` crece con cada regla que lo necesite: la 2.1.3 cambia `stackable` por el peso y lo que aguanta encima, y la
-2.1.4 agrega la parada.
+`placedPiece` crece con cada regla que lo necesite: la 2.1.3 cambió `stackable` por el peso y lo que aguanta encima, y la
+2.1.4 agregará la parada.
 
 ### Dos interfaces opcionales
 
@@ -133,7 +135,7 @@ el 60 % sobre una caja: con 70 no se colocan y con 60 sí.
 | Nada | Sin límite |
 
 Cuenta **todo** lo que está arriba, no solo lo que toca. Cada pieza reparte hacia abajo su peso más el que carga, en
-proporción al área de contacto y redondeado hacia arriba:
+proporción al área de contacto y redondeado hacia arriba al gramo:
 
 ```text
         ┌────────────────────┐
@@ -148,8 +150,37 @@ Si encima de C hubiera otra de 50 kg, C repartiría 150: 90 a A y 60 a B.
 - **Es una aproximación:** reparte por área, no por equilibrio de fuerzas.
 - **El motor y el validador usan la misma fórmula, escrita dos veces.** Se redondea cada reparto, no la suma; si no, los
   dos darían números distintos.
+- **El reparto va en gramos,** aunque los datos vengan en kilos. En kilos, cada parte subía al kilo siguiente en cada
+  nivel: con ocho niveles cruzados de cajas de 1 kg, la del centro carga 7,5 kg y salían 28; ahora salen 7,507.
+- **Si el límite es justo lo que hay encima, unos gramos de redondeo pueden rechazarla.** Pasa solo cuando el peso se
+  divide y se vuelve a juntar: 120 kg repartidos en tercios llegan abajo como 120,001. Se queda del lado seguro.
 - **«Frágil siempre arriba» no necesita otro campo:** es una pieza que aguanta 0 kg.
-- **Si la nueva entra debajo de otra,** el peso de arriba se vuelve a repartir y se revisan todas las que cambian.
+- **Solo se revisan la pieza nueva y las que quedan debajo de ella,** en cualquier nivel. A las demás no les agrega peso;
+  si acaso se lo quita, cuando ayuda a sostener una pieza que antes cargaban ellas solas.
+
+**En el código:** `stacking` en `stacking.go`. Entra a la lista solo si alguna pieza tiene límite. `pile.onTopGrams` calcula
+cuánto carga una pieza preguntándole a cada una de las que tiene encima ([capítulo 05b](../aprendizaje/go/05b-funciones-como-valores.md),
+§8). El validador llega a lo mismo por otro camino: recorre el plan de arriba hacia abajo y va sumando. Separa dos
+códigos: `ON_NON_STACKABLE`, algo sobre una pieza `stackable: false`, y `TOP_LOAD_EXCEEDED`, más peso que `maxLoadOnTopKg`.
+
+**El caso:** [CS-031](../casos/restricciones/apilado/cs-031-el-peso-se-acumula-hacia-abajo.md). Cajas de 500 kg que caben en
+tres niveles: si cada una aguanta 600 kg, solo se hacen dos; con 1 000, los tres.
+
+#### Lo frágil se coloca al final
+
+Una pieza que no aguanta nada cierra todo el espacio que tiene arriba. Por eso las cuatro variantes la dejan para el
+final (`fragileLast` en `units.go`): primero se arma el piso con lo que sí aguanta.
+
+Ocupación media de 36 cargas BR con un tercio de los tipos marcados como frágiles, medida con un prototipo:
+
+| Conjunto | Por tamaño, sin distinguir | Lo frágil al final |
+|---|---|---|
+| BR1 | 53,9 % | **61,8 %** |
+| BR7 | 59,0 % | **69,5 %** |
+| BR15 | 57,2 % | **65,9 %** |
+
+En otras 100 cargas ganó en 85, empató en 11 y perdió en 4, por 2,5 puntos a lo más. Si ninguna pieza es frágil, el orden
+no cambia. Una pieza que aguanta poco, aunque sea 1 kg, no cuenta como frágil y sigue en su lugar por tamaño.
 
 ### Orden de descarga (sesión 2.1.4)
 
@@ -232,8 +263,8 @@ En el contrato, los dos nuevos van después de `NO_SPACE_AVAILABLE` y antes de `
 no llevan motivo propio: para quien planea, los dos significan que no hubo dónde ponerla.
 
 El recuerdo de la pieza que no cupo (`packer.noFit`) sigue siendo exacto, porque `Check` solo depende de lo colocado. Junto
-a ella se recuerda el motivo (`noFitReason`). Hoy la única restricción es el apoyo, así que el motivo sigue siendo
-`NO_SPACE_AVAILABLE`; `constraint_test.go` prueba la elección con restricciones falsas.
+a ella se recuerda el motivo (`noFitReason`). Hoy las restricciones son el apoyo y el apilado, así que el motivo sigue
+siendo `NO_SPACE_AVAILABLE`; `constraint_test.go` prueba la elección con restricciones falsas.
 
 ## Qué cambia en el contrato
 
@@ -242,7 +273,7 @@ Todo entra en la versión **0.3.0**, que se va completando durante el sprint 2.1
 | Campo | Dónde | Sesión | Notas |
 |---|---|---|---|
 | `minSupportPercent` | `EngineInput`, opcional | 2.1.2 | Entero de 1 a 100; 70 si no viene |
-| `maxLoadOnTopKg` | `CargoItem`, **ya existe** | 2.1.3 | Deja de estar reservado; con `stackable: false` cuenta como 0 |
+| `maxLoadOnTopKg` | `CargoItem`, **ya existe** | 2.1.3 | Ya no está reservado; con `stackable: false` cuenta como 0 |
 | `deliverySequence` | `CargoItem`, **ya existe** | 2.1.4 | Deja de estar reservado |
 | `DELIVERY_ORDER_BLOCKED` | `UnplacedReason` | 2.1.4 | |
 | `axleSupports` | `Container`, opcional | 2.1.5 | Exactamente dos apoyos: `id`, `xMm` y `maxLoadKg`. En un camión rígido el delantero queda antes de la caja, con `xMm` negativo |
@@ -270,7 +301,7 @@ contra 2,1 s con 1 000 piezas distintas).
 | 1 000 piezas distintas | 3,2 s | 3,5 s | 3,3 s | **7,0 s** | 6,3 s |
 
 Las instancias BR no traen paradas, por eso no hay dato de entrega. Los ejes no costaron tiempo medible, pero en estas cargas nunca rechazaron nada: hay que
-medirlos otra vez en la 2.1.5. Lo mismo pasa con el apilado (P-072).
+medirlos otra vez en la 2.1.5 (P-072).
 
 - **Preguntar cuesta poco.** `Check` solo corre con candidatas que ya caben, y cada pregunta recorre las piezas una vez.
   El apilado es la excepción: el prototipo comparaba todas contra todas.
@@ -319,3 +350,23 @@ Media por conjunto de las BR, de 3 tipos de caja (BR1) a 100 (BR15):
 
 La línea base es `engine/baseline/2026-12-25-br.csv`. Es contra lo que se comparará la búsqueda del sprint 2.2, que
 puede recuperar parte de lo perdido: hoy el motor no busca superficies parejas, solo rechaza las que no alcanzan.
+
+### El apilado, en el motor
+
+Medido en la sesión 2.1.3 con `BenchmarkOptimize` (Go 1.27, Apple M4, tres muestras). Las dos cargas son las de la tabla
+anterior con pesos de 1 a 18 kg y un límite en cada pieza, de 0 a 4 veces su peso, así que sí se rechazan lugares:
+
+| Carga | Sin límites | Con límites | Ocupación sin límites | Con límites |
+|---|---|---|---|---|
+| BR1, problema 65 (476) | 45 ms | 176 ms | 85,97 % | 30,79 % |
+| Sintética, 1 000 piezas distintas | 1,95 s | 2,2 s | 69,48 % | 68,29 % |
+| Cajas chicas, 20 tipos de 100 (2 000) | 9,7 s | **17,7 s** | 79,57 % | 67,98 % |
+
+La última no está en el benchmark: se midió aparte, con un límite de 60 kg en todas las cajas y una sola corrida.
+
+- **Una carga sin límites no paga nada:** las 1 500 BR dan exactamente los planes de la línea base, y los tiempos de las
+  demás cargas quedaron igual.
+- **BR1 pierde tanta ocupación por los límites que le tocaron:** dos de sus tres tipos de caja, 327 de las 476 unidades, no
+  aguantan nada encima. Es una carga extrema a propósito, para que se rechacen muchos lugares.
+- **Muchas cajas chicas con límites pasan de los 10 segundos de la API,** que responde 504. Sin límites ya quedan en la
+  orilla. Acelerar el motor le toca a la sesión 2.2.1 (P-041).

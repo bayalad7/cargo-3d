@@ -19,10 +19,10 @@ import (
 //  2. que el plan sea físicamente posible (checkPlanPhysics), con revisiones
 //     escritas aparte, sin usar el código del algoritmo.
 //
-// Corre los 38 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
+// Corre los 40 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
 // que los de fases posteriores también dan su resultado esperado. Las reglas
-// de texto con "from" posterior a la 1.3 todavía no se exigen; la única desde
-// la 1.3 (CS-024) se revisa en checkCaseRules.
+// de texto que ya se cumplen y no se ven en los números (CS-021 y CS-024) se
+// revisan en checkCaseRules; las demás esperan a la sesión que dice su "from".
 func TestOptimizeMatchesCaseFixtures(t *testing.T) {
 	inputs, err := filepath.Glob(filepath.Join(fixturesDir, "cs-*", "input*.json"))
 	if err != nil {
@@ -140,9 +140,20 @@ func checkPlanMatchesExpectation(t *testing.T, in EngineInput, plan LoadPlan, ex
 }
 
 // checkCaseRules revisa las reglas de texto de los casos que el motor debe
-// cumplir desde la sesión 1.3. Hoy es una sola.
+// cumplir.
 func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 	t.Helper()
+
+	// CS-021: «Ninguna tarima queda encima de una pantalla».
+	if caseID == "CS-021" {
+		for _, screen := range plan.Placements {
+			for _, above := range plan.Placements {
+				if screen.ItemID == "pantalla" && above.Box().Contact(screen.Box()) > 0 {
+					t.Errorf("CS-021: %s #%d quedó encima de la pantalla #%d", above.ItemID, above.Instance, screen.Instance)
+				}
+			}
+		}
+	}
 
 	// CS-024: «El refrigerador queda acostado: su alto de 2450 no va sobre y».
 	if caseID == "CS-024" {
@@ -166,6 +177,7 @@ func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 //   - ningún par de cajas se encima;
 //   - lo que no va en el piso tiene apoyada la parte mínima de su base, y nada
 //     queda encima de una pieza no apilable;
+//   - ninguna pieza carga encima más de su maxLoadOnTopKg;
 //   - el peso cargado no pasa de maxPayloadKg;
 //   - cada unidad aparece exactamente una vez (checkAccounting).
 func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
@@ -234,6 +246,18 @@ func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
 		if base := box.DXMM * box.DZMM; box.YMM > section.YMM && support*100 < minSupportPercent*base {
 			t.Errorf("%s#%d está en y = %d y solo apoya %d de los %d mm² de su base; se pide %d %%",
 				pl.ItemID, pl.Instance, box.YMM, support, base, minSupportPercent)
+		}
+	}
+
+	// El límite se lee directo de la entrada, sin maxOnTopKG.
+	pieces := make([]placedPiece, len(plan.Placements))
+	for i, pl := range plan.Placements {
+		pieces[i] = placedPiece{box: pl.Box(), weightKG: items[pl.ItemID].WeightKG}
+	}
+	for i, grams := range topLoads(pieces) {
+		pl := plan.Placements[i]
+		if limit := items[pl.ItemID].MaxLoadOnTopKG; limit != nil && grams > 1000**limit {
+			t.Errorf("%s#%d carga %d g encima y aguanta %d kg", pl.ItemID, pl.Instance, grams, *limit)
 		}
 	}
 

@@ -25,7 +25,7 @@
 //     (units.go) y la pasada voraz (extreme_points.go). Diseño en
 //     docs/src/conceptos/puntos-extremos.md y ADR-0025.
 //   - Las restricciones del patio (constraint.go), con el apoyo mínimo en
-//     support.go. Diseño en docs/src/conceptos/restricciones.md y ADR-0035.
+//     support.go y el apilado en stacking.go. Diseño en docs/src/conceptos/restricciones.md y ADR-0035.
 //   - Las métricas del plan (metrics.go): ocupación de volumen y de peso,
 //     colocadas, no colocadas y sobredimensionadas.
 //

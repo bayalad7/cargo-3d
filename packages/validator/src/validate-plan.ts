@@ -18,6 +18,9 @@ const utilizationTolerance = 1e-4;
 /** Parte de la base que debe ir apoyada, en porcentaje, si la entrada no lo dice (`default` del contrato). */
 const defaultMinSupportPercent = 70;
 
+/** El peso encima se reparte en gramos: en kilos, el redondeo exageraría lo que cargan las cajas ligeras. */
+const gramsPerKg = 1000;
+
 /** Una colocación con lo que hace falta para revisarla. */
 interface PlacedPiece {
   /** JSON Pointer de la colocación: `/placements/3`. */
@@ -127,7 +130,9 @@ function checkPlan(input: EngineInput, plan: PlanLists, metrics: Metrics | undef
   }
   for (const piece of pieces) checkPlacement(piece, input.container, report);
   checkOverlaps(pieces, report);
-  checkSupport(pieces, input, report);
+  const supports = supportsOf(pieces);
+  checkSupport(pieces, supports, input, report);
+  checkTopLoad(pieces, supports, report);
 
   const loadedKg = pieces.reduce((sum, { item }) => sum + (item?.weightKg ?? 0), 0);
   if (loadedKg > input.container.maxPayloadKg) {
@@ -229,15 +234,14 @@ function checkOverlaps(pieces: readonly PlacedPiece[], report: Report): void {
   }
 }
 
-/**
- * Cada pieza está en el piso de su tramo o tiene apoyada la parte mínima de su base, y nada queda sobre una pieza no
- * apilable.
- *
- * **Por qué así:** no tener **ningún** apoyo (`FLOATING`) y tener poco (`INSUFFICIENT_SUPPORT`) son códigos distintos
- * porque la causa suele serlo: una posición equivocada o una pieza que vuela de más (ADR-0035).
- */
-function checkSupport(pieces: readonly PlacedPiece[], { container, minSupportPercent }: EngineInput, report: Report): void {
-  const minimum = minSupportPercent ?? defaultMinSupportPercent;
+/** Una pieza que sostiene a otra, y el área que tocan, en mm². */
+interface Support {
+  piece: PlacedPiece;
+  area: number;
+}
+
+/** Sobre qué piezas descansa cada una. La lista queda vacía si está en el piso o si flota. */
+function supportsOf(pieces: readonly PlacedPiece[]): ReadonlyMap<PlacedPiece, readonly Support[]> {
   // Piezas agrupadas por la altura de su cara de arriba: solo esas pueden sostener a otra que empieza ahí.
   const byTop = new Map<number, PlacedPiece[]>();
   for (const piece of pieces) {
@@ -246,14 +250,35 @@ function checkSupport(pieces: readonly PlacedPiece[], { container, minSupportPer
     if (group) group.push(piece);
     else byTop.set(top, [piece]);
   }
+  return new Map(
+    pieces.map((piece) => {
+      const candidates = (byTop.get(piece.box.y) ?? []).map((other) => ({ piece: other, area: sharedFootprint(piece.box, other.box) }));
+      return [piece, candidates.filter(({ area }) => area > 0)];
+    }),
+  );
+}
 
+/**
+ * Cada pieza está en el piso de su tramo o tiene apoyada la parte mínima de su base, y nada queda sobre una pieza no
+ * apilable.
+ *
+ * **Por qué así:** no tener **ningún** apoyo (`FLOATING`) y tener poco (`INSUFFICIENT_SUPPORT`) son códigos distintos
+ * porque la causa suele serlo: una posición equivocada o una pieza que vuela de más (ADR-0035).
+ */
+function checkSupport(
+  pieces: readonly PlacedPiece[],
+  supports: ReadonlyMap<PlacedPiece, readonly Support[]>,
+  { container, minSupportPercent }: EngineInput,
+  report: Report,
+): void {
+  const minimum = minSupportPercent ?? defaultMinSupportPercent;
   for (const piece of pieces) {
     const { path, placement, box } = piece;
-    const below = (byTop.get(box.y) ?? []).filter((other) => sharedFootprint(box, other.box) > 0);
-    const nonStackable = below.filter(({ item }) => item?.stackable === false);
+    const below = supports.get(piece) ?? [];
+    const nonStackable = below.map((support) => support.piece).filter(({ item }) => item?.stackable === false);
     if (nonStackable[0]) {
-      const supports = namesOf(nonStackable[0], nonStackable.length);
-      report("ON_NON_STACKABLE", path, `${unitName(piece)} está sobre carga no apilable: ${supports}`, nonStackable[0].path);
+      const names = namesOf(nonStackable[0], nonStackable.length);
+      report("ON_NON_STACKABLE", path, `${unitName(piece)} está sobre carga no apilable: ${names}`, nonStackable[0].path);
     }
     // Sin tramo no hay piso contra qué comparar; eso ya lo reportó checkPlacement.
     const section = container.sections.find(({ id }) => id === placement.sectionId);
@@ -263,13 +288,63 @@ function checkSupport(pieces: readonly PlacedPiece[], { container, minSupportPer
       continue;
     }
     const base = box.dx * box.dz;
-    const supported = below.reduce((sum, other) => sum + sharedFootprint(box, other.box), 0);
+    const supported = below.reduce((sum, { area }) => sum + area, 0);
     // Se multiplica en lugar de dividir: con enteros, justo en el límite no hay redondeo.
     if (supported * 100 < minimum * base) {
       // Hacia abajo y con un decimal: 69,96 % no se debe leer como 70 %.
       const percent = String(Math.floor((supported * 1000) / base) / 10).replace(".", ",");
       report("INSUFFICIENT_SUPPORT", path, `apoya ${percent} % de su base y el mínimo es ${minimum} %`);
     }
+  }
+}
+
+/**
+ * La parte de un peso que le toca a un área, redondeada hacia arriba.
+ *
+ * **Por qué así:** con `BigInt`, porque gramos × mm² puede pasar de `Number.MAX_SAFE_INTEGER` en una carga muy pesada
+ * y grande, y el resultado tiene que ser idéntico al del motor, que usa enteros de 64 bits.
+ */
+const shareOf = (grams: number, area: number, totalArea: number): number =>
+  Number((BigInt(grams) * BigInt(area) + BigInt(totalArea) - 1n) / BigInt(totalArea));
+
+/**
+ * Ninguna pieza carga encima más de lo que dice su `maxLoadOnTopKg`, contando todos los niveles.
+ *
+ * **Cómo funciona:** va de la pieza más alta a la más baja. Al llegar a una, todo lo que tiene encima ya le dejó su
+ * peso; entonces reparte el suyo más ese entre las que la sostienen, según el área que tocan y redondeando cada parte
+ * hacia arriba al gramo (docs/src/conceptos/restricciones.md, «Apilado»).
+ *
+ * **Por qué así:** el motor pregunta de abajo hacia arriba y de una pieza a la vez. Aquí el plan ya está completo, así
+ * que una sola pasada alcanza, y son dos cuentas distintas que tienen que coincidir.
+ *
+ * Una pieza `stackable: false` no se revisa aquí: lo que tenga encima ya se reportó como `ON_NON_STACKABLE`.
+ */
+function checkTopLoad(
+  pieces: readonly PlacedPiece[],
+  supports: ReadonlyMap<PlacedPiece, readonly Support[]>,
+  report: Report,
+): void {
+  // Por cada pieza con algo encima: cuánto carga y la primera que le dejó peso.
+  const loads = new Map<PlacedPiece, { grams: number; from: PlacedPiece }>();
+  for (const piece of pieces.toSorted((a, b) => b.box.y - a.box.y)) {
+    const below = supports.get(piece) ?? [];
+    const area = below.reduce((sum, support) => sum + support.area, 0);
+    const grams = (piece.item?.weightKg ?? 0) * gramsPerKg + (loads.get(piece)?.grams ?? 0);
+    for (const support of below) {
+      const share = shareOf(grams, support.area, area);
+      const load = loads.get(support.piece);
+      if (load) load.grams += share;
+      else loads.set(support.piece, { grams: share, from: piece });
+    }
+  }
+
+  for (const piece of pieces) {
+    const limit = piece.item?.maxLoadOnTopKg;
+    const load = loads.get(piece);
+    if (limit === undefined || piece.item?.stackable === false || !load || load.grams <= limit * gramsPerKg) continue;
+    const kg = String(load.grams / gramsPerKg).replace(".", ",");
+    const message = `${unitName(piece)} carga ${kg} kg encima y aguanta ${limit} kg`;
+    report("TOP_LOAD_EXCEEDED", piece.path, message, load.from.path);
   }
 }
 

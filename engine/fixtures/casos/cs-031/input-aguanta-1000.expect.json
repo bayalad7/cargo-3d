@@ -1,0 +1,19 @@
+{
+  "case": "CS-031",
+  "doc": "docs/src/casos/restricciones/apilado/cs-031-el-peso-se-acumula-hacia-abajo.md",
+  "variant": "Cada caja aguanta 1 000 kg",
+  "phase": "2.1",
+  "validInput": true,
+  "expected": {
+    "placedCount": 30,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 15000,
+    "unplaced": []
+  },
+  "rules": [
+    {
+      "from": "2.1",
+      "text": "Ninguna caja carga encima más de 1000 kg, contando todos los niveles"
+    }
+  ]
+}

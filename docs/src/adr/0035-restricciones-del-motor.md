@@ -55,3 +55,14 @@ El diseño completo está en [Restricciones del patio](../conceptos/restriccione
   - el motor puede dejar fuera una pieza por peso en ejes aunque otro acomodo la aceptara.
 - **Qué tendríamos que hacer para revertirla:** las restricciones son internas y se pueden volver a escribir dentro del
   algoritmo. Quitar los campos y motivos del contrato pide otra versión.
+
+## Nota de la sesión 2.1.3
+
+El peso encima (punto 4) se redondea **al gramo** y no al kilo: en kilos, el error crecía con cada nivel y dejaba fuera
+cajas ligeras que sí caben. Los campos del contrato siguen en kilos.
+
+También se agregó una regla de orden: **lo que no aguanta nada encima se coloca al final**, en las cuatro
+variantes. En 36 cargas BR con un tercio de los tipos frágiles, la ocupación media subió de 57 a 66 %; sin piezas frágiles
+el orden no cambia. No usa la interfaz opcional de orden: esa es para una regla que manda sobre todo el orden, como la
+entrega, y esto es parte de cómo se ordena siempre. La 2.1.4 decide cómo se combinan. Detalle en
+[Restricciones, «Lo frágil se coloca al final»](../conceptos/restricciones.md#lo-frágil-se-coloca-al-final).

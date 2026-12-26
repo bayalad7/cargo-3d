@@ -58,7 +58,8 @@ entrada y plan ──► 1. contrato ──► 2. entrada ──► 3. plan ─�
 | `OVERLAP` | Ocupa el espacio de otra pieza; tocarse no cuenta |
 | `FLOATING` | No está en el piso ni toca nada debajo |
 | `INSUFFICIENT_SUPPORT` | Toca algo debajo, pero apoya menos de `minSupportPercent` de su base (70 % si no viene) |
-| `ON_NON_STACKABLE` | Está sobre una pieza que no acepta nada encima |
+| `ON_NON_STACKABLE` | Está sobre una pieza `stackable: false`, que no acepta nada encima |
+| `TOP_LOAD_EXCEEDED` | Carga encima más de su `maxLoadOnTopKg`, contando todos los niveles |
 | `OVERWEIGHT` | La carga pesa más que `maxPayloadKg` |
 | `INSTANCE_OUT_OF_RANGE`, `DUPLICATE_UNIT` | Número de unidad que no existe o repetido |
 | `QUANTITY_MISMATCH` | Colocadas más no colocadas no suman la cantidad de la entrada |
@@ -69,6 +70,10 @@ entrada y plan ──► 1. contrato ──► 2. entrada ──► 3. plan ─�
 `OVERLAP` y `ON_NON_STACKABLE` salen **una vez por pieza afectada**: `relatedPath` apunta a la primera con la que hay
 problema y el mensaje dice cuántas más hay. Dos piezas encimadas dan dos problemas, uno en cada una. Así la lista no
 crece con el número de parejas, que con 10 000 piezas en el mismo lugar serían casi 50 millones.
+
+`TOP_LOAD_EXCEEDED` se reporta en la pieza **sobrecargada**, la de abajo, y `relatedPath` apunta a una de las que tiene
+encima. La cuenta es la de [Restricciones, «Apilado»](restricciones.md#apilado-sesión-213), escrita aparte: el motor pregunta
+de abajo hacia arriba, una pieza a la vez, y el validador recorre el plan terminado de arriba hacia abajo.
 
 El 70 % está escrito aquí y en el motor, a propósito: cada uno tiene su prueba, y la del validador lo compara con el
 contrato.
@@ -92,7 +97,7 @@ demás reglas usan la verdadera.
 `pnpm bank` corre el motor y revisa todos sus planes ([ADR-0028](../adr/0028-banco-de-pruebas.md)):
 
 ```text
-engine/fixtures/casos/ (38) ──┐
+engine/fixtures/casos/ (40) ──┐
 engine/fixtures/br/ (1 500) ──┼──► motor (Go) ──► build/bank/plans.jsonl ──► validador ──► pasa o falla
 al azar, semilla (8 000) ─────┘                                                  ▲
         └──────────────────────── la misma entrada, leída aparte ────────────────┘

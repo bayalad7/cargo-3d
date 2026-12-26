@@ -8,7 +8,7 @@
  */
 export type Orientation = "LWH" | "WLH" | "LHW" | "HLW" | "WHL" | "HWL";
 /**
- * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (apilado, ejes, centro de gravedad) se agregan cuando existan.
+ * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (ejes, centro de gravedad) se agregan cuando existan.
  */
 export type UnplacedReason =
   | "EXCEEDS_DIMENSIONS"
@@ -193,11 +193,11 @@ export interface CargoItem {
    */
   allowedOrientations?: Orientation[];
   /**
-   * Si se le puede poner algo encima. Con false, el motor no coloca nada sobre la pieza. Cuánto peso aguanta (maxLoadOnTopKg) se aplica desde el sprint 2.1.
+   * Si se le puede poner algo encima. Con false no aguanta nada, aunque traiga maxLoadOnTopKg.
    */
   stackable?: boolean;
   /**
-   * Peso máximo que soporta encima. Reservado para el sprint 2.1.
+   * Peso máximo que soporta encima; si no viene, no hay límite. Cuenta todo lo que está arriba, no solo lo que la toca: cada pieza reparte hacia abajo su peso más el que carga, en proporción al área de contacto con cada pieza que la sostiene y con cada parte redondeada hacia arriba al gramo. Con 0 no se le puede poner nada encima. Ver docs/src/conceptos/restricciones.md.
    */
   maxLoadOnTopKg?: number;
   /**

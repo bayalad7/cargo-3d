@@ -15,7 +15,8 @@ import (
 // escogidos para que aparezcan todas las situaciones que el motor distingue:
 // equipos con puerta, plataformas con margen, tramos que no empiezan en el
 // origen, piezas que no caben, que no pasan por la puerta o que agotan el peso,
-// giros limitados, piezas que no aceptan nada encima y varios mínimos de apoyo.
+// giros limitados, piezas que no aceptan nada encima o solo cierto peso, y
+// varios mínimos de apoyo.
 // TestRandomBankCoversTheHardSituations comprueba que de verdad aparecen.
 //
 // # Por qué así
@@ -23,7 +24,7 @@ import (
 // En la sesión 1.4.2, 300 entradas al azar mostraron dos reglas mal puestas
 // que los fixtures no veían (P-036): los fixtures prueban lo que se nos ocurrió.
 // Son 8 000 porque hay errores raros: el de la pieza no apilable que entra
-// debajo de otra (packer.valid) salió en 11 de 24 000 y con 300 no se vio.
+// debajo de otra (ADR-0028) salió en 11 de 24 000 y con 300 no se vio.
 //
 // # Nota de aprendizaje: azar repetible
 //
@@ -50,6 +51,13 @@ func randomInput(seed uint64, n int) engine.EngineInput {
 	// los mismos que antes de que existiera este campo.
 	if oneIn(rng, 2) {
 		in.MinSupportPercent = new(between(rng, 1, 100))
+	}
+	// También al final, por lo mismo: una de cada tres piezas tiene un límite de
+	// peso encima, que a veces es 0.
+	for i := range in.Items {
+		if oneIn(rng, 3) {
+			in.Items[i].MaxLoadOnTopKG = new(max(0, between(rng, -100, 1200)))
+		}
 	}
 	return in
 }

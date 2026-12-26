@@ -85,7 +85,7 @@ func (r rejectFrom) Check(_ []placedPiece, next placedPiece) UnplacedReason {
 // TestNoRoomAtAllIsNoSpaceAvailable revisa que, si ninguna candidata llega a las
 // restricciones, el motivo sea la falta de espacio.
 func TestNoRoomAtAllIsNoSpaceAvailable(t *testing.T) {
-	p := testPacker(placedPiece{box: Box{DXMM: 1000, DYMM: 500, DZMM: 500}, stackable: true})
+	p := testPacker(placedPiece{box: Box{DXMM: 1000, DYMM: 500, DZMM: 500}, maxOnTopKG: noTopLimit})
 	p.constraints = []constraint{rejectBefore{10_000, "FIRST"}}
 
 	item := CargoItem{ID: "nueva", LengthMM: 300, WidthMM: 500, HeightMM: 500, WeightKG: 1, Quantity: 1}

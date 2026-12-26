@@ -284,8 +284,9 @@ func (m minSupport) Check(load []placedPiece, next placedPiece) UnplacedReason {
 - **Dos necesitarán algo más.** Ordenar las piezas o recorrer la carga serán interfaces aparte, y el motor preguntará
   quién las cumple con la aserción de la §5. Con funciones sueltas no se podría preguntar.
 
-Hoy solo un tipo la cumple, así que parece ir contra el criterio de la §4. La diferencia es que las otras tres ya están
-diseñadas y el prototipo de la sesión 2.1.1 las probó: no es «por si acaso».
+En la 2.1.2 solo un tipo la cumplía, y parecía ir contra el criterio de la §4. La diferencia es que las otras tres ya
+estaban diseñadas y probadas en el prototipo de la sesión 2.1.1: no era «por si acaso». En la 2.1.3 llegó la segunda,
+`stacking`, y el algoritmo no cambió: solo se agregó a la lista de `activeConstraints`.
 
 ### La revisión junto al tipo
 
@@ -303,6 +304,9 @@ el método no cambia ningún campo. Así también se ve en la firma que `Check` 
 llamadas. Ojo: un receptor de valor solo protege los campos copiados. Si el struct tuviera un mapa o un slice, `Check`
 sí podría cambiar su contenido.
 
+`stacking` no tiene ningún campo: es `struct{}`. Un tipo así también puede tener métodos y cumplir una interfaz. Lo que
+necesita saber, cuánto pesa y cuánto aguanta cada pieza, le llega en `load` y `next`.
+
 ### Probar el algoritmo sin una regla de verdad
 
 Una prueba puede poner su propia restricción. `constraint_test.go` usa algunas que contestan siempre lo mismo o que
@@ -319,7 +323,7 @@ rechazan un lugar fijo, para comprobar cómo elige el motor el motivo sin depend
 | `testing.TB` | `readFile` en `contract_examples_test.go`, `brInput` en `optimize_bench_test.go` |
 | Aserción de tipo y `switch` de tipo | `scanObject` y `scanValue` en `decode.go` |
 | Estrategia como tipo función | `unitOrder` en `units.go` |
-| Interfaz propia y un tipo que la cumple | `constraint` en `constraint.go`, `minSupport` en `support.go` |
+| Interfaz propia y dos tipos que la cumplen | `constraint` en `constraint.go`, `minSupport` en `support.go`, `stacking` en `stacking.go` |
 
 ## Para practicar
 

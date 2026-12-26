@@ -159,6 +159,40 @@ const brokenCases: BrokenCase[] = [
     want: ["ON_NON_STACKABLE /placements/2"],
   },
   {
+    // top pesa 10 kg y descansa completa en la primera base.
+    name: "pieza que carga 1 kg más de lo que aguanta",
+    breakIt: (_plan, input) => (input.items[0]!.maxLoadOnTopKg = 9),
+    want: ["TOP_LOAD_EXCEEDED /placements/0"],
+  },
+  {
+    name: "pieza que no aguanta nada encima",
+    breakIt: (_plan, input) => (input.items[0]!.maxLoadOnTopKg = 0),
+    want: ["TOP_LOAD_EXCEEDED /placements/0"],
+  },
+  {
+    name: "pieza no apilable que además trae límite: un solo problema",
+    breakIt: (_plan, input) => Object.assign(input.items[0]!, { stackable: false, maxLoadOnTopKg: 0 }),
+    want: ["ON_NON_STACKABLE /placements/2"],
+  },
+  {
+    // Mitad y mitad: 5 kg a cada base.
+    name: "pieza repartida entre dos que aguantan menos que su parte",
+    breakIt: (plan, input) => {
+      input.items[0]!.maxLoadOnTopKg = 4;
+      top(plan).xMm = 250;
+    },
+    want: ["TOP_LOAD_EXCEEDED /placements/0", "TOP_LOAD_EXCEEDED /placements/1"],
+  },
+  {
+    // 251 de 500 mm en la primera: 5,02 kg. A la segunda le tocan 4,98.
+    name: "pieza que carga 20 gramos más de lo que aguanta",
+    breakIt: (plan, input) => {
+      input.items[0]!.maxLoadOnTopKg = 5;
+      top(plan).xMm = 249;
+    },
+    want: ["TOP_LOAD_EXCEEDED /placements/0"],
+  },
+  {
     // El contrato no deja pasar de 1 a weightUtilization, pero el sobrepeso se tiene que ver igual.
     name: "pesa más que el máximo",
     breakIt: (plan, input) => {
@@ -254,6 +288,12 @@ const validCases: Pick<BrokenCase, "name" | "breakIt">[] = [
       input.minSupportPercent = 1;
       top(plan).zMm = 396;
     } },
+  { name: "una pieza que carga justo lo que aguanta", breakIt: (_plan, input) => (input.items[0]!.maxLoadOnTopKg = 10) },
+  { name: "una pieza repartida entre dos que aguantan justo su parte", breakIt: (plan, input) => {
+      input.items[0]!.maxLoadOnTopKg = 5;
+      top(plan).xMm = 250;
+    } },
+  { name: "una pieza que no aguanta nada y no tiene nada encima", breakIt: (_plan, input) => (input.items[1]!.maxLoadOnTopKg = 0) },
   { name: "una carga que pesa justo el máximo", breakIt: (plan, input) => {
       input.container.maxPayloadKg = 50;
       plan.unplaced[0]!.reason = "EXCEEDS_MAX_WEIGHT";
@@ -264,6 +304,53 @@ const validCases: Pick<BrokenCase, "name" | "breakIt">[] = [
 
 test.each(validCases)("acepta: $name", ({ breakIt }) => {
   expect(validateBroken(breakIt)).toEqual([]);
+});
+
+describe("peso encima en tres niveles", () => {
+  // Tres cajas iguales de 40 kg, una sobre otra: la de abajo carga 80 kg y la de en medio, 40.
+  const pile = (limit: number, order: readonly number[]): Issue[] => {
+    const input = sampleInput();
+    input.container.maxPayloadKg = 120;
+    input.items = [{ ...item("caja", 500, 400, 300, 40, 3), maxLoadOnTopKg: limit }];
+    const plan = samplePlan();
+    plan.placements = order.map((level) => placement("caja", level, [0, level * 300, 0], [500, 300, 400]));
+    plan.unplaced = [];
+    setMetrics(plan, { unplacedCount: 0, loadedWeightKg: 120, loadedVolumeMm3: 180_000_000, volumeUtilization: 0.18, weightUtilization: 1 });
+    return validatePlan(input, plan);
+  };
+
+  test.each([
+    { limit: 80, want: [] },
+    { limit: 79, want: ["caja (unidad 1) carga 80 kg encima y aguanta 79 kg"] },
+    { limit: 40, want: ["caja (unidad 1) carga 80 kg encima y aguanta 40 kg"] },
+    { limit: 39, want: ["caja (unidad 1) carga 80 kg encima y aguanta 39 kg", "caja (unidad 2) carga 40 kg encima y aguanta 39 kg"] },
+  ])("cada caja aguanta $limit kg", ({ limit, want }) => {
+    // El orden de la lista no cambia el resultado: un plan movido a mano puede traer primero la de arriba.
+    for (const order of [[0, 1, 2], [2, 1, 0], [1, 2, 0]]) {
+      expect(pile(limit, order).map(({ message }) => message).toSorted()).toEqual(want);
+    }
+  });
+});
+
+// El mismo caso está en stacking_test.go del motor: los dos tienen que redondear igual. Con 100 kg en tercios, las partes
+// son 33 334 y 66 667 g, y la base carga 1 g más que los 120 kg que tiene encima.
+test.each([
+  { limit: 120, want: ["base (unidad 1) carga 120,001 kg encima y aguanta 120 kg"] },
+  { limit: 121, want: [] },
+])("el reparto redondea cada parte hacia arriba al gramo: base que aguanta $limit kg", ({ limit, want }) => {
+  const input = sampleInput();
+  input.container.maxPayloadKg = 130;
+  input.items = [{ ...item("base", 900, 400, 300, 10, 1), maxLoadOnTopKg: limit }, item("corta", 300, 400, 200, 10, 1), item("larga", 600, 400, 200, 10, 1), item("top", 900, 400, 200, 100, 1)];
+  const plan = samplePlan();
+  plan.placements = [
+    placement("base", 0, [0, 0, 0], [900, 300, 400]),
+    placement("corta", 0, [0, 300, 0], [300, 200, 400]),
+    placement("larga", 0, [300, 300, 0], [600, 200, 400]),
+    placement("top", 0, [0, 500, 0], [900, 200, 400]),
+  ];
+  plan.unplaced = [];
+  setMetrics(plan, { placedCount: 4, unplacedCount: 0, loadedWeightKg: 130, loadedVolumeMm3: 252_000_000, volumeUtilization: 0.252, weightUtilization: 1 });
+  expect(validatePlan(input, plan).map(({ message }) => message)).toEqual(want);
 });
 
 describe("motivo de una pieza sin colocar", () => {

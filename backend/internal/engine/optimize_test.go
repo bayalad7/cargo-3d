@@ -12,9 +12,9 @@ import (
 )
 
 // handExampleInput es el ejemplo a mano de docs/src/conceptos/puntos-extremos.md
-// §7: un tramo de 1 000 × 500 × 500 (largo, ancho, alto) y tres piezas.
+// §7: un tramo de 1 000 × 500 × 500 (largo, ancho, alto) y tres piezas. La a
+// aguanta 10 kg encima, menos de lo que pesan b y c.
 func handExampleInput() EngineInput {
-	notStackable := false
 	upright := []Orientation{OrientationLWH, OrientationWLH} // «este lado arriba»
 	return EngineInput{
 		SchemaVersion: Version,
@@ -25,7 +25,7 @@ func handExampleInput() EngineInput {
 			MaxPayloadKG: 1000,
 		},
 		Items: []CargoItem{
-			{ID: "a", LengthMM: 600, WidthMM: 500, HeightMM: 200, WeightKG: 60, Quantity: 1, AllowedOrientations: upright, Stackable: &notStackable},
+			{ID: "a", LengthMM: 600, WidthMM: 500, HeightMM: 200, WeightKG: 60, Quantity: 1, AllowedOrientations: upright, MaxLoadOnTopKG: new(int64(10))},
 			{ID: "b", LengthMM: 500, WidthMM: 400, HeightMM: 300, WeightKG: 40, Quantity: 1, AllowedOrientations: upright},
 			{ID: "c", LengthMM: 400, WidthMM: 300, HeightMM: 200, WeightKG: 20, Quantity: 1},
 		},
@@ -34,8 +34,8 @@ func handExampleInput() EngineInput {
 
 // TestOptimizeHandExampleMatchesDocument revisa que Optimize dé EXACTAMENTE el
 // plan del ejemplo a mano (§7): a en la esquina; b girada porque a lo largo
-// no cabe; c encima de b, después de descartar el punto sobre a (no apilable)
-// y el punto que flota.
+// no cabe; c encima de b, después de descartar el punto sobre a (aguanta
+// 10 kg y c pesa 20) y el punto que flota.
 func TestOptimizeHandExampleMatchesDocument(t *testing.T) {
 	plan, err := Optimize(t.Context(), handExampleInput())
 	if err != nil {

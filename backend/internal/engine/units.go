@@ -134,6 +134,36 @@ func byWeight(a, b unit) int {
 	return cmp.Or(cmp.Compare(b.item.WeightKG, a.item.WeightKG), tieBreak(a, b))
 }
 
+// fragileLast regresa la estrategia order con un cambio: las piezas que no
+// aguantan nada encima van al final, y dentro de cada grupo manda order.
+//
+// # Por qué así
+//
+// Una pieza así cierra el espacio que tiene arriba. Si va primero porque es
+// grande, ocupa el piso y desperdicia toda esa columna. En 36 cargas BR con un
+// tercio de los tipos frágiles, dejarlas al final subió la ocupación de 57 a
+// 66 % (sesión 2.1.3). Si ninguna pieza es frágil, el orden no cambia.
+//
+// Go: la función que regresa es un closure (capítulo 05b, §2): recuerda order.
+// Con un order nil regresa nil, y no una función que fallaría al usarse; así
+// sortUnits y TestOptimizeVariantsHaveOrders lo siguen notando.
+func fragileLast(order unitOrder) unitOrder {
+	if order == nil {
+		return nil
+	}
+	return func(a, b unit) int {
+		aFragile, bFragile := a.item.maxOnTopKG() == 0, b.item.maxOnTopKG() == 0
+		switch {
+		case aFragile == bFragile:
+			return order(a, b)
+		case aFragile:
+			return 1 // a después de b
+		default:
+			return -1
+		}
+	}
+}
+
 // tieBreak desempata dos unidades cuya clave es igual: primero por id de la
 // pieza, después por número de unidad, los dos de menor a mayor.
 //

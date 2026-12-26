@@ -13,7 +13,7 @@
   "rules": [
     {
       "from": "2.1",
-      "text": "Ninguna tarima queda encima de una pantalla (stackable: false); en la fase 1 el motor no lo aplica"
+      "text": "Ninguna tarima queda encima de una pantalla (stackable: false)"
     }
   ]
 }

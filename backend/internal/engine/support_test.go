@@ -14,11 +14,11 @@ func TestMinSupportAcceptsOnlyEnoughBase(t *testing.T) {
 	// base arma una pieza de abajo que empieza en x, con su cara de arriba a la
 	// altura top.
 	base := func(x, dx, dz, top int64) placedPiece {
-		return placedPiece{box: Box{XMM: x, DXMM: dx, DYMM: top, DZMM: dz}, stackable: true}
+		return placedPiece{box: Box{XMM: x, DXMM: dx, DYMM: top, DZMM: dz}, maxOnTopKG: noTopLimit}
 	}
 	// at es la pieza nueva a la altura y.
 	at := func(y int64) placedPiece {
-		return placedPiece{box: Box{YMM: y, DXMM: 1000, DYMM: 300, DZMM: 1000}, stackable: true}
+		return placedPiece{box: Box{YMM: y, DXMM: 1000, DYMM: 300, DZMM: 1000}, maxOnTopKG: noTopLimit}
 	}
 
 	tests := []struct {
@@ -38,7 +38,7 @@ func TestMinSupportAcceptsOnlyEnoughBase(t *testing.T) {
 			percent: 70,
 			load: []placedPiece{
 				base(0, 700, 999, 200),
-				{box: Box{ZMM: 999, DXMM: 699, DYMM: 200, DZMM: 1}, stackable: true},
+				{box: Box{ZMM: 999, DXMM: 699, DYMM: 200, DZMM: 1}, maxOnTopKG: noTopLimit},
 			},
 			next: at(200),
 			want: ReasonNoSpaceAvailable,

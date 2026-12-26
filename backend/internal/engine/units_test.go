@@ -147,6 +147,56 @@ func TestOrdersPutLargestFirst(t *testing.T) {
 	}
 }
 
+// TestFragileLastKeepsTheOrderWithinEachGroup: lo que no aguanta nada va al
+// final, y cada grupo conserva el orden de la estrategia. Aguantar poco no es ser
+// frágil.
+func TestFragileLastKeepsTheOrderWithinEachGroup(t *testing.T) {
+	cube := func(id string, side int64) CargoItem {
+		return CargoItem{ID: id, LengthMM: side, WidthMM: side, HeightMM: side, WeightKG: 1, Quantity: 1}
+	}
+	firm, weak, glass, screen := cube("firme", 500), cube("aguanta-poco", 700), cube("vidrio", 900), cube("pantalla", 1000)
+	weak.MaxLoadOnTopKG = new(int64(1))
+	glass.MaxLoadOnTopKG = new(int64(0))
+	screen.Stackable = new(false)
+
+	units := expandUnits([]CargoItem{glass, firm, screen, weak})
+	sortUnits(units, fragileLast(byVolume))
+	if got, want := labels(units), []string{"aguanta-poco#0", "firme#0", "pantalla#0", "vidrio#0"}; !slices.Equal(got, want) {
+		t.Errorf("orden = %v, quería %v", got, want)
+	}
+
+	// Sin piezas frágiles, el orden es el de siempre.
+	in := brInput(t, 7, 1)
+	units, want := expandUnits(in.Items), expandUnits(in.Items)
+	sortUnits(units, fragileLast(byVolume))
+	sortUnits(want, byVolume)
+	if !slices.Equal(labels(units), labels(want)) {
+		t.Error("sin piezas frágiles el orden cambió")
+	}
+
+	if fragileLast(nil) != nil {
+		t.Error("fragileLast(nil) no es nil: escondería una variante sin estrategia")
+	}
+}
+
+// TestEveryVariantPutsFragileLast revisa las variantes de verdad: la pieza frágil
+// es la más grande en volumen y en base, y aun así va al final en todas.
+func TestEveryVariantPutsFragileLast(t *testing.T) {
+	items := []CargoItem{
+		{ID: "fragil", LengthMM: 900, WidthMM: 900, HeightMM: 900, WeightKG: 1, Quantity: 1, Stackable: new(false)},
+		{ID: "firme", LengthMM: 500, WidthMM: 500, HeightMM: 500, WeightKG: 1, Quantity: 1},
+	}
+	for _, v := range variants {
+		t.Run(v.name, func(t *testing.T) {
+			units := expandUnits(items)
+			sortUnits(units, v.order)
+			if got, want := labels(units), []string{"firme#0", "fragil#0"}; !slices.Equal(got, want) {
+				t.Errorf("orden = %v, quería %v", got, want)
+			}
+		})
+	}
+}
+
 // TestOrdersBreakTiesByIDThenUnitNumber revisa el desempate: con la clave
 // igual manda el id de la pieza (orden de bytes) y, dentro de una pieza, el
 // número de unidad.

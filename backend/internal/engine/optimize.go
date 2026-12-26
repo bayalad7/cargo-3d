@@ -32,12 +32,14 @@ type variant struct {
 // primera deja al final. Las dos por área de base se agregaron en la sesión
 // 1.4.4: suben la ocupación media de BR1 a BR15 de 79,2 a 79,8 % (P-033). La
 // metaheurística del sprint 2.2 reemplaza esta lista.
+//
+// Las cuatro dejan al final lo que no aguanta nada encima (fragileLast).
 // TestOptimizeVariantsHaveOrders revisa que ninguna traiga una estrategia nil.
 var variants = []variant{
-	{name: "volumen, orientaciones de la pieza", order: byVolume},
-	{name: "volumen, orientaciones al revés", order: byVolume, reverseOrientations: true},
-	{name: "área de base, orientaciones de la pieza", order: byBaseArea},
-	{name: "área de base, orientaciones al revés", order: byBaseArea, reverseOrientations: true},
+	{name: "volumen, orientaciones de la pieza", order: fragileLast(byVolume)},
+	{name: "volumen, orientaciones al revés", order: fragileLast(byVolume), reverseOrientations: true},
+	{name: "área de base, orientaciones de la pieza", order: fragileLast(byBaseArea)},
+	{name: "área de base, orientaciones al revés", order: fragileLast(byBaseArea), reverseOrientations: true},
 }
 
 // Optimize acomoda las piezas de in en su equipo y regresa el plan de carga.
