@@ -25,7 +25,7 @@ sin cumplir el criterio de terminado de la actual.
 1. Si el número de sprint está vacío, pregúntalo y detente.
 2. En `docs/src/plan.md`, busca el sprint `$sprint` (un encabezado `### Sprint $sprint` o, en la fase 3,
    la línea del bloque `$sprint`). Lee su checklist completo.
-3. Corre `gofmt -l backend`, `go vet ./backend/...` y `go test ./backend/...` (y las pruebas de TypeScript
+3. Corre `gofmt -l backend`, `go vet ./backend/...` y `go test -count=1 ./backend/...` (y las pruebas de TypeScript
    que existan). Si algo falla, el sprint **no** se puede cerrar: dilo y detente.
 4. Para **cada** tarea del checklist, busca evidencia concreta en el repositorio (archivo, prueba, capítulo,
    ADR, entrada de bitácora) y presenta una tabla:

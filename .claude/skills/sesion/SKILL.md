@@ -43,7 +43,7 @@ Responde siempre en español. Sigue todas las reglas de `CLAUDE.md`.
 5. **Espera la aprobación explícita de Benjamín** ("sí", "adelante", o sus correcciones). No escribas código
    antes.
 6. **Implementa en pasos chicos.** Después de cada paso importante, corre `gofmt -l backend`,
-   `go vet ./backend/...` y `go test ./backend/...` (y las pruebas de TypeScript si tocaste paquetes de TS).
+   `go vet ./backend/...` y `go test -count=1 ./backend/...` (y las pruebas de TypeScript si tocaste paquetes de TS).
    Comenta el código con el nivel de detalle que indica la sección "Estado" de `CLAUDE.md`.
 7. **Al terminar**, compara contra el campo "Terminada cuando" de la sesión y dile a Benjamín qué se cumplió,
    qué no y por qué. Recuérdale que puede correr `/revisar` y después `/cerrar-sesion`.

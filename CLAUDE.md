@@ -82,7 +82,7 @@ Principio rector: **Go para todo el backend, TypeScript para todas las pantallas
 - El motor (`internal/engine`) no importa nada de HTTP ni de base de datos.
 - Solo `internal/store` habla con PostgreSQL; `httpapi` lo usa, `engine` nunca.
 - Configuración solo por variables de entorno; nada fijo en el código.
-- Antes de dar algo por terminado: `gofmt`, `go vet ./backend/...` y `go test ./backend/...` sin errores.
+- Antes de dar algo por terminado: `gofmt`, `go vet ./backend/...` y `go test -count=1 ./backend/...` sin errores.
 
 ## Reglas de Docker (OBLIGATORIAS — el disco duro puede llenarse rápido)
 
@@ -235,7 +235,7 @@ scripts/servicios/levantar.ps1 | .sh  # PostgreSQL + go run en un paso (Ctrl+Shi
 go run ./backend/cmd/api              # API en http://localhost:8090/health
 pnpm dev                              # web en http://localhost:5173, con la API levantada (reenvía /api a API_PORT)
 pnpm --filter @cargo-3d/viewer-3d example   # visor 3D con los ejemplos del contrato, sin API (http://localhost:5174)
-go test ./backend/...                 # pruebas
+go test -count=1 ./backend/...        # pruebas; sin -count=1, Go puede dar "ok (cached)" aunque cambien fixtures o contratos (están fuera del módulo)
 go vet ./backend/...                  # revisión estática
 # Fuzzing de la geometría (capítulo 08 de la guía): UN objetivo por corrida; cambia -fuzztime según el tiempo que tengas.
 # Un caso que falla se guarda en backend/internal/engine/testdata/fuzz/ y se sube a git (regresión).

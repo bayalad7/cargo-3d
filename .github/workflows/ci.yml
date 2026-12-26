@@ -55,7 +55,9 @@ jobs:
 
       # -race detecta accesos simultáneos a memoria entre goroutines (importante desde el sprint 2.2).
       - name: go test
-        run: go test -race ./backend/...
+        # -count=1: sin él, Go puede reutilizar un resultado guardado aunque cambien engine/fixtures/ o
+        # contracts/, porque están fuera del módulo backend.
+        run: go test -count=1 -race ./backend/...
 
   # 2. Imagen Docker del backend: solo se construye para comprobar que el Dockerfile funciona.
   docker:

@@ -35,7 +35,7 @@ se trabaja directo en `develop` y termina con la bitácora actualizada.
 2. **Plan.** Modo de planeación (`Shift+Tab`) para todo lo que no sea trivial.
 3. **Contrato primero.** Si cambia la API o el motor, se edita `contracts/` antes que el código.
 4. **Implementación en pasos chicos**, cada uno con pruebas de tabla y documentación.
-5. **Verificación:** `gofmt -l backend` vacío, `go vet ./backend/...` y `go test ./backend/...` sin errores.
+5. **Verificación:** `gofmt -l backend` vacío, `go vet ./backend/...` y `go test -count=1 ./backend/...` sin errores.
 6. **Revisión tuya:** lee el diff completo; pregunta lo que no entiendas: *"Explícame esta línea paso a paso."*
 7. **Cierre:** *"Actualiza la bitácora, el CHANGELOG y la sección Estado de CLAUDE.md."* Commit y push a `develop`.
 

@@ -29,7 +29,7 @@ Nota de Benjamín para la bitácora (puede venir vacía): $ARGUMENTS
 1. **Verificaciones.** Corre, en este orden:
    - `gofmt -l backend` (no debe listar archivos; si lista, corre `gofmt -w` sobre ellos y avisa);
    - `go vet ./backend/...`;
-   - `go test ./backend/...`;
+   - `go test -count=1 ./backend/...`;
    - si existen paquetes de TypeScript con cambios: sus pruebas y su lint con pnpm.
 
    **Si alguna prueba o `go vet` falla, detente aquí:** explica la falla y pregunta si la arreglamos ahora o

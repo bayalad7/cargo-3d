@@ -59,7 +59,8 @@ esperado. Hay 36 fixtures de 26 casos. Los de la fase 2 entran desde ya cuando e
 Todavía no son fixtures CS-016 (falta la altura de cama), CS-023 (no hay campos de peso por eje) y CS-029 (dos tramos,
 P-012). La lista completa, con la fuente de cada medida, está en `engine/fixtures/README.md`.
 
-Si se cambia un caso, se cambia su fixture en el mismo commit: `go test ./backend/...` revisa que las cuentas cuadren.
+Si se cambia un caso, se cambia su fixture en el mismo commit: `go test -count=1 ./backend/...` revisa que las cuentas
+cuadren. Sin `-count=1`, Go puede repetir un resultado guardado, porque los fixtures están fuera del módulo `backend`.
 
 ## Índice
 

@@ -65,7 +65,7 @@ Para programar el backend, en lugar de la API en Docker: `Ctrl+Shift+B` en VS Co
 | Equipos personalizados por empresa | [ADR-0019](docs/src/adr/0019-equipos-personalizados.md) |
 
 ```bash
-go test ./backend/...   # pruebas del motor y de la API
+go test -count=1 ./backend/...   # pruebas del motor y de la API
 pnpm test               # revisa los ejemplos con el validador (y el resto de los paquetes)
 pnpm bank               # corre el motor sobre todo el banco de pruebas y valida cada plan
 pnpm examples:render    # vuelve a dibujar equipo.svg de cada ejemplo
