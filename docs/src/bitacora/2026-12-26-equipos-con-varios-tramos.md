@@ -1,4 +1,4 @@
-# 26 dic 2026 · Equipos con varios tramos
+# 26 dic 2026 · Equipos con varios tramos; cierre del sprint 2.1
 
 **Sesión:** 2.1.6 · **Área:** motor, contratos, web, docs
 
@@ -38,3 +38,33 @@ Aprobadas por Benjamín, en el ADR-0037 (Aceptado).
 ## Pendientes
 
 P-012 y P-073 cerrados. P-089, P-090 y P-091 nuevos. P-028, actualizado.
+
+## Cierre del sprint 2.1
+
+**Sesión:** 2.1.7, cierre del sprint (`/cerrar-sprint 2.1`) · **Área:** docs
+
+Se revisó el checklist del sprint 2.1 (Restricciones del patio) contra el repositorio. Todas las tareas tienen evidencia:
+
+| Tarea | Evidencia |
+|---|---|
+| Apoyo, apilabilidad y orden de descarga | `support.go`, `stacking.go` y `delivery.go`, con sus pruebas; `INSUFFICIENT_SUPPORT`, `TOP_LOAD_EXCEEDED` y `BLOCKS_DELIVERY` en el validador (2.1.2 a 2.1.4) |
+| Peso por eje según la NOM-012 vigente | `axles.go` y `AXLE_OVERLOADED`; tablas A-2 y B-2 con su fuente y vigencia revisada el 2026-12-25 en `conceptos/equipos-y-normas.md`; fixture CS-023 (2.1.5) |
+| Cada restricción es una interfaz intercambiable | `constraint` en `constraint.go`, con cuatro implementaciones; `conceptos/restricciones.md`, capítulo 07 de la guía y ADR-0035 |
+| Margen solo para la carga indivisible, centrada | `overhang_test.go`, fixture CS-028 y ADR-0036 (2.1.5b) |
+| Equipos con varios tramos | `sections_test.go`, cuatro ejemplos en `contracts/examples/road/`, fixture CS-029 y ADR-0037 (2.1.6) |
+
+El motor recibe los límites por eje ya resueltos. Calcularlos desde el equipo y la NOM-012 es P-086 (sprint 2.3), y capturar los
+apoyos en la web, P-082 (sprint 2.4).
+
+### Mediciones
+
+- **Ocupación media de las 1 500 BR:** 76,96 % (79,83 % al cerrar la fase 1). Todo el costo es del apoyo mínimo: BR no trae
+  límites de apilado, paradas ni ejes.
+- **Tiempo con 1 000 piezas distintas** (Apple M4): 2,0 s sin paradas, 3,3 s con tres paradas y 8,6 s con tres paradas y un
+  tercio de frágiles (medido en la 2.1.4).
+- **Lo más lento:** 2 000 cajas chicas con tres paradas, 13,5 s, y 19,4 s con frágiles; pasan de los 10 s de la API (P-041).
+- **Pruebas:** 169 de Go y 494 de TypeScript. Banco: 9 545 planes sin errores.
+
+### Para el sprint 2.2
+
+La sesión 2.2.1 llega con P-041, P-070, P-075, P-080, P-088 y P-091. La línea base es `engine/baseline/2026-12-25-br.csv`.
