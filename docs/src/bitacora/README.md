@@ -9,6 +9,7 @@ con su título, la sesión de `prompts.md` (o «Fuera del plan») y el área, y 
 
 | Fecha | Tema | Sesión | Área | Pendientes |
 |---|---|---|---|---|
+| 2026-12-26 | [Análisis de la competencia](2026-12-26-analisis-de-competencia.md) | Fuera del plan | docs | P-083, P-092 a P-095 |
 | 2026-12-26 | [Equipos con varios tramos; cierre del sprint 2.1](2026-12-26-equipos-con-varios-tramos.md) | 2.1.6 y cierre del sprint | motor, contratos, web, docs | P-012, P-028, P-073, P-089, P-090, P-091 |
 | 2026-12-25 | [Carga indivisible y centrada](2026-12-25-carga-indivisible.md) | 2.1.5b | motor, contratos, web, docs | P-023, P-032, P-054, P-087, P-088 |
 | 2026-12-25 | [Peso por eje](2026-12-25-peso-por-eje.md) | 2.1.5 | motor, contratos, web, docs | P-023, P-028, P-032, P-041, P-072, P-073, P-082 a P-086 |
