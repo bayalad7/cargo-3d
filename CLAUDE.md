@@ -250,7 +250,7 @@ docker compose --profile api up --build   # API dentro de Docker
 node scripts/contratos/render-examples.mjs  # regenera equipo.svg de cada ejemplo (o pnpm examples:render)
 mdbook serve docs --open              # sitio de documentación
 pnpm test                             # pruebas de los paquetes de TypeScript (Vitest); revisa contracts/examples/
-pnpm bank                             # motor + validador sobre los 36 casos, 1 500 BR y 8 000 entradas al azar (unos 22 s)
+pnpm bank                             # motor + validador sobre los 38 casos, 1 500 BR y 8 000 entradas al azar (unos 22 s)
 go test -run '^$' -bench . -benchmem ./backend/internal/engine   # benchmarks del motor
 go run ./backend/cmd/plans -report -random 1   # tiempo y ocupación de casos y BR en build/bank/ (minuto y medio; línea base en engine/baseline/)
 pnpm lint                             # revisa los tipos de todos los paquetes
