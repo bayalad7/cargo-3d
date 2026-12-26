@@ -118,6 +118,8 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 | [CS-030](../../docs/src/casos/restricciones/apoyo/cs-030-perfiles-que-vuelan-sobre-su-base.md) | `cs-030/input.json` | Apoyo mínimo por omisión (70 %) | 2.1 | 1 | 1 NO_SPACE_AVAILABLE |
 | [CS-031](../../docs/src/casos/restricciones/apilado/cs-031-el-peso-se-acumula-hacia-abajo.md) | `cs-031/input-aguanta-1000.json` | Cada caja aguanta 1 000 kg | 2.1 | 30 | — |
 | [CS-031](../../docs/src/casos/restricciones/apilado/cs-031-el-peso-se-acumula-hacia-abajo.md) | `cs-031/input.json` | Cada caja aguanta 600 kg | 2.1 | 20 | 10 NO_SPACE_AVAILABLE |
+| [CS-032](../../docs/src/casos/restricciones/multidestino/cs-032-salida-tapada-por-otra-entrega.md) | `cs-032/input-plataforma.json` | Rabón con plataforma: por los lados | 2.1 | 4 | — |
+| [CS-032](../../docs/src/casos/restricciones/multidestino/cs-032-salida-tapada-por-otra-entrega.md) | `cs-032/input.json` | Rabón con caja seca: por la puerta | 2.1 | 3 | 1 DELIVERY_ORDER_BLOCKED |
 
 ### Casos que todavía no son fixtures
 

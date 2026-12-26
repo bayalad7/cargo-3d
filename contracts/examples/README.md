@@ -48,7 +48,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 | Ruta | Equipo | Estado | Qué falta |
 |---|---|---|---|
 | `dry-van/48dv-*` | Caja seca 48' | ✅ `48dv-mixed` | Interior completo de un fabricante mexicano (hoy ancho Remosa + largo y puerta C.H. Robinson); los 30 000 kg son capacidad estructural Fruehauf, no útil legal NOM-012 |
-| `dry-van/53dv-*` | Caja seca 53' | ✅ `53dv-stacked`, `53dv-contract-coverage` | — (puerta conservadora de C.H. Robinson, 2 496 × 2 794) |
+| `dry-van/53dv-*` | Caja seca 53' | ✅ `53dv-stacked`, `53dv-contract-coverage`, `53dv-two-stops` | — (puerta conservadora de C.H. Robinson, 2 496 × 2 794) |
 | `reefer-van/53rv-*` | Caja refrigerada (thermo) 53' | ✅ `53rv-pallets` | Carga útil 30 000 = máximo Alzper 53' (estructural, no útil legal); interior C.H. Robinson 2017 por confirmar |
 | `reefer-van/48rv-*` | Caja refrigerada (thermo) 48' | ✅ `48rv-pallets` | Carga útil 25 000 = máximo Alzper 48' (estructural, no útil legal); interior C.H. Robinson 2017 por confirmar |
 | `flatbed/40fb-*` | Plataforma 40' | ⏳ | Altura de cama (Fruehauf PM-HT2-40W da largo, ancho, tara y capacidad) |
@@ -86,7 +86,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 | Orientaciones `LHW`, `HLW`, `WHL`, `HWL` | `road/dry-van/53dv-contract-coverage` | ✅ |
 | `allowedOrientations` ausente (se permiten las 6) | `20dv-heavy`, `48fb-steel`, `53fb-long-pipes`, `53dv-contract-coverage` | ✅ |
 | Piezas apiladas, con apoyo completo | `53dv-stacked`, `53dv-contract-coverage` | ✅ |
-| `stackable`, `maxLoadOnTopKg`, `deliverySequence` | `53dv-contract-coverage` (y `stackable` en varios) | ✅ (el motor todavía no usa `deliverySequence`: sesión 2.1.4) |
+| `stackable`, `maxLoadOnTopKg`, `deliverySequence` | `53dv-contract-coverage` (`stackable` en varios; los otros dos, también en `53dv-two-stops`) | ✅ |
 | `minSupportPercent` presente / ausente (70) | `53dv-contract-coverage` / los demás | ✅ |
 | `description` ausente en una pieza | `53dv-contract-coverage` | ✅ |
 | Todo cabe (`unplaced` vacío) | `40dv-gma-pallets`, `53dv-contract-coverage` | ✅ |
@@ -95,6 +95,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 | `EXCEEDS_MAX_WEIGHT` | `40hc-tall-pallets` | ✅ |
 | `WEIGHT_LIMIT_REACHED` | `20dv-heavy`, `53dv-stacked`, `40fr-oog`, `48rv-pallets` | ✅ |
 | `NO_SPACE_AVAILABLE` | `40hc-tall-pallets`, `45hc-gma-pallets`, `20rf-epal-pallets` | ✅ |
+| `DELIVERY_ORDER_BLOCKED` | `53dv-two-stops` | ✅ |
 | `TIME_LIMIT_REACHED` | `53fb-long-pipes` (ilustrativo) | ✅ |
 | Varios tramos (`sections` > 1) | — | 🔒 hasta que el contrato lo acepte |
 | Entradas **inválidas** a propósito | `invalid/schema` (16) e `invalid/semantic` (2); ver §4 | ✅ (falta «tramos encimados», 🔒 hasta que haya varios tramos) |
@@ -115,6 +116,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
    - `dxMm`, `dyMm`, `dzMm` iguales a las medidas que da la orientación (1.ª letra sobre x, 2.ª sobre z, 3.ª sobre y);
    - orientaciones dentro de `allowedOrientations`; si hay puerta, `dz ≤ ancho` y `dy ≤ alto` de la puerta;
    - nada flotando: lo que tiene `yMm > 0` se apoya completo sobre otras piezas;
+   - si hay varias paradas, cada pieza sale en la suya sin mover la carga de las siguientes;
    - peso cargado ≤ `maxPayloadKg`; colocadas + no colocadas = `quantity` de cada pieza;
    - cada `reason` es el primero que se cumple en el orden del contrato;
    - métricas exactas (las ocupaciones con 4 decimales).

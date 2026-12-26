@@ -252,11 +252,11 @@ func hardReasonsOf(unplaced []UnplacedItem, id string) []UnplacedItem {
 	return out
 }
 
-// isKnownReason dice si r es uno de los seis motivos del contrato.
+// isKnownReason dice si r es uno de los siete motivos del contrato.
 func isKnownReason(r UnplacedReason) bool {
 	switch r {
 	case ReasonExceedsDimensions, ReasonExceedsDoor, ReasonExceedsMaxWeight,
-		ReasonWeightLimitReached, ReasonNoSpaceAvailable, ReasonTimeLimitReached:
+		ReasonWeightLimitReached, ReasonNoSpaceAvailable, ReasonDeliveryOrderBlocked, ReasonTimeLimitReached:
 		return true
 	}
 	return false

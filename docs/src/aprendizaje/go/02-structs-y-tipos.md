@@ -359,7 +359,7 @@ esa alternativa está en ADR-0016.
 
 ## 8. Cómo se prueba que coincide con el contrato
 
-`contract_examples_test.go` toma los 27 `input.json` de `contracts/examples/` y hace esto con cada uno:
+`contract_examples_test.go` toma los 28 `input.json` de `contracts/examples/` y hace esto con cada uno:
 
 1. Lo lee como `EngineInput` en **modo estricto** (`DisallowUnknownFields`): si el JSON trae un campo que el struct no
    tiene, falla. `json.Unmarshal` normal lo ignoraría en silencio.

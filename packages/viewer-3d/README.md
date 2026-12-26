@@ -36,4 +36,4 @@ pnpm --filter @cargo-3d/viewer-3d test      # pruebas, sin navegador
 | `src/PlanScene.tsx`, `Pieces.tsx`, `Edges.tsx` | Lo que se dibuja |
 | `src/CameraControls.tsx`, `SceneLabels.tsx` | La cámara y los textos que siguen a un punto |
 | `src/useThemeColors.ts` | Lee los tokens de Voxa; los vuelve a leer si cambia el tema o termina de cargar una hoja de estilos |
-| `example/` | Los 27 ejemplos del contrato y una carga de 2 000 cajas |
+| `example/` | Los 28 ejemplos del contrato y una carga de 2 000 cajas |

@@ -118,13 +118,13 @@ func TestRandomInputIsRepeatable(t *testing.T) {
 	}
 }
 
-// changesWithoutTopLimits dice si el plan de in sería otro sin los límites de
-// peso encima: es decir, si en esa entrada los límites sirvieron de algo.
-func changesWithoutTopLimits(t *testing.T, in engine.EngineInput, plan engine.LoadPlan) bool {
+// changesWithout dice si el plan de in sería otro sin una regla, que clearRule
+// borra de cada pieza: es decir, si en esa entrada la regla sirvió de algo.
+func changesWithout(t *testing.T, in engine.EngineInput, plan engine.LoadPlan, clearRule func(*engine.CargoItem)) bool {
 	t.Helper()
 	in.Items = slices.Clone(in.Items)
 	for i := range in.Items {
-		in.Items[i].MaxLoadOnTopKG = nil
+		clearRule(&in.Items[i])
 	}
 	free, err := engine.Optimize(t.Context(), in)
 	if err != nil {
@@ -145,9 +145,10 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 		"pieza sobre otra": 0, "pieza sobredimensionada": 0,
 		"apoyo mínimo indicado": 0, "pieza que vuela sobre su apoyo": 0,
 		"pieza con límite de peso encima, cargando algo": 0, "el límite de peso encima cambia el plan": 0,
+		"las paradas cambian el plan": 0, "las paradas cambian el plan, sin puerta": 0,
 		string(engine.ReasonExceedsDimensions): 0, string(engine.ReasonExceedsDoor): 0,
 		string(engine.ReasonExceedsMaxWeight): 0, string(engine.ReasonWeightLimitReached): 0,
-		string(engine.ReasonNoSpaceAvailable): 0,
+		string(engine.ReasonNoSpaceAvailable): 0, string(engine.ReasonDeliveryOrderBlocked): 0,
 	}
 	for n := 1; n <= 300; n++ {
 		in := randomInput(1, n)
@@ -201,8 +202,14 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 				counts["pieza sobredimensionada"]++
 			}
 		}
-		if changesWithoutTopLimits(t, in, plan) {
+		if changesWithout(t, in, plan, func(it *engine.CargoItem) { it.MaxLoadOnTopKG = nil }) {
 			counts["el límite de peso encima cambia el plan"]++
+		}
+		if changesWithout(t, in, plan, func(it *engine.CargoItem) { it.DeliverySequence = nil }) {
+			counts["las paradas cambian el plan"]++
+			if in.Container.Door == nil {
+				counts["las paradas cambian el plan, sin puerta"]++
+			}
 		}
 		for _, u := range plan.Unplaced {
 			counts[string(u.Reason)]++

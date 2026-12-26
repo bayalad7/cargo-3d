@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "0.3.0",
+  "container": {
+    "id": "c-rabon-plataforma",
+    "description": "Rabón C2 con plataforma, equipo de la empresa simulado (ADR-0020), con las medidas del de caja seca",
+    "sections": [
+      {
+        "id": "main",
+        "xMm": 0,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 7300,
+        "widthMm": 2450,
+        "heightMm": 2500
+      }
+    ],
+    "maxPayloadKg": 10000
+  },
+  "items": [
+    {
+      "id": "muebles",
+      "description": "Muebles empacados (simulado)",
+      "lengthMm": 3000,
+      "widthMm": 2300,
+      "heightMm": 1300,
+      "weightKg": 300,
+      "quantity": 2,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ],
+      "deliverySequence": 1
+    },
+    {
+      "id": "tablaroca",
+      "description": "Paquete de tablaroca (simulado)",
+      "lengthMm": 3500,
+      "widthMm": 2300,
+      "heightMm": 700,
+      "weightKg": 900,
+      "quantity": 2,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ],
+      "maxLoadOnTopKg": 500,
+      "deliverySequence": 2
+    }
+  ]
+}

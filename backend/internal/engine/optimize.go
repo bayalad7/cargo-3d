@@ -33,13 +33,49 @@ type variant struct {
 // 1.4.4: suben la ocupación media de BR1 a BR15 de 79,2 a 79,8 % (P-033). La
 // metaheurística del sprint 2.2 reemplaza esta lista.
 //
-// Las cuatro dejan al final lo que no aguanta nada encima (fragileLast).
+// Las cuatro dejan al final lo que no aguanta nada encima (fragileLast); con
+// paradas de entrega, al final de cada parada (variantsFor).
 // TestOptimizeVariantsHaveOrders revisa que ninguna traiga una estrategia nil.
 var variants = []variant{
 	{name: "volumen, orientaciones de la pieza", order: fragileLast(byVolume)},
 	{name: "volumen, orientaciones al revés", order: fragileLast(byVolume), reverseOrientations: true},
 	{name: "área de base, orientaciones de la pieza", order: fragileLast(byBaseArea)},
 	{name: "área de base, orientaciones al revés", order: fragileLast(byBaseArea), reverseOrientations: true},
+}
+
+// variantsFor regresa las variantes que se prueban con esa carga: variants o, si
+// una restricción pide su propio orden, las que salen de combinarlo.
+//
+// # Cómo funciona
+//
+// Con paradas de entrega, cada variante ordena primero por parada. Si además hay
+// piezas frágiles, se prueban otras cuatro, con lo frágil de todas las paradas al
+// final.
+//
+// # Por qué así
+//
+// Ninguno de los dos órdenes gana siempre (sesión 2.1.4). Si la carga cabe
+// holgada, ir parada por parada la completa más veces; si hay carga de más, lo
+// frágil al final llena mejor, porque queda sobre lo firme de cualquier parada.
+func variantsFor(items []CargoItem, constraints []constraint) []variant {
+	sorter := sorterOf(constraints)
+	if sorter == nil {
+		return variants
+	}
+
+	list := make([]variant, 0, 2*len(variants))
+	for _, v := range variants {
+		v.order = sortedBy(sorter, v.order) // v es una copia: variants no cambia
+		list = append(list, v)
+	}
+	if slices.ContainsFunc(items, func(it CargoItem) bool { return it.maxOnTopKG() == 0 }) {
+		for _, v := range list[:len(variants)] {
+			v.name += ", lo frágil después de todas las paradas"
+			v.order = fragileLast(v.order)
+			list = append(list, v)
+		}
+	}
+	return list
 }
 
 // Optimize acomoda las piezas de in en su equipo y regresa el plan de carga.
@@ -51,7 +87,7 @@ var variants = []variant{
 //  1. Revisa la entrada con Validate; si es inválida, regresa el error.
 //  2. Revisa cada pieza una vez (precheckItem, §5): o un motivo por el que no
 //     entra, o sus orientaciones útiles.
-//  3. Por cada variante (§4): expande y ordena las unidades (§3) y corre una
+//  3. Por cada variante (§4, variantsFor): expande y ordena las unidades (§3) y corre una
 //     pasada voraz de puntos extremos (§1 y §2). Si una ya colocó todo sin
 //     rebasar, no se prueban las demás.
 //  4. Se queda con el mejor plan: más volumen colocado; si empatan, menos
@@ -114,7 +150,7 @@ func Optimize(ctx context.Context, in EngineInput) (LoadPlan, error) {
 	// 3 y 4. best es el mejor resultado hasta ahora. Go: un puntero nil
 	// significa «todavía no hay ninguno».
 	var best *packer
-	for _, v := range variants {
+	for _, v := range variantsFor(in.Items, constraints) {
 		// slices.Clone hace una copia del slice con su propio arreglo de
 		// fondo: ordenar la copia no cambia units (capítulo 05).
 		ordered := slices.Clone(units)

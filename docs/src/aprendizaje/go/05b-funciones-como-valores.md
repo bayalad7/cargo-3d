@@ -119,6 +119,33 @@ nueva se combina con las tres estrategias sin escribir tres funciones más.
 `order == nil` de `sortUnits` ya no la detendría. El `panic` saldría al llamarla, lejos del error. Lo cuida
 `TestFragileLastKeepsTheOrderWithinEachGroup`.
 
+### Combinar dos órdenes: el de afuera manda
+
+Desde la sesión 2.1.4, con paradas de entrega se envuelve otra vez. `sortedBy` pone un orden por delante de otro:
+
+```go
+func sortedBy(sorter unitSorter, order unitOrder) unitOrder { // units.go
+	if order == nil {
+		return nil
+	}
+	return func(a, b unit) int {
+		return cmp.Or(sorter.Compare(a, b), order(a, b)) // cmp.Or: §3
+	}
+}
+```
+
+`sorter` ordena por parada. Las dos funciones reciben un orden y regresan otro, así que se pueden anidar, y **el resultado
+depende de cuál queda afuera**:
+
+| Expresión | Manda primero | Después | Al final |
+|---|---|---|---|
+| `sortedBy(sorter, fragileLast(byVolume))` | la parada | lo frágil | el volumen |
+| `fragileLast(sortedBy(sorter, byVolume))` | lo frágil | la parada | el volumen |
+
+Son los dos órdenes que prueba `variantsFor`. En el código, el segundo se arma envolviendo el primero:
+`fragileLast(sortedBy(sorter, fragileLast(byVolume)))`. El `fragileLast` de adentro ya no cambia nada, porque el de afuera
+decidió antes. `TestVariantsCombineStopsAndFragile` escribe los dos resultados completos.
+
 ## 3. Ordenar con `slices.SortFunc`
 
 ```go
@@ -161,7 +188,7 @@ func tieBreak(a, b unit) int { // units.go
 
 `cmp.Or` es una función normal, no un operador como `||`. Antes de llamarla, Go calcula **todos** sus argumentos,
 aunque el primero ya decida. Comprobado con un programa: en `cmp.Or(f(), g())`, `g` corre aunque `f` regrese algo
-distinto de cero. En `tieBreak` no importa, porque comparar es barato y no cambia nada. Si un argumento fuera caro o
+distinto de cero. En `tieBreak` y en `sortedBy` no importa, porque comparar es barato y no cambia nada. Si un argumento fuera caro o
 tuviera efectos (escribir, contar), se usaría un `if` que se detenga a tiempo.
 
 ### Trampa: el texto se compara por bytes
@@ -349,7 +376,7 @@ sola vuelta, aunque adentro se agregaran más.
 | Comparar una función contra `nil` | `sortUnits` en `units.go`, probado por `TestSortUnitsWithNilOrderLeavesUnitsAsTheyAre` |
 | Función anónima | `inRange` en `Box.InRange` (`box.go`), `same` en `units_test.go` |
 | Closure (usa variables de afuera) | la función que recibe `t.Run` en `TestSortUnitsIsDeterministicForAnyInputOrder` |
-| Función que regresa otra función | `fragileLast` en `units.go` |
+| Función que regresa otra función | `fragileLast` y `sortedBy` en `units.go` |
 | `slices.SortFunc` | `sortUnits` en `units.go` |
 | `cmp.Compare` y `cmp.Or` | `byVolume` y `tieBreak` en `units.go` |
 | `range` sobre un entero | `expandUnits` en `units.go` |

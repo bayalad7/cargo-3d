@@ -35,7 +35,9 @@ Una caja reparte en Colima, Guadalajara y León, en ese orden.
 
 ## Por qué
 
-- `deliverySequence` = 1 se descarga primero (reservado en el contrato hasta la sesión 2.1.4).
+- `deliverySequence` = 1 se descarga primero.
+- Si se cargaran primero las de Colima, quedarían al fondo y no se podría poner nada delante: solo cabrían 8 de 24. Por
+  eso el motor coloca primero lo de la última entrega.
 
 ## Qué validar con datos reales
 
@@ -46,3 +48,4 @@ Una caja reparte en Colima, Guadalajara y León, en ese orden.
 | Fecha | Estado | Nota |
 |---|---|---|
 | 2026-11-25 | Simulado | Caso creado con datos simulados y fichas públicas del catálogo. |
+| 2026-12-25 | Simulado | La regla ya es una prueba del motor (sesión 2.1.4). |

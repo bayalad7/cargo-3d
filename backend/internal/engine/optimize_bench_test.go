@@ -47,6 +47,10 @@ func BenchmarkOptimize(b *testing.B) {
 		// Con límites de apilado que sí rechazan lugares (P-072).
 		{"apilado/BR1-065", withTopLimits(brInput(b, 1, 65))},
 		{"apilado/1000 distintas", withTopLimits(syntheticInput(1000, 1))},
+		// Con tres paradas; en la segunda, además, un tercio de piezas frágiles, que
+		// es cuando se prueban ocho variantes.
+		{"entrega/1000 distintas", withStops(syntheticInput(1000, 1), 3, false)},
+		{"entrega/1000 distintas, frágiles", withStops(syntheticInput(1000, 1), 3, true)},
 	}
 	for _, load := range loads {
 		b.Run(load.name, func(b *testing.B) {
@@ -125,6 +129,23 @@ func withTopLimits(in EngineInput) EngineInput {
 		it := &in.Items[i]
 		it.WeightKG = 1 + rng.Int64N(18)
 		it.MaxLoadOnTopKG = new(it.WeightKG * rng.Int64N(5))
+	}
+	return in
+}
+
+// withStops regresa la carga in con cada pieza en una de stops paradas y, si
+// fragile es true, una de cada tres no apilable. Le pone una puerta del tamaño del
+// tramo. Usa una semilla fija.
+func withStops(in EngineInput, stops int64, fragile bool) EngineInput {
+	rng := rand.New(rand.NewPCG(8, 8))
+	section := in.Container.Sections[0]
+	in.Container.Door = &Door{WidthMM: section.WidthMM, HeightMM: section.HeightMM}
+	in.Items = slices.Clone(in.Items) // para no cambiar la carga de quien llama
+	for i := range in.Items {
+		in.Items[i].DeliverySequence = new(1 + rng.Int64N(stops))
+		if fragile && rng.IntN(3) == 0 {
+			in.Items[i].Stackable = new(false)
+		}
 	}
 	return in
 }

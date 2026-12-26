@@ -15,8 +15,8 @@ import (
 // escogidos para que aparezcan todas las situaciones que el motor distingue:
 // equipos con puerta, plataformas con margen, tramos que no empiezan en el
 // origen, piezas que no caben, que no pasan por la puerta o que agotan el peso,
-// giros limitados, piezas que no aceptan nada encima o solo cierto peso, y
-// varios mínimos de apoyo.
+// giros limitados, piezas que no aceptan nada encima o solo cierto peso,
+// varios mínimos de apoyo y varias paradas.
 // TestRandomBankCoversTheHardSituations comprueba que de verdad aparecen.
 //
 // # Por qué así
@@ -57,6 +57,15 @@ func randomInput(seed uint64, n int) engine.EngineInput {
 	for i := range in.Items {
 		if oneIn(rng, 3) {
 			in.Items[i].MaxLoadOnTopKG = new(max(0, between(rng, -100, 1200)))
+		}
+	}
+	// Y las paradas: una de cada dos cargas baja en hasta tres, y una de cada cinco
+	// piezas de esas no dice en cuál.
+	if oneIn(rng, 2) {
+		for i := range in.Items {
+			if !oneIn(rng, 5) {
+				in.Items[i].DeliverySequence = new(between(rng, 1, 3))
+			}
 		}
 	}
 	return in

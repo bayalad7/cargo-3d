@@ -25,7 +25,7 @@ mínima. Esto se repite con cuatro variantes y se queda el mejor plan.
         ├─ puntos = esquina del tramo y, si hay margen izquierdo, la del margen (§1)
         ├─ por cada unidad:
         │    ├─ §5  ¿alcanza el peso que queda?            no → WEIGHT_LIMIT_REACHED
-        │    ├─ §2  mejor (punto, orientación) válido      no hay → NO_SPACE_AVAILABLE
+        │    ├─ §2  mejor (punto, orientación) válido      no hay → NO_SPACE_AVAILABLE, o el motivo de la restricción
         │    ├─ colocar
         │    └─ §1  agregar los puntos nuevos y quitar los que quedaron tapados
         └─ plan de la variante
@@ -197,6 +197,9 @@ aunque las piezas vengan en otro orden en el JSON. Por eso basta `slices.SortFun
 `backend/internal/engine/units.go` (`expandUnits`, `byVolume`, `byBaseArea`, `byWeight` y `sortUnits`); `Optimize`
 usa las dos primeras (§4) y la de peso queda lista para la metaheurística de la 2.2.
 
+**Con paradas de entrega** (sesión 2.1.4), antes que todo lo anterior va la parada: primero lo que baja al último. Cómo se
+combina con lo frágil está en [Restricciones, «El orden de colocación»](restricciones.md#el-orden-de-colocación).
+
 ## §4 Varias pasadas: el mejor de cuatro planes
 
 Una sola pasada voraz no puede «cambiar de opinión»: si los primeros pallets se pusieron a lo largo, los demás ya
@@ -225,7 +228,7 @@ ya no cabe otro atravesado (1 200 + 1 200 > 2 280), así que entra a lo largo, y
 
 Por eso `Optimize` corre la pasada con **cuatro variantes fijas** y se queda con la mejor:
 
-Las cuatro dejan lo frágil al final (§3):
+Las cuatro dejan lo frágil al final; con paradas de entrega, al final de cada parada (§3):
 
 | Variante | Orden de las piezas | Orden de las orientaciones |
 |---|---|---|
@@ -241,8 +244,11 @@ Las cuatro dejan lo frágil al final (§3):
 3. más peso colocado;
 4. si todo empata, la variante con el número más chico.
 
-El resultado sigue siendo **determinista** y cuesta a lo más cuatro pasadas (§6). Si una variante coloca todo y nada
+El resultado sigue siendo **determinista** y cuesta a lo más cuatro pasadas, u ocho en el caso de abajo (§6). Si una variante coloca todo y nada
 rebasa, las demás no se corren: a lo más empatarían, y en un empate gana la primera (`packer.isUnbeatable`).
+
+Si la carga trae paradas de entrega **y** piezas frágiles, son ocho: las cuatro por parada y las mismas cuatro con lo
+frágil después de todas las paradas (`variantsFor`).
 
 Las variantes 3 y 4 se agregaron en la sesión 1.4.4, después de medirlas con las 1 500 instancias BR (P-033): la
 ocupación media sube de 79,22 a 79,83 %. En algunas cargas la diferencia es grande: en el problema 1 de BR3, de 79,6 a
@@ -277,7 +283,8 @@ en §2.
    camino D y las dos entradas de CS-020); es una sola comparación por unidad.
 5. `NO_SPACE_AVAILABLE`: queda peso, pero ningún punto tiene una candidata válida. Si alguna llegó hasta las
    restricciones, el motivo lo da la que llegó más lejos
-   ([detalle](restricciones.md#qué-motivo-lleva-la-pieza-que-no-se-coloca)); hoy el apoyo da este mismo.
+   ([detalle](restricciones.md#qué-motivo-lleva-la-pieza-que-no-se-coloca)); el apoyo y
+   el apilado dan este mismo, y la entrega, `DELIVERY_ORDER_BLOCKED`.
 
 En los dos casos **se sigue con la unidad siguiente**: una más chica o más ligera todavía puede entrar. Las
 unidades sin colocar se agrupan por pieza y motivo con `LoadPlan.AddUnplaced`. Ojo con P-026: hoy `AddUnplaced`
@@ -332,7 +339,7 @@ piezas repetidas o cuando todo cabe. Con 1 000 piezas distintas que no caben, un
 aceptó por la ocupación que ganan. Desde la sesión 1.5.2, `Optimize` recibe un `context`, lo revisa antes de cada unidad
 y se detiene sin dar un plan a medias; la API le pone 10 s ([ADR-0029](../adr/0029-limites-de-la-api.md)).
 
-Con el apoyo mínimo de la 2.1.2 los tiempos casi no cambian; la comparación está en
+Con el apoyo mínimo de la 2.1.2 los tiempos casi no cambian; con paradas de entrega sí suben. La comparación está en
 [Restricciones, «Cuánto cuesta»](restricciones.md#cuánto-cuesta).
 
 **No es el peor caso real** (medido en la 1.5.1): con cajas chicas de 30 tipos parecidos en una caja de 53', 1 020
@@ -481,12 +488,11 @@ carga: la 1 ya colocó las tres piezas sin rebasar.
 
 ## §8 Qué queda fuera de la fase 1
 
-El diseño de las cuatro restricciones del sprint 2.1 está en [Restricciones del patio](restricciones.md). Las dos
-primeras, el apoyo mínimo y el apilado, ya están en el motor.
+El diseño de las cuatro restricciones del sprint 2.1 está en [Restricciones del patio](restricciones.md). Las tres
+primeras, el apoyo mínimo, el apilado y el orden de descarga, ya están en el motor.
 
 | Regla | Qué falta | Dónde llega |
 |---|---|---|
-| Orden de descarga (`deliverySequence`) | Lo de la última parada al fondo | Sesión 2.1.4 |
 | Peso por eje y centro de gravedad | NOM-012 y reparto de la carga | Sesión 2.1.5 (ejes) y fase 3 (centro de gravedad) |
 | Margen solo para carga indivisible | Que lo divisible no use el margen del permiso | Sesión 2.1.5 (P-023) |
 | Pieza sobredimensionada centrada | Hoy rebasa desde la esquina del margen; en el patio se centra | Sesión 2.1.5 (P-032, con P-023) |
@@ -504,10 +510,10 @@ aquí.
 | §1 | `newPacker` (puntos iniciales), `packer.addPoints`, `projectDown`, `projectBack`, `projectLeft`, `sortPoints` | `extreme_points.go` |
 | §1 | `Section.marginBox` (el tramo con su margen) y `Box.containsPoint` (punto dentro de una caja, semiabierto) | `container.go`, `box.go` |
 | §2 | `packer.best` (la primera candidata normal válida gana) y `packer.overlaps` (regla 3) | `extreme_points.go` |
-| §2 | `constraint`, `activeConstraints`, `minSupport` (regla 4), `stacking` (regla 5) y `packer.checkConstraints` | `constraint.go`, `support.go`, `stacking.go`, `extreme_points.go` |
+| §2 | `constraint`, `activeConstraints`, `minSupport` (regla 4), `stacking` (regla 5), `delivery` y `packer.checkConstraints` | `constraint.go`, `support.go`, `stacking.go`, `delivery.go`, `extreme_points.go` |
 | §2 | `CargoItem.candidatesIn`: las candidatas en un punto, con las orientaciones útiles en el orden de la variante | `candidates.go` |
-| §3 | `expandUnits`, `byVolume`, `byBaseArea`, `byWeight`, `fragileLast` y `sortUnits` | `units.go` |
-| §4 | `variants`, `runPass` y `packer.betterThan` | `optimize.go` |
+| §3 | `expandUnits`, `byVolume`, `byBaseArea`, `byWeight`, `fragileLast`, `sortedBy` y `sortUnits` | `units.go` |
+| §4 | `variants`, `variantsFor`, `runPass` y `packer.betterThan` | `optimize.go` |
 | §5 | `precheckItem` (revisión previa por pieza) y `packer.pack` (peso restante y espacio) | `precheck.go`, `extreme_points.go` |
 | §5 | `checkAccounting`: cada unidad exactamente una vez; si no, `ErrPlanAccounting` (P-026) | `optimize.go` |
 | Salida | `computeMetrics`: el resumen del plan (colocadas, no colocadas, peso, volumen y las dos ocupaciones como fracciones) y `fraction` | `metrics.go` |
@@ -519,13 +525,13 @@ que dan la misma caja (una pieza de 1 000 × 1 000 × 500, con `LWH` y `WLH`), s
 así que en la variante 2 sale `WLH`. `Candidates` sigue igual por fuera y llama a `candidatesIn` con
 `c.Orientations()`.
 
-**Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 40 fixtures de
+**Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 42 fixtures de
 `engine/fixtures/casos/`, todos dan su `.expect.json` y cada plan pasa revisiones físicas escritas aparte del
 algoritmo. `TestOptimizeCS006SecondVariantWins` deja escrito por qué se prueban las
 orientaciones al revés, y `TestBaseAreaVariantWinsWhenVolumeOrderLosesSpace`, por qué se ordena también por área.
 
 Las métricas del plan (`LoadPlan.Metrics`) las calcula `computeMetrics` al final de `Optimize`, a partir del plan
-elegido y no de las sumas del algoritmo: la misma función revisa los 27 ejemplos de salida del contrato
+elegido y no de las sumas del algoritmo: la misma función revisa los 28 ejemplos de salida del contrato
 (`TestComputeMetricsMatchesContractExamples`). `volumeUtilization` divide entre el volumen **nominal** de los tramos,
 sin el margen, así que pasa de 1 cuando hay piezas `outOfGauge`; `weightUtilization` divide entre `maxPayloadKg`.
 `TestOptimizeMetricsMatchCS001ByHand` compara CS-001 con la cuenta a mano.

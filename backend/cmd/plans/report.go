@@ -43,7 +43,7 @@ type measurement struct {
 //
 // # Por qué así
 //
-// go test -bench mide con cuidado unas pocas entradas. Esto mide las 1 540 a
+// go test -bench mide con cuidado unas pocas entradas. Esto mide las 1 542 a
 // la vez, con menos precisión, y junta tiempo y ocupación: sirve para comparar
 // dos versiones del algoritmo sobre todo el banco.
 func writeReport(dir string, cases []bankCase, out io.Writer) error {

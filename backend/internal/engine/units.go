@@ -164,6 +164,17 @@ func fragileLast(order unitOrder) unitOrder {
 	}
 }
 
+// sortedBy regresa la estrategia order con otra por delante: primero decide
+// sorter, y order solo desempata.
+func sortedBy(sorter unitSorter, order unitOrder) unitOrder {
+	if order == nil { // como en fragileLast
+		return nil
+	}
+	return func(a, b unit) int {
+		return cmp.Or(sorter.Compare(a, b), order(a, b))
+	}
+}
+
 // tieBreak desempata dos unidades cuya clave es igual: primero por id de la
 // pieza, después por número de unidad, los dos de menor a mayor.
 //

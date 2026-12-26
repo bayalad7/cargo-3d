@@ -23,6 +23,7 @@ export type IssueCode =
   | "INSUFFICIENT_SUPPORT"
   | "ON_NON_STACKABLE"
   | "TOP_LOAD_EXCEEDED"
+  | "BLOCKS_DELIVERY"
   // Plan: peso y cuentas.
   | "OVERWEIGHT"
   | "INSTANCE_OUT_OF_RANGE"

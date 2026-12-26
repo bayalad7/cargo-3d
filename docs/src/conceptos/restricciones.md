@@ -2,8 +2,8 @@
 
 Que las piezas quepan no basta: el plan tiene que poder cargarse, viajar y descargarse. Este documento describe cómo
 entran al motor cuatro reglas del patio: apoyo, apilado, orden de descarga y peso por eje. Se diseñó en la sesión 2.1.1,
-antes de escribir código; las sesiones 2.1.2 a 2.1.5 lo implementan. **Ya están en el motor: el apoyo (2.1.2) y el
-apilado (2.1.3).**
+antes de escribir código; las sesiones 2.1.2 a 2.1.5 lo implementan. **Ya están en el motor: el apoyo (2.1.2), el
+apilado (2.1.3) y la entrega (2.1.4).**
 La decisión y sus alternativas están en el [ADR-0035](../adr/0035-restricciones-del-motor.md).
 
 Usa el vocabulario de [Puntos extremos](puntos-extremos.md): una **candidata** es una pieza puesta en un punto con una
@@ -15,7 +15,7 @@ El algoritmo sigue proponiendo candidatas y cada restricción contesta una sola 
 válida si pongo esta pieza aquí?**
 
 ```text
- por cada unidad, en orden ◄───────────────── ① ordenar (lo frágil al final; por entrega)
+ por cada unidad, en orden ◄───────────────── ① ordenar (por entrega; lo frágil al final)
    por cada punto y orientación:
      ¿cabe dentro del equipo y sin encimarse?   no ──► siguiente candidata
      ② ¿la permite cada restricción activa?     no ──► siguiente candidata, y se anota el motivo
@@ -38,6 +38,7 @@ type placedPiece struct {
 	box        Box
 	weightKG   int64
 	maxOnTopKG int64 // cuánto aguanta encima; noTopLimit si no tiene límite
+	stop       int64 // en qué parada baja; noStop si no lo dice
 }
 
 // constraint es una regla que la carga debe cumplir.
@@ -55,7 +56,7 @@ type constraint interface {
 Una regla nueva es un tipo con ese método, agregado a la lista de `activeConstraints`. El algoritmo no cambia.
 
 `placedPiece` crece con cada regla que lo necesite: la 2.1.3 cambió `stackable` por el peso y lo que aguanta encima, y la
-2.1.4 agregará la parada.
+2.1.4 agregó la parada.
 
 ### Dos interfaces opcionales
 
@@ -66,8 +67,8 @@ Rechazar lugares no alcanza para dos reglas. Se comprobó con un prototipo:
 | CS-022, tres entregas | **8 de 24:** las de Colima entran primero, se van al fondo y ya no se puede poner nada delante | 24 de 24, si las piezas se ordenan por parada |
 | CS-023, rollos de acero | **2 de 3:** el tercero sobrecarga el apoyo delantero y no hay puntos más atrás que probar | 3 de 3, si la carga se recorre hacia la puerta |
 
-Por eso una restricción podrá tener, además, uno de estos métodos. Todavía no están en el código: `unitSorter` llega en
-la 2.1.4 y `loadShifter` en la 2.1.5.
+Por eso una restricción puede tener, además, uno de estos métodos. `unitSorter` está desde la 2.1.4; `loadShifter` llega
+en la 2.1.5.
 
 ```go
 // unitSorter lo cumple una restricción que necesita su propio orden de colocación.
@@ -81,15 +82,15 @@ type loadShifter interface {
 }
 ```
 
-El motor preguntará con una aserción de tipo ([capítulo 07](../aprendizaje/go/07-interfaces.md), §5):
+El motor pregunta con una aserción de tipo ([capítulo 07](../aprendizaje/go/07-interfaces.md), §8):
 
 ```go
-if s, ok := c.(loadShifter); ok {
-	shiftMM = s.Shift(load)
+if sorter, ok := c.(unitSorter); ok { // constraint.go, sorterOf
+	return sorter
 }
 ```
 
-Así, el apoyo y el apilado no cargan con métodos vacíos. La pregunta se hace una vez por pasada, no por cada candidata.
+Así, el apoyo y el apilado no cargan con métodos vacíos. La pregunta se hace una vez por plan, no por cada candidata.
 
 ### Cuidado: la pieza nueva puede quedar debajo
 
@@ -169,7 +170,8 @@ tres niveles: si cada una aguanta 600 kg, solo se hacen dos; con 1 000, los tres
 #### Lo frágil se coloca al final
 
 Una pieza que no aguanta nada cierra todo el espacio que tiene arriba. Por eso las cuatro variantes la dejan para el
-final (`fragileLast` en `units.go`): primero se arma el piso con lo que sí aguanta.
+final (`fragileLast` en `units.go`): primero se arma el piso con lo que sí aguanta. Con paradas de entrega cambia:
+[El orden de colocación](#el-orden-de-colocación).
 
 Ocupación media de 36 cargas BR con un tercio de los tipos marcados como frágiles, medida con un prototipo:
 
@@ -186,24 +188,72 @@ no cambia. Una pieza que aguanta poco, aunque sea 1 kg, no cuenta como frágil y
 
 **Regla:** al llegar a una parada, su carga sale sin mover la de las siguientes. `deliverySequence: 1` baja primero.
 
-La definición exacta de «estorbar» se cierra en la 2.1.4. El prototipo usó esta: una pieza de una parada posterior
-estorba si toca el camino recto de la otra hacia la puerta, o si está encima de ella.
+**Qué es estorbar.** Una pieza le estorba a otra si baja en una parada posterior y además:
+
+1. está **apoyada en ella**, aunque sea 1 mm; o
+2. está **en su salida**: entre ella y la puerta, compartiendo ancho, y con alguna parte más abajo que su cara de arriba.
 
 ```text
  vista de lado, puerta a la derecha
 
- ┌──────────┐ - - - - - - - - - - - - ┐
- │ parada 1 │     camino de salida      ──► puerta     nada de las paradas 2, 3… aquí
- └──────────┘ - - - - - - - - - - - - ┘
+               ┌──────┐
+               │  A   │                    A no estorba: empieza a la altura de la cara de arriba
+ ┌──────────┐  └──────┘
+ │ parada 1 │ - - - - - - - - ► puerta
+ ├──────────┤            ┌──────┐
+ │ parada 1 │            │  B   │          B sí estorba a las dos, aunque sea más baja que la de arriba
+ └──────────┴────────────┴──────┴──── piso
 ```
 
-**También ordena:** primero las piezas de la última parada; dentro de cada parada, el orden de la variante (volumen o
-área). Así lo último en bajar queda al fondo.
+- **La salida cuenta desde el piso.** El montacargas no pasa sobre una tarima ajena, aunque sea baja y la pieza de arriba
+  salga derecho. Exigirlo cuesta menos de un punto de ocupación.
+- **Tocarse de lado no estorba:** si no comparten ancho, cada una sale por su carril.
+- **Lo que está debajo no estorba,** aunque se asome hacia la puerta: la pieza sale por encima de su propio apoyo.
 
-La 2.1.4 tiene que decidir además:
+**Sin puerta** (plataforma, flat rack), cada pieza sale por la izquierda o por la derecha y **basta un lado libre**. La
+cuenta es la misma, con el largo en lugar del ancho.
 
-- qué pasa con una pieza sin `deliverySequence` cuando otras sí lo traen. Propuesta: tratarla como la última parada;
-- qué pasa en una plataforma, que se descarga por los lados.
+**Sin `deliverySequence`,** cuando otras piezas sí lo traen, baja después de todas: va al fondo y no estorba a nadie si
+queda ahí. Si toda la carga baja en la misma parada, o ninguna dice la suya, la restricción no entra a la lista.
+
+**Límites:**
+
+- **Una pieza larga puede dejar carga ajena por delante.** Lo que está debajo no estorba, por mucho que se asome. Si un mueble
+  va al fondo sobre un paquete de 7 m de otra parada, el motor lo acepta; sobre dos paquetes de 3,5 m, lo rechaza, aunque el
+  montacargas tenga los mismos 4 m por delante. Rechazar cualquier saliente sería peor: 1 mm bastaría para bloquear una caja
+  sobre su tarima. Cuánto se puede asomar se pregunta en las pruebas con cargas reales (P-078).
+- Un open top que se descarga por el techo no lleva puerta en el contrato, así que se trata como plataforma. Es más
+  estricto de lo necesario.
+- En una plataforma se supone que los dos lados sirven. En la calle, a veces solo uno.
+- No mira si queda lugar para maniobrar: solo si algo tapa la salida.
+
+**En el código:** `delivery` en `delivery.go`. `blockedBy` dice qué salidas de una pieza tapa otra, y `Check` lo pregunta
+en los dos sentidos: qué le tapan a la nueva y qué tapa ella. El validador reporta `BLOCKS_DELIVERY` en la pieza que no puede salir.
+
+**Los casos:** [CS-022](../casos/restricciones/multidestino/cs-022-tres-destinos-lifo.md), tres destinos en una caja, y
+[CS-032](../casos/restricciones/multidestino/cs-032-salida-tapada-por-otra-entrega.md): la misma carga deja una pieza
+fuera en una caja seca y cabe completa en una plataforma.
+
+#### El orden de colocación
+
+Primero van las piezas de la última parada, para que queden al fondo; dentro de cada parada manda el orden de la variante.
+Es la interfaz opcional `unitSorter`.
+
+**Lo frágil y las paradas piden órdenes distintos:** si lo frágil va al final de todo, lo de la última parada puede quedar
+junto a la puerta; si va al final de su parada, cierra el espacio que tiene arriba antes de tiempo. Se midió con 3 paradas
+al azar y un tercio de los tipos frágiles:
+
+| Conjunto | No cabe todo: ocupación por parada | Lo frágil al final de todo | Holgada: completas por parada, de 20 | Lo frágil al final de todo |
+|---|---|---|---|---|
+| BR1 | 48,2 % | **61,7 %** | **11** | 10 |
+| BR5 | 48,6 % | **61,4 %** | **8** | 1 |
+| BR10 | 49,7 % | **64,2 %** | **4** | 0 |
+
+Ninguno gana siempre, así que **se prueban los dos** y se queda el mejor plan: ocho variantes en vez de cuatro, solo
+cuando hay paradas y piezas frágiles (`variantsFor` en `optimize.go`).
+
+**Si no cabe todo, tiende a quedar fuera lo de la primera entrega,** porque se coloca al último. El motor no sabe cuál
+entrega urge más: maximiza el volumen.
 
 ### Peso por eje (sesión 2.1.5)
 
@@ -256,15 +306,14 @@ motivo es el de **la que llegó más lejos**:
 | Motivo | Qué significa |
 |---|---|
 | `NO_SPACE_AVAILABLE` | No hay hueco con apoyo suficiente y donde se pueda apilar |
-| `DELIVERY_ORDER_BLOCKED` (nuevo) | Sí hay hueco, pero en todos estorbaría a otra entrega |
+| `DELIVERY_ORDER_BLOCKED` | Sí hay hueco, pero en todos estorbaría a otra entrega, u otra le estorbaría |
 | `AXLE_LIMIT_EXCEEDED` (nuevo) | Hay hueco que no estorba, pero pasa el límite de un apoyo |
 
-En el contrato, los dos nuevos van después de `NO_SPACE_AVAILABLE` y antes de `TIME_LIMIT_REACHED`. El apoyo y el apilado
+En el contrato, los dos últimos van después de `NO_SPACE_AVAILABLE` y antes de `TIME_LIMIT_REACHED`. El apoyo y el apilado
 no llevan motivo propio: para quien planea, los dos significan que no hubo dónde ponerla.
 
 El recuerdo de la pieza que no cupo (`packer.noFit`) sigue siendo exacto, porque `Check` solo depende de lo colocado. Junto
-a ella se recuerda el motivo (`noFitReason`). Hoy las restricciones son el apoyo y el apilado, así que el motivo sigue
-siendo `NO_SPACE_AVAILABLE`; `constraint_test.go` prueba la elección con restricciones falsas.
+a ella se recuerda el motivo (`noFitReason`). `constraint_test.go` prueba la elección con restricciones falsas.
 
 ## Qué cambia en el contrato
 
@@ -274,7 +323,7 @@ Todo entra en la versión **0.3.0**, que se va completando durante el sprint 2.1
 |---|---|---|---|
 | `minSupportPercent` | `EngineInput`, opcional | 2.1.2 | Entero de 1 a 100; 70 si no viene |
 | `maxLoadOnTopKg` | `CargoItem`, **ya existe** | 2.1.3 | Ya no está reservado; con `stackable: false` cuenta como 0 |
-| `deliverySequence` | `CargoItem`, **ya existe** | 2.1.4 | Deja de estar reservado |
+| `deliverySequence` | `CargoItem`, **ya existe** | 2.1.4 | Ya no está reservado; sin él, la pieza baja al último |
 | `DELIVERY_ORDER_BLOCKED` | `UnplacedReason` | 2.1.4 | |
 | `axleSupports` | `Container`, opcional | 2.1.5 | Exactamente dos apoyos: `id`, `xMm` y `maxLoadKg`. En un camión rígido el delantero queda antes de la caja, con `xMm` negativo |
 | `AXLE_LIMIT_EXCEEDED` | `UnplacedReason` | 2.1.5 | |
@@ -306,7 +355,7 @@ medirlos otra vez en la 2.1.5 (P-072).
 - **Preguntar cuesta poco.** `Check` solo corre con candidatas que ya caben, y cada pregunta recorre las piezas una vez.
   El apilado es la excepción: el prototipo comparaba todas contra todas.
 - **Lo caro es que cambie el acomodo.** Al ordenar por parada, el motor coloca otras piezas y busca más. Con 1 000 piezas
-  distintas llega a 7 de los 10 segundos que permite la API (P-041).
+  distintas, el prototipo llegaba a 7 de los 10 segundos que permite la API (P-041).
 - **Una restricción que no se usa no se agrega a la lista:** la entrega, solo si hay al menos dos paradas; los ejes, solo
   si vienen los apoyos; el apilado, solo si alguna pieza tiene límite.
 - **`placedPiece` tiene que ser chica.** El prototipo guardaba ahí la pieza completa (`CargoItem`), y ese es casi todo lo
@@ -370,3 +419,29 @@ La última no está en el benchmark: se midió aparte, con un límite de 60 kg e
   aguantan nada encima. Es una carga extrema a propósito, para que se rechacen muchos lugares.
 - **Muchas cajas chicas con límites pasan de los 10 segundos de la API,** que responde 504. Sin límites ya quedan en la
   orilla. Acelerar el motor le toca a la sesión 2.2.1 (P-041).
+
+### La entrega, en el motor
+
+Medido en la sesión 2.1.4 (Go 1.27, Apple M4), con cada tipo de pieza en una de tres paradas al azar. Las 1 000 piezas
+distintas son de `BenchmarkOptimize`; las cajas chicas son una carga parecida a la del apilado, medida aparte y una sola vez:
+
+| Carga | Sin paradas | 3 paradas | 3 paradas y un tercio de frágiles |
+|---|---|---|---|
+| Sintética, 1 000 piezas distintas | 2,0 s · 69,5 % | 3,3 s · 62,3 % | 8,6 s · 59,8 % |
+| Cajas chicas, 20 tipos de 100 (2 000) | 4,9 s · 89,3 % | **13,5 s** · 87,2 % | **19,4 s** · 85,3 % |
+
+- **Una carga de una sola parada no paga nada:** las 1 500 BR dan los planes de la línea base.
+- **Con frágiles se duplican las pasadas,** y 1 000 piezas distintas quedan cerca de los 10 segundos de la API. Las 2 000
+  cajas chicas los pasan y responden 504 (P-041).
+- **El validador tarda 25 ms con 2 000 piezas y 0,35 s con 10 000,** contra 16 y 68 ms sin paradas: compara cada pieza con
+  todas las demás.
+
+**En ocupación,** la entrega cuesta más mientras más variada es la carga. Medias de 15 cargas por conjunto con 3 paradas al
+azar, con el prototipo de la 2.1.4:
+
+| Conjunto | Sin paradas | Por la puerta | Por los lados |
+|---|---|---|---|
+| BR1 | 83,9 % | 81,4 % | 82,1 % |
+| BR5 | 80,3 % | 76,4 % | 75,3 % |
+| BR10 | 74,3 % | 65,8 % | 65,6 % |
+| BR15 | 71,8 % | 63,6 % | 63,1 % |

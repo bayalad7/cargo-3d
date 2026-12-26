@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// TestDecodeInputAcceptsAllValidExamples revisa que los 27 input.json de
+// TestDecodeInputAcceptsAllValidExamples revisa que los 28 input.json de
 // contracts/examples/ se lean y pasen la validación.
 func TestDecodeInputAcceptsAllValidExamples(t *testing.T) {
 	for _, path := range findExamples(t, "input.json") {

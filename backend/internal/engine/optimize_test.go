@@ -203,12 +203,13 @@ func TestStoppingEarlyNeverChangesThePlan(t *testing.T) {
 	stopped := 0 // en cuántas cargas bastó la primera variante
 	for name, in := range loads {
 		units := len(expandUnits(in.Items))
-		first := runVariant(t, in, variants[0])
+		list := variantsFor(in.Items, activeConstraints(in, in.Container.Sections[0]))
+		first := runVariant(t, in, list[0])
 		if first.isUnbeatable(units) {
 			stopped++
 		}
 		best := first
-		for _, v := range variants[1:] {
+		for _, v := range list[1:] {
 			if result := runVariant(t, in, v); result.betterThan(best) {
 				best = result
 			}

@@ -15,6 +15,7 @@ const REASONS: Readonly<Record<UnplacedReason, string>> = {
   EXCEEDS_MAX_WEIGHT: "una sola pesa más que la carga máxima",
   WEIGHT_LIMIT_REACHED: "ya no alcanza el peso",
   NO_SPACE_AVAILABLE: "no queda un hueco donde se pueda apoyar o apilar",
+  DELIVERY_ORDER_BLOCKED: "le taparía la salida a otra entrega, u otra se la taparía",
   TIME_LIMIT_REACHED: "se acabó el tiempo de cálculo",
 };
 

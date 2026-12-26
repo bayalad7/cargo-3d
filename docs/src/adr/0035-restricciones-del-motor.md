@@ -66,3 +66,15 @@ variantes. En 36 cargas BR con un tercio de los tipos frágiles, la ocupación m
 el orden no cambia. No usa la interfaz opcional de orden: esa es para una regla que manda sobre todo el orden, como la
 entrega, y esto es parte de cómo se ordena siempre. La 2.1.4 decide cómo se combinan. Detalle en
 [Restricciones, «Lo frágil se coloca al final»](../conceptos/restricciones.md#lo-frágil-se-coloca-al-final).
+
+## Nota de la sesión 2.1.4
+
+La entrega usa la interfaz opcional de orden, `unitSorter`. Quedó decidido:
+
+- **Qué es estorbar:** estar apoyada en la otra pieza o en su salida, contada **desde el piso**. Contarla solo a la altura
+  de la pieza ganaba menos de un punto de ocupación, y pedía pasar el montacargas sobre carga ajena.
+- **Sin puerta,** basta un lado libre.
+- **Sin parada,** cuando otras piezas sí la traen, baja después de todas.
+- **Lo frágil y la parada:** ningún orden gana siempre, así que se prueban los dos, y son hasta ocho variantes.
+
+Detalle y mediciones en [Restricciones, «Orden de descarga»](../conceptos/restricciones.md#orden-de-descarga-sesión-214).

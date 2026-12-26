@@ -764,7 +764,8 @@
       "exampleNote": null,
       "examples": [
         "contracts/examples/road/dry-van/53dv-stacked",
-        "contracts/examples/road/dry-van/53dv-contract-coverage"
+        "contracts/examples/road/dry-van/53dv-contract-coverage",
+        "contracts/examples/road/dry-van/53dv-two-stops"
       ],
       "exteriorMm": {
         "heightMm": 4198,

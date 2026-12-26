@@ -133,6 +133,7 @@ function checkPlan(input: EngineInput, plan: PlanLists, metrics: Metrics | undef
   const supports = supportsOf(pieces);
   checkSupport(pieces, supports, input, report);
   checkTopLoad(pieces, supports, report);
+  checkDelivery(pieces, supports, input.container, report);
 
   const loadedKg = pieces.reduce((sum, { item }) => sum + (item?.weightKg ?? 0), 0);
   if (loadedKg > input.container.maxPayloadKg) {
@@ -140,7 +141,7 @@ function checkPlan(input: EngineInput, plan: PlanLists, metrics: Metrics | undef
     report("OVERWEIGHT", "/placements", `la carga pesa ${loadedKg} kg y el máximo es ${limit} kg`);
   }
   checkUnits(pieces, plan, input, report);
-  checkUnplaced(plan, items, input.container, loadedKg, report);
+  checkUnplaced(plan, items, input, loadedKg, report);
   if (metrics) checkMetrics(metrics, plan, pieces, input.container, loadedKg, report);
   return issues;
 }
@@ -348,6 +349,64 @@ function checkTopLoad(
   }
 }
 
+/** En qué parada baja una pieza. Sin `deliverySequence`, después de todas. */
+const stopOf = (item: CargoItem | undefined): number => item?.deliverySequence ?? Infinity;
+
+/**
+ * Cada pieza puede salir en su parada sin mover la carga de las siguientes: nada de una parada posterior está apoyado en
+ * ella ni en su camino. Reporta un problema por cada pieza que no puede salir.
+ *
+ * **Cómo funciona:** el camino es lo que barre la pieza al salir, contado desde el piso hasta su cara de arriba. Con puerta
+ * hay uno, hacia x mayor. Sin puerta hay dos, uno por lado, y basta con que uno esté libre
+ * (docs/src/conceptos/restricciones.md, «Orden de descarga»).
+ *
+ * **Por qué así:** la pieza que la sostiene no estorba aunque se asome en el camino: la que sale pasa por encima de su
+ * propio apoyo. Por eso solo cuenta lo que empieza donde la pieza termina, o más adelante.
+ */
+function checkDelivery(
+  pieces: readonly PlacedPiece[],
+  supports: ReadonlyMap<PlacedPiece, readonly Support[]>,
+  { door }: Container,
+  report: Report,
+): void {
+  if (new Set(pieces.map(({ item }) => stopOf(item))).size < 2) return;
+
+  // Por cada pieza con algo encima que baja después: la primera de esas.
+  const laterOnTop = new Map<PlacedPiece, PlacedPiece>();
+  for (const [piece, below] of supports) {
+    for (const { piece: support } of below) {
+      if (stopOf(piece.item) > stopOf(support.item) && !laterOnTop.has(support)) laterOnTop.set(support, piece);
+    }
+  }
+
+  for (const piece of pieces) {
+    const stop = stopOf(piece.item);
+    const onTop = laterOnTop.get(piece);
+    if (onTop) {
+      const message = `${unitName(piece)} baja en la entrega ${stop} y tiene encima carga que baja después: ${unitName(onTop)}`;
+      report("BLOCKS_DELIVERY", piece.path, message, onTop.path);
+      continue;
+    }
+    const { x, y, z, dx, dy, dz } = piece.box;
+    // La primera pieza que tapa un camino, o undefined si está libre.
+    const blockerOf = (isInTheWay: (box: Box) => boolean) =>
+      pieces.find(({ item, box }) => stopOf(item) > stop && box.y < y + dy && isInTheWay(box));
+    const sharesLength = (box: Box) => box.x < x + dx && box.x + box.dx > x;
+    const sharesWidth = (box: Box) => box.z < z + dz && box.z + box.dz > z;
+    const blockers = door
+      ? [blockerOf((box) => box.x >= x + dx && sharesWidth(box))]
+      : [
+          blockerOf((box) => box.z + box.dz <= z && sharesLength(box)),
+          blockerOf((box) => box.z >= z + dz && sharesLength(box)),
+        ];
+    const names = blockers.filter((blocker) => blocker !== undefined);
+    if (!names[0] || names.length < blockers.length) continue; // queda un camino libre
+    const exit = door ? "la salida hacia la puerta" : "los dos lados";
+    const message = `${unitName(piece)} baja en la entrega ${stop} y le tapa ${exit} carga que baja después: ${names.map(unitName).join(" y ")}`;
+    report("BLOCKS_DELIVERY", piece.path, message, names[0].path);
+  }
+}
+
 /** Cada unidad de la entrada aparece exactamente una vez, colocada o sin colocar. */
 function checkUnits(pieces: readonly PlacedPiece[], plan: PlanLists, input: EngineInput, report: Report): void {
   const seen = new Set<string>();
@@ -378,7 +437,7 @@ function checkUnits(pieces: readonly PlacedPiece[], plan: PlanLists, input: Engi
 function checkUnplaced(
   plan: PlanLists,
   items: ReadonlyMap<string, CargoItem>,
-  container: Container,
+  input: EngineInput,
   loadedKg: number,
   report: Report,
 ): void {
@@ -394,7 +453,7 @@ function checkUnplaced(
       report("UNKNOWN_ITEM", `${path}/itemId`, `la pieza ${itemId} no está en la entrada`);
       return;
     }
-    const accepted = acceptedReasons(item, container, loadedKg);
+    const accepted = acceptedReasons(item, input, loadedKg);
     if (!accepted.includes(reason)) {
       report("WRONG_UNPLACED_REASON", `${path}/reason`, `dice ${reason} y le toca ${accepted.join(" o ")}`);
     }
@@ -409,9 +468,10 @@ function checkUnplaced(
  *
  * - falta de hueco y falta de tiempo no se pueden demostrar, y se aceptan;
  * - falta de peso sí se puede desmentir: la carga solo crece, así que si al final la pieza todavía cabía en
- *   peso, también cabía en su turno.
+ *   peso, también cabía en su turno;
+ * - tapar la salida de otra entrega solo puede pasar si la carga baja en más de una parada.
  */
-function acceptedReasons(item: CargoItem, container: Container, loadedKg: number): UnplacedReason[] {
+function acceptedReasons(item: CargoItem, { container, items }: EngineInput, loadedKg: number): UnplacedReason[] {
   const spaces = container.sections.map(sectionBoxWithOverhang);
   const fitting = orientationsOf(item)
     .map((orientation) => rotatedSize(item, orientation))
@@ -423,7 +483,13 @@ function acceptedReasons(item: CargoItem, container: Container, loadedKg: number
   if (item.weightKg > maxPayloadKg) return ["EXCEEDS_MAX_WEIGHT"];
 
   const outOfWeight = loadedKg + item.weightKg > maxPayloadKg;
-  return [...(outOfWeight ? ["WEIGHT_LIMIT_REACHED" as const] : []), "NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"];
+  const severalStops = new Set(items.map(stopOf)).size > 1;
+  return [
+    ...(outOfWeight ? ["WEIGHT_LIMIT_REACHED" as const] : []),
+    "NO_SPACE_AVAILABLE",
+    ...(severalStops ? ["DELIVERY_ORDER_BLOCKED" as const] : []),
+    "TIME_LIMIT_REACHED",
+  ];
 }
 
 /** Las métricas del plan coinciden con lo que dicen sus propias listas y la entrada. */

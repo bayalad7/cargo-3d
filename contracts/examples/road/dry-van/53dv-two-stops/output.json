@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "0.3.0",
+  "containerId": "c-53dv",
+  "placements": [
+    { "itemId": "tablero", "instance": 0, "sectionId": "main", "xMm": 0, "yMm": 0, "zMm": 0, "dxMm": 7500, "dyMm": 700, "dzMm": 2300, "orientation": "LWH" },
+    { "itemId": "tablero", "instance": 1, "sectionId": "main", "xMm": 7500, "yMm": 0, "zMm": 0, "dxMm": 7500, "dyMm": 700, "dzMm": 2300, "orientation": "LWH" },
+    { "itemId": "mueble", "instance": 0, "sectionId": "main", "xMm": 7500, "yMm": 700, "zMm": 0, "dxMm": 7000, "dyMm": 1800, "dzMm": 2300, "orientation": "LWH" }
+  ],
+  "unplaced": [
+    { "itemId": "mueble", "quantity": 1, "reason": "DELIVERY_ORDER_BLOCKED" }
+  ],
+  "metrics": {
+    "placedCount": 3,
+    "unplacedCount": 1,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 2100,
+    "loadedVolumeMm3": 53130000000,
+    "volumeUtilization": 0.4633,
+    "weightUtilization": 0.07
+  }
+}

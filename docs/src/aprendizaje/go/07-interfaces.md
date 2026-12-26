@@ -2,7 +2,7 @@
 
 Una interfaz dice **qué sabe hacer** un valor, sin decir qué es. Este capítulo usa las que el backend ya tiene
 (`error`, `io.Reader`, `io.Writer` y `testing.TB`), muestra cómo se verían las estrategias de ordenamiento de
-`units.go` con una propia y termina con la primera que el motor sí definió, `constraint` (§7). Todo lo que
+`units.go` con una propia y termina con las que el motor sí definió: `constraint` (§7) y `unitSorter`, que es opcional (§8). Todo lo que
 se afirma se probó con Go 1.27.
 
 ## 1. Una lista de métodos
@@ -281,8 +281,8 @@ func (m minSupport) Check(load []placedPiece, next placedPiece) UnplacedReason {
   necesitará dónde está cada apoyo. Van en los campos del struct, a la vista.
 - **Habrá más de una.** Son cuatro reglas planeadas y el algoritmo no tiene que saber cuáles son: recorre una
   `[]constraint` y llama a `Check`.
-- **Dos necesitarán algo más.** Ordenar las piezas o recorrer la carga serán interfaces aparte, y el motor preguntará
-  quién las cumple con la aserción de la §5. Con funciones sueltas no se podría preguntar.
+- **Dos necesitan algo más.** Ordenar las piezas o recorrer la carga son interfaces aparte, y el motor pregunta
+  quién las cumple con una aserción (§8). Con funciones sueltas no se podría preguntar.
 
 En la 2.1.2 solo un tipo la cumplía, y parecía ir contra el criterio de la §4. La diferencia es que las otras tres ya
 estaban diseñadas y probadas en el prototipo de la sesión 2.1.1: no era «por si acaso». En la 2.1.3 llegó la segunda,
@@ -312,6 +312,57 @@ necesita saber, cuánto pesa y cuánto aguanta cada pieza, le llega en `load` y 
 Una prueba puede poner su propia restricción. `constraint_test.go` usa algunas que contestan siempre lo mismo o que
 rechazan un lugar fijo, para comprobar cómo elige el motor el motivo sin depender del apoyo.
 
+## 8. Una interfaz opcional: `unitSorter`
+
+La entrega no solo rechaza lugares: también necesita que lo último en bajar se coloque primero. Las demás restricciones no
+piden ningún orden. En vez de agregarle a `constraint` un método que casi todas dejarían vacío, hay otra interfaz:
+
+```go
+type unitSorter interface { // constraint.go
+	Compare(a, b unit) int
+}
+```
+
+`delivery` tiene los dos métodos, `Check` y `Compare`, así que cumple **las dos** interfaces. El motor recorre su lista de
+restricciones y pregunta cuál ordena:
+
+```go
+func sorterOf(constraints []constraint) unitSorter {
+	for _, c := range constraints {
+		if sorter, ok := c.(unitSorter); ok {
+			return sorter
+		}
+	}
+	return nil
+}
+```
+
+En la §5, la aserción preguntaba por un tipo concreto: «¿adentro hay un `string`?». Aquí pregunta por otra interfaz:
+**«¿lo que hay adentro también tiene `Compare`?»**. Si sí, `sorter` guarda el mismo valor, visto por su otro método.
+
+| Qué hay en `c` | `ok` | `sorter` |
+|---|---|---|
+| `minSupport` o `stacking`: no tienen `Compare` | `false` | `nil` |
+| `delivery` | `true` | el mismo `delivery` |
+| `nil` | `false` | `nil` |
+
+La respuesta se sabe hasta que el programa corre, porque depende de lo que traiga la lista.
+
+### Trampa: si la firma está mal, nadie avisa
+
+Si `Compare` regresara `bool` en vez de `int`, `delivery` dejaría de cumplir `unitSorter`. Pero el programa **compila**, y
+la aserción solo contesta `ok == false`: las piezas dejarían de ordenarse por parada, sin ningún error. Por eso
+`delivery.go` revisa las dos interfaces junto al tipo (§3):
+
+```go
+var (
+	_ constraint = delivery{}
+	_ unitSorter = delivery{} // sin esta línea, el error de firma pasaría callado
+)
+```
+
+Con `constraint` esa línea era una comodidad. Con una interfaz opcional es la única revisión del compilador.
+
 ## Dónde verlo en el código
 
 | Idea | Lugar |
@@ -323,7 +374,8 @@ rechazan un lugar fijo, para comprobar cómo elige el motor el motivo sin depend
 | `testing.TB` | `readFile` en `contract_examples_test.go`, `brInput` en `optimize_bench_test.go` |
 | Aserción de tipo y `switch` de tipo | `scanObject` y `scanValue` en `decode.go` |
 | Estrategia como tipo función | `unitOrder` en `units.go` |
-| Interfaz propia y dos tipos que la cumplen | `constraint` en `constraint.go`, `minSupport` en `support.go`, `stacking` en `stacking.go` |
+| Interfaz propia y tres tipos que la cumplen | `constraint` en `constraint.go`, `minSupport` en `support.go`, `stacking` en `stacking.go`, `delivery` en `delivery.go` |
+| Interfaz opcional y cómo se pregunta por ella | `unitSorter` y `sorterOf` en `constraint.go` |
 
 ## Para practicar
 

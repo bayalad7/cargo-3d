@@ -132,6 +132,9 @@ const (
 	ReasonWeightLimitReached UnplacedReason = "WEIGHT_LIMIT_REACHED"
 	// ReasonNoSpaceAvailable: queda peso, pero no hay hueco válido.
 	ReasonNoSpaceAvailable UnplacedReason = "NO_SPACE_AVAILABLE"
+	// ReasonDeliveryOrderBlocked: hay hueco válido, pero en todos estorbaría a una
+	// entrega o quedaría sin salida.
+	ReasonDeliveryOrderBlocked UnplacedReason = "DELIVERY_ORDER_BLOCKED"
 	// ReasonTimeLimitReached: el motor se detuvo por tiempo.
 	ReasonTimeLimitReached UnplacedReason = "TIME_LIMIT_REACHED"
 )

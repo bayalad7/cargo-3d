@@ -7,8 +7,12 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Orden de descarga: con `deliverySequence`, la carga de cada parada sale sin mover la de las siguientes, por la puerta o,
+  sin ella, por los lados. La pieza que no se puede colocar así queda fuera con `DELIVERY_ORDER_BLOCKED` (contrato del
+  motor 0.3.0) y el validador lo revisa con `BLOCKS_DELIVERY`. La web todavía no captura la parada. Con paradas, las cargas
+  grandes tardan más y algunas pasan de los 10 segundos de la API.
 - Diseño de las restricciones del patio (apoyo, apilado, orden de descarga y peso por eje): concepto y ADR-0035. El motor
-  ya aplica el apoyo y el apilado; las otras dos, todavía no.
+  ya aplica el apoyo, el apilado y el orden de descarga; el peso por eje, todavía no.
 - Apilado: ninguna pieza carga encima más de lo que aguanta (`maxLoadOnTopKg`), contando todos los niveles, y lo frágil
   queda arriba. El validador lo revisa con `TOP_LOAD_EXCEEDED`.
 - Apoyo mínimo: ninguna pieza queda con menos del 70 % de su base apoyada, o del porcentaje que diga `minSupportPercent`

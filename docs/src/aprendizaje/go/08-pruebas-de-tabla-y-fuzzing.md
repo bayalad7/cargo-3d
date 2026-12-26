@@ -361,7 +361,7 @@ go run ./backend/cmd/plans -report -random 1      # minuto y medio
 diff engine/baseline/2026-12-25-br.csv build/bank/br.csv
 ```
 
-El primer comando mide los 40 casos y las 1 500 instancias BR y escribe las tablas en `build/bank/report.md`. El segundo
+El primer comando mide los 42 casos y las 1 500 instancias BR y escribe las tablas en `build/bank/report.md`. El segundo
 muestra qué instancias cambiaron. El CSV guarda piezas y ocupación, **sin tiempos**: así solo cambia si cambian los
 planes, no la computadora.
 

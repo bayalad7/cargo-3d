@@ -9,6 +9,7 @@ con su título, la sesión de `prompts.md` (o «Fuera del plan») y el área, y 
 
 | Fecha | Tema | Sesión | Área | Pendientes |
 |---|---|---|---|---|
+| 2026-12-25 | [Orden de descarga por destino](2026-12-25-orden-de-descarga.md) | 2.1.4 | motor, contratos, web, docs | P-028, P-041, P-075, P-077 a P-081 |
 | 2026-12-25 | [Apilado: peso que aguanta cada pieza](2026-12-25-apilado.md) | 2.1.3 | motor, contratos, web, docs | P-028, P-041, P-072, P-076, P-077 |
 | 2026-12-25 | [Pruebas de Go sin caché](2026-12-25-pruebas-de-go-sin-cache.md) | Fuera del plan | infra, docs | — |
 | 2026-12-25 | [Apoyo mínimo de las piezas](2026-12-25-apoyo-minimo.md) | 2.1.2 | motor, contratos, web, docs | P-071, P-074, P-075 |

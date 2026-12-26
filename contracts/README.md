@@ -79,6 +79,10 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
 - **Apoyo mínimo** (ADR-0035): `minSupportPercent` es el porcentaje de su base que cada pieza debe tener apoyado, de 1 a
   100; 70 si no viene. Es de toda la carga, no de una pieza. La que no encuentra dónde apoyarse así sale en `unplaced` con
   `NO_SPACE_AVAILABLE`.
+- **Paradas de entrega** (ADR-0035): `deliverySequence` es la parada en que baja la pieza; 1 es la primera. Al llegar a una
+  parada, su carga sale sin mover la de las siguientes. Con puerta se descarga por ella; sin puerta, por cualquiera de los dos
+  lados. Si unas piezas lo traen y otras no, las que no lo traen bajan después de todas. La que no se puede colocar sin estorbar
+  sale en `unplaced` con `DELIVERY_ORDER_BLOCKED`.
 - **Lo que no cupo no es un error:** sale en `unplaced` con su motivo (ADR-0016). Cada unidad lleva **un solo** motivo,
   el primero que se cumpla en el orden de `UnplacedReason`. Los errores de validación son
   solo para entradas mal formadas.
@@ -153,7 +157,8 @@ examples/
    ├─ dry-van/               caja seca
    │  ├─ 48dv-mixed/
    │  ├─ 53dv-contract-coverage/
-   │  └─ 53dv-stacked/
+   │  ├─ 53dv-stacked/
+   │  └─ 53dv-two-stops/
    ├─ reefer-van/            caja refrigerada
    │  ├─ 48rv-pallets/
    │  └─ 53rv-pallets/
@@ -187,6 +192,7 @@ examples/
 | `road/dry-van/48dv-mixed` | Caja seca 48' | Ancho conservador (2 489): una pieza de 2,5 m ya no cabe; la puerta es más ancha que el interior | `EXCEEDS_DIMENSIONS` |
 | `road/dry-van/53dv-stacked` | Caja seca 53' | Tarimas en dos niveles, apoyadas completas | `WEIGHT_LIMIT_REACHED` |
 | `road/dry-van/53dv-contract-coverage` | Caja seca 53' | Las 6 orientaciones, orientaciones por omisión, `minSupportPercent`, `maxLoadOnTopKg` y `deliverySequence` (lo que se entrega primero va junto a la puerta) | ninguno |
+| `road/dry-van/53dv-two-stops` | Caja seca 53' | Dos paradas: hay lugar para el segundo mueble, pero la carga de la segunda parada le taparía la salida | `DELIVERY_ORDER_BLOCKED` |
 | `road/flatbed/48fb-steel` | Plataforma 48' | Sin puerta; altura útil = 4 250 − 1 478 mm de cama (NOM-012) | `EXCEEDS_DIMENSIONS` |
 | `road/flatbed/53fb-long-pipes` | Plataforma 53' | Tubos de 16 m que no caben en una de 48' | `TIME_LIMIT_REACHED` (ilustrativo) |
 | `road/reefer-van/48rv-pallets` | Caja refrigerada 48' | Se acaba el peso con espacio de sobra | `WEIGHT_LIMIT_REACHED` |

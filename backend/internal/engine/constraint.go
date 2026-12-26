@@ -12,6 +12,7 @@ type placedPiece struct {
 	box        Box
 	weightKG   int64
 	maxOnTopKG int64 // cuánto aguanta encima; noTopLimit si no tiene límite
+	stop       int64 // en qué parada baja; noStop si no lo dice
 }
 
 // constraint es una regla del patio que la carga debe cumplir
@@ -37,17 +38,45 @@ type constraint interface {
 	Check(load []placedPiece, next placedPiece) UnplacedReason
 }
 
+// unitSorter es una interfaz OPCIONAL: la cumple una restricción que, además de
+// rechazar lugares, necesita que las piezas se coloquen en cierto orden.
+//
+// # Por qué así
+//
+// Rechazar no alcanza para la entrega: si lo primero en bajar se coloca primero,
+// se va al fondo y ya no se puede poner nada delante (CS-022: 8 de 24). Las otras
+// restricciones no la cumplen y no cargan con un método vacío.
+type unitSorter interface {
+	// Compare dice cuál unidad se coloca antes, como un unitOrder. Cero deja la
+	// decisión a la estrategia de la variante.
+	Compare(a, b unit) int
+}
+
+// sorterOf busca en constraints la que pide un orden de colocación. Regresa nil
+// si ninguna lo pide.
+//
+// Go: c.(unitSorter) es una aserción de tipo hacia otra INTERFAZ: pregunta si lo
+// que hay dentro de c también tiene el método Compare (capítulo 07, §8).
+func sorterOf(constraints []constraint) unitSorter {
+	for _, c := range constraints {
+		if sorter, ok := c.(unitSorter); ok {
+			return sorter
+		}
+	}
+	return nil
+}
+
 // placedAt arma la placedPiece de una unidad de la pieza c puesta en box.
 func (c CargoItem) placedAt(box Box) placedPiece {
-	return placedPiece{box: box, weightKG: c.WeightKG, maxOnTopKG: c.maxOnTopKG()}
+	return placedPiece{box: box, weightKG: c.WeightKG, maxOnTopKG: c.maxOnTopKG(), stop: c.stop()}
 }
 
 // activeConstraints regresa las restricciones que aplican a la entrada in al
 // acomodar en el tramo section, en el orden en que se consultan. El orden
 // importa: decide el motivo de una pieza que no se coloca (packer.best).
 //
-// El apilado solo entra si alguna pieza tiene límite: sin ninguno nunca
-// rechazaría nada, y preguntar cuesta tiempo.
+// El apilado solo entra si alguna pieza tiene límite, y la entrega, si hay más de
+// una parada: si no, nunca rechazarían nada, y preguntar cuesta tiempo.
 func activeConstraints(in EngineInput, section Section) []constraint {
 	active := []constraint{
 		minSupport{percent: in.supportPercent(), floorYMM: section.YMM},
@@ -55,6 +84,9 @@ func activeConstraints(in EngineInput, section Section) []constraint {
 	// Go: ContainsFunc pregunta si algún elemento cumple la función.
 	if slices.ContainsFunc(in.Items, func(it CargoItem) bool { return it.maxOnTopKG() != noTopLimit }) {
 		active = append(active, stacking{})
+	}
+	if hasSeveralStops(in.Items) {
+		active = append(active, delivery{hasDoor: in.Container.Door != nil})
 	}
 	return active
 }

@@ -14,7 +14,7 @@ const invalidFiles = files.filter((file) => file.endsWith(".json") && relative(e
 
 // Si alguien mueve la carpeta, las pruebas de abajo se quedarían sin casos y pasarían sin revisar nada.
 test("encuentra los ejemplos del contrato", () => {
-  expect(exampleDirs.length).toBeGreaterThanOrEqual(27);
+  expect(exampleDirs.length).toBeGreaterThanOrEqual(28);
   expect(invalidFiles.length).toBeGreaterThanOrEqual(17);
 });
 

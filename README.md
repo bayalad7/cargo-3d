@@ -37,8 +37,8 @@ levanta pero el programa aún no lo usa (sprint 2.3).
 - Ver el plan en 3D con sus métricas y la lista de lo que no cupo, con su motivo.
 - Un validador independiente revisa cada plan antes de mostrarlo.
 
-El motor todavía no revisa peso por eje, orden de descarga, peso máximo encima de una pieza ni porcentaje de apoyo: **no
-uses un plan para cargar sin revisarlo**. La lista completa está en el [CHANGELOG](CHANGELOG.md).
+Esta versión no revisa peso por eje, orden de descarga, peso máximo encima de una pieza ni porcentaje de apoyo: **no
+uses un plan para cargar sin revisarlo**. Las últimas tres ya están en `develop` y salen en la v0.2.0. La lista completa está en el [CHANGELOG](CHANGELOG.md).
 
 ## Arranque rápido
 

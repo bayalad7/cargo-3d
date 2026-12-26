@@ -65,6 +65,7 @@
     - [CS-024 · «Este lado arriba»: acostada cabría, parada no](casos/restricciones/orientacion/cs-024-este-lado-arriba.md)
     - [CS-030 · Perfiles que vuelan sobre su base](casos/restricciones/apoyo/cs-030-perfiles-que-vuelan-sobre-su-base.md)
     - [CS-031 · Tres niveles: el peso se acumula hacia abajo](casos/restricciones/apilado/cs-031-el-peso-se-acumula-hacia-abajo.md)
+    - [CS-032 · La salida tapada por otra entrega](casos/restricciones/multidestino/cs-032-salida-tapada-por-otra-entrega.md)
   - [Límites](casos/limites/README.md)
     - [CS-003 · Pieza más pesada que todo el equipo](casos/limites/peso/cs-003-pieza-mas-pesada-que-el-equipo.md)
     - [CS-025 · VGM de un 40' Dry](casos/limites/vgm/cs-025-vgm-40dv.md)
@@ -139,6 +140,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [25 dic · Orden de descarga por destino (2.1.4)](bitacora/2026-12-25-orden-de-descarga.md)
     - [25 dic · Apilado: peso que aguanta cada pieza (2.1.3)](bitacora/2026-12-25-apilado.md)
     - [25 dic · Pruebas de Go sin caché](bitacora/2026-12-25-pruebas-de-go-sin-cache.md)
     - [25 dic · Apoyo mínimo de las piezas (2.1.2)](bitacora/2026-12-25-apoyo-minimo.md)

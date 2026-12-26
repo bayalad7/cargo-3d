@@ -19,9 +19,9 @@ import (
 //  2. que el plan sea físicamente posible (checkPlanPhysics), con revisiones
 //     escritas aparte, sin usar el código del algoritmo.
 //
-// Corre los 40 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
+// Corre los 42 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
 // que los de fases posteriores también dan su resultado esperado. Las reglas
-// de texto que ya se cumplen y no se ven en los números (CS-021 y CS-024) se
+// de texto que ya se cumplen y no se ven en los números (CS-021, CS-022 y CS-024) se
 // revisan en checkCaseRules; las demás esperan a la sesión que dice su "from".
 func TestOptimizeMatchesCaseFixtures(t *testing.T) {
 	inputs, err := filepath.Glob(filepath.Join(fixturesDir, "cs-*", "input*.json"))
@@ -155,6 +155,20 @@ func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 		}
 	}
 
+	// CS-022: «Las de Colima junto a la puerta y las de León al fondo». Que
+	// ninguna estorbe a otra lo revisa checkPlanPhysics.
+	if caseID == "CS-022" {
+		// Suma de x de las ocho tarimas de cada destino: con la misma cantidad,
+		// comparar sumas es comparar promedios.
+		sum := make(map[string]int64)
+		for _, pl := range plan.Placements {
+			sum[pl.ItemID] += pl.XMM
+		}
+		if !(sum["leon"] < sum["guadalajara"] && sum["guadalajara"] < sum["colima"]) {
+			t.Errorf("CS-022: del fondo a la puerta deben ir León, Guadalajara y Colima; suma de x = %v", sum)
+		}
+	}
+
 	// CS-024: «El refrigerador queda acostado: su alto de 2450 no va sobre y».
 	if caseID == "CS-024" {
 		for _, pl := range plan.Placements {
@@ -178,6 +192,7 @@ func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 //   - lo que no va en el piso tiene apoyada la parte mínima de su base, y nada
 //     queda encima de una pieza no apilable;
 //   - ninguna pieza carga encima más de su maxLoadOnTopKg;
+//   - cada pieza puede salir en su parada sin mover la carga de las siguientes;
 //   - el peso cargado no pasa de maxPayloadKg;
 //   - cada unidad aparece exactamente una vez (checkAccounting).
 func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
@@ -252,7 +267,15 @@ func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
 	// El límite se lee directo de la entrada, sin maxOnTopKG.
 	pieces := make([]placedPiece, len(plan.Placements))
 	for i, pl := range plan.Placements {
-		pieces[i] = placedPiece{box: pl.Box(), weightKG: items[pl.ItemID].WeightKG}
+		pieces[i] = placedPiece{box: pl.Box(), weightKG: items[pl.ItemID].WeightKG, stop: noStop}
+		if stop := items[pl.ItemID].DeliverySequence; stop != nil {
+			pieces[i].stop = *stop
+		}
+	}
+	for i, pl := range plan.Placements {
+		if isTrapped(pieces, i, door != nil) {
+			t.Errorf("%s#%d no puede salir en su parada", pl.ItemID, pl.Instance)
+		}
 	}
 	for i, grams := range topLoads(pieces) {
 		pl := plan.Placements[i]

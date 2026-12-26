@@ -353,6 +353,75 @@ test.each([
   expect(validatePlan(input, plan).map(({ message }) => message)).toEqual(want);
 });
 
+// La misma tabla está en delivery_test.go del motor: los dos tienen que decidir igual en los límites. La pieza que baja
+// primero ocupa x 1000–2000, y 500–1000, z 1000–2000, sobre una base de su misma parada.
+describe("salida en cada parada", () => {
+  type Triple = [number, number, number];
+  const check = (door: boolean, others: { stop?: number; at: Triple; size: Triple }[]): string[] => {
+    const input = sampleInput();
+    input.container.sections[0] = { ...section(input), lengthMm: 10_000, widthMm: 3000, heightMm: 4000 };
+    if (door) input.container.door = { widthMm: 3000, heightMm: 4000 };
+    const boxes = [{ stop: 1, at: [1000, 500, 1000] as Triple, size: [1000, 500, 1000] as Triple }, ...others];
+    input.items = boxes.map(({ stop, size: [dx, dy, dz] }, index) => ({
+      ...item(`p${index}`, dx, dz, dy, 1, 1),
+      ...(stop === undefined ? {} : { deliverySequence: stop }),
+    }));
+    const plan = samplePlan();
+    plan.placements = boxes.map(({ at, size }, index) => placement(`p${index}`, 0, at, size));
+    const issues = validatePlan(input, plan);
+    // Con un problema de contrato no se revisa la salida, y la prueba pasaría sin probar nada.
+    expect(issues.filter(({ code }) => code === "SCHEMA_VIOLATION" || code === "DUPLICATE_ITEM_ID")).toEqual([]);
+    // Aquí solo importa la salida: algunas piezas flotan a propósito.
+    return issues
+      .filter(({ code }) => code === "BLOCKS_DELIVERY")
+      .map(({ path, relatedPath, message }) => `${path} ${relatedPath} ${message}`);
+  };
+
+  const cases: { name: string; stop?: number; at: Triple; size: Triple; door: boolean; noDoor: boolean }[] = [
+    { name: "delante, a su altura", stop: 2, at: [2000, 500, 1000], size: [500, 500, 1000], door: false, noDoor: true },
+    { name: "delante, con espacio de por medio", stop: 2, at: [4000, 500, 1000], size: [500, 500, 1000], door: false, noDoor: true },
+    { name: "delante, en el piso y más baja", stop: 2, at: [2000, 0, 1000], size: [500, 100, 1000], door: false, noDoor: true },
+    { name: "delante, comparte 1 mm de ancho", stop: 2, at: [2000, 0, 1999], size: [500, 500, 500], door: false, noDoor: true },
+    { name: "delante, pero al lado", stop: 2, at: [2000, 0, 2000], size: [500, 500, 500], door: true, noDoor: true },
+    { name: "delante, justo por arriba", stop: 2, at: [2000, 1000, 1000], size: [500, 500, 1000], door: true, noDoor: true },
+    { name: "delante, 1 mm más abajo que su cara de arriba", stop: 2, at: [2000, 999, 1000], size: [500, 500, 1000], door: false, noDoor: true },
+    { name: "detrás", stop: 2, at: [0, 0, 1000], size: [1000, 1000, 1000], door: true, noDoor: true },
+    { name: "encima", stop: 2, at: [1000, 1000, 1000], size: [1000, 500, 1000], door: false, noDoor: false },
+    { name: "encima, tocando 1 mm", stop: 2, at: [1999, 1000, 1000], size: [1000, 500, 1000], door: false, noDoor: false },
+    { name: "más arriba, sin tocarla", stop: 2, at: [1000, 1001, 1000], size: [1000, 500, 1000], door: true, noDoor: true },
+    { name: "debajo", stop: 2, at: [1000, 0, 1000], size: [1000, 500, 1000], door: true, noDoor: true },
+    { name: "debajo y salida hacia la puerta", stop: 2, at: [1000, 0, 1000], size: [3000, 500, 1000], door: true, noDoor: true },
+    { name: "a un lado", stop: 2, at: [1000, 0, 0], size: [1000, 500, 1000], door: true, noDoor: true },
+    { name: "delante, de la misma parada", stop: 1, at: [2000, 0, 1000], size: [500, 500, 1000], door: true, noDoor: true },
+    { name: "delante, sin parada: baja después de todas", at: [2000, 0, 1000], size: [500, 500, 1000], door: false, noDoor: true },
+  ];
+
+  test.each(cases)("$name", ({ door, noDoor, ...other }) => {
+    expect(check(true, [other]).length, "con puerta").toBe(door ? 0 : 1);
+    expect(check(false, [other]).length, "sin puerta").toBe(noDoor ? 0 : 1);
+  });
+
+  test("sin puerta, basta un lado libre", () => {
+    const left = { stop: 2, at: [1000, 0, 0] as Triple, size: [1000, 500, 1000] as Triple };
+    const right = { stop: 3, at: [1999, 0, 2000] as Triple, size: [1000, 500, 400] as Triple };
+    expect(check(false, [left])).toEqual([]);
+    expect(check(false, [right])).toEqual([]);
+    expect(check(false, [left, right])).toEqual([
+      "/placements/0 /placements/1 p0 (unidad 1) baja en la entrega 1 y le tapa los dos lados carga que baja después: p1 (unidad 1) y p2 (unidad 1)",
+    ]);
+    expect(check(false, [left, { ...right, at: [2000, 0, 2000] }])).toEqual([]);
+  });
+
+  test("el mensaje dice qué pieza no sale y cuál le estorba", () => {
+    expect(check(true, [{ stop: 2, at: [2000, 0, 1000], size: [500, 500, 1000] }])).toEqual([
+      "/placements/0 /placements/1 p0 (unidad 1) baja en la entrega 1 y le tapa la salida hacia la puerta carga que baja después: p1 (unidad 1)",
+    ]);
+    expect(check(true, [{ stop: 2, at: [1000, 1000, 1000], size: [1000, 500, 1000] }])).toEqual([
+      "/placements/0 /placements/1 p0 (unidad 1) baja en la entrega 1 y tiene encima carga que baja después: p1 (unidad 1)",
+    ]);
+  });
+});
+
 describe("motivo de una pieza sin colocar", () => {
   // heavy: 100 × 100 × 100 mm y 60 kg. En el plan ya van 50 kg.
   const reasonCases: {
@@ -425,6 +494,17 @@ describe("motivo de una pieza sin colocar", () => {
       change: (input) => (input.items[2]!.weightKg = 50),
       accepted: ["NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"],
     },
+    {
+      // base y top no dicen su parada: bajan después de heavy, y pudieron taparle la salida.
+      name: "la carga baja en dos paradas",
+      change: (input) => (input.items[2]!.deliverySequence = 1),
+      accepted: ["WEIGHT_LIMIT_REACHED", "NO_SPACE_AVAILABLE", "DELIVERY_ORDER_BLOCKED", "TIME_LIMIT_REACHED"],
+    },
+    {
+      name: "toda la carga baja en la misma parada",
+      change: (input) => input.items.forEach((each) => (each.deliverySequence = 2)),
+      accepted: ["WEIGHT_LIMIT_REACHED", "NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"],
+    },
   ];
   const reasons = [
     "EXCEEDS_DIMENSIONS",
@@ -432,6 +512,7 @@ describe("motivo de una pieza sin colocar", () => {
     "EXCEEDS_MAX_WEIGHT",
     "WEIGHT_LIMIT_REACHED",
     "NO_SPACE_AVAILABLE",
+    "DELIVERY_ORDER_BLOCKED",
     "TIME_LIMIT_REACHED",
   ] as const;
 

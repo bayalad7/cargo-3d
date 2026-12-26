@@ -8,7 +8,7 @@
  */
 export type Orientation = "LWH" | "WLH" | "LHW" | "HLW" | "WHL" | "HWL";
 /**
- * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (ejes, centro de gravedad) se agregan cuando existan.
+ * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); DELIVERY_ORDER_BLOCKED (hay hueco válido, pero en todos estorbaría a una entrega o quedaría sin salida; solo si la carga baja en paradas distintas); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (ejes, centro de gravedad) se agregan cuando existan.
  */
 export type UnplacedReason =
   | "EXCEEDS_DIMENSIONS"
@@ -16,6 +16,7 @@ export type UnplacedReason =
   | "EXCEEDS_MAX_WEIGHT"
   | "WEIGHT_LIMIT_REACHED"
   | "NO_SPACE_AVAILABLE"
+  | "DELIVERY_ORDER_BLOCKED"
   | "TIME_LIMIT_REACHED";
 /**
  * Identificador corto: letras sin acentos, dígitos, punto, guion y guion bajo; de 1 a 64 caracteres.
@@ -201,7 +202,7 @@ export interface CargoItem {
    */
   maxLoadOnTopKg?: number;
   /**
-   * Orden de entrega (1 = se descarga primero, va junto a la puerta). Reservado para el sprint 2.1 (LIFO por destino).
+   * Parada en que baja la pieza: 1 es la primera. Cuando llega su parada, sale sin mover la carga de las siguientes. Si unas piezas lo traen y otras no, las que no lo traen bajan después de todas. Con puerta se descarga por ella; sin puerta, por cualquiera de los dos lados. Ver docs/src/conceptos/restricciones.md.
    */
   deliverySequence?: number;
 }

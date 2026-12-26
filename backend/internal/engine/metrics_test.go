@@ -32,7 +32,7 @@ func checkMetrics(t *testing.T, got, want Metrics) {
 }
 
 // TestComputeMetricsMatchesContractExamples calcula las métricas de cada uno
-// de los 27 ejemplos de contracts/examples/ con su entrada y sus colocaciones,
+// de los 28 ejemplos de contracts/examples/ con su entrada y sus colocaciones,
 // y las compara con las que trae el ejemplo. Los ejemplos se escribieron
 // aparte (y los revisa packages/validator), así que sirven de comprobación
 // independiente.

@@ -30,7 +30,7 @@ const EQUIPMENT_ID = {
   "45hc-gma-pallets": "45hc", "45pw-epal-pallets": "45pw", "20rf-epal-pallets": "20rf", "40rh-epal-pallets": "40rh",
   "20fr-in-gauge": "20fr", "20ot-door": "20ot", "20ot-roof": "20ot", "40fr-oog": "40fr", "40ot-door": "40ot",
   "40ot-roof": "40ot", "40pf-wide-load": "40pf", "48dv-mixed": "48dry", "53dv-stacked": "53dry",
-  "53dv-contract-coverage": "53dry", "48fb-steel": "48fb", "53fb-long-pipes": "48fb", "48rv-pallets": "48rv",
+  "53dv-contract-coverage": "53dry", "53dv-two-stops": "53dry", "48fb-steel": "48fb", "53fb-long-pipes": "48fb", "48rv-pallets": "48rv",
   "53rv-pallets": "53rv", "10dv-epal-pallets": "10dv", "45pw-reefer-epal-pallets": "45pw-reefer",
   "40fr-collapsible-steel": "40fr-collapsible", "20bk-coffee-sacks": "20bk",
 };

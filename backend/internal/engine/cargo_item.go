@@ -66,8 +66,9 @@ type CargoItem struct {
 	// cuenta Stackable.
 	MaxLoadOnTopKG *int64 `json:"maxLoadOnTopKg,omitempty"`
 
-	// DeliverySequence es el orden de entrega (1 = se descarga primero, va
-	// junto a la puerta). Reservado para el sprint 2.1 (LIFO por destino).
+	// DeliverySequence es la parada en que baja la pieza (1 = la primera). Si es
+	// nil y otras piezas sí lo traen, baja después de todas. Para calcular, usa
+	// stop (delivery.go).
 	//
 	// Es *int64 aunque el contrato no permita 0: con int64 + omitempty, un
 	// "deliverySequence": 0 se leería igual que "no vino" y la validación no

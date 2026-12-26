@@ -1,0 +1,19 @@
+{
+  "case": "CS-032",
+  "doc": "docs/src/casos/restricciones/multidestino/cs-032-salida-tapada-por-otra-entrega.md",
+  "variant": "Rabón con plataforma: se descarga por los lados",
+  "phase": "2.1",
+  "validInput": true,
+  "expected": {
+    "placedCount": 4,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 2400,
+    "unplaced": []
+  },
+  "rules": [
+    {
+      "from": "2.1",
+      "text": "Los muebles (entrega 1) salen sin mover la tablaroca (entrega 2)"
+    }
+  ]
+}

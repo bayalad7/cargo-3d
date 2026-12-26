@@ -246,6 +246,10 @@ func TestRememberingWhatDidNotFitNeverChangesThePlan(t *testing.T) {
 		loads[fmt.Sprintf("BR%d", set)] = brInput(t, set, 1)
 	}
 	loads["con límites de apilado"] = withTopLimits(brInput(t, 7, 1))
+	loads["con paradas"] = withStops(brInput(t, 7, 1), 3, true)
+	withoutDoor := withStops(brInput(t, 7, 1), 3, true)
+	withoutDoor.Container.Door = nil
+	loads["con paradas y sin puerta"] = withoutDoor
 
 	for name, in := range loads {
 		t.Run(name, func(t *testing.T) {
