@@ -184,8 +184,8 @@ habría tres structs vacíos, cada uno con un método que solo llama a su funci�
 
 La respuesta cambia cuando hay varias operaciones que van juntas o datos que preparar. Es lo que puede pasar con las
 **restricciones** del sprint 2.1 (apoyo, orden de descarga, peso por eje): cada una tendría que revisar una colocación,
-quizá guardar cuánto peso lleva cada eje, y decir por qué rechazó. Su diseño es la sesión 2.1.1; aquí solo queda la
-herramienta.
+quizá guardar cuánto peso lleva cada eje, y decir por qué rechazó. Su diseño está en
+[Restricciones del patio](../../conceptos/restricciones.md).
 
 **Criterio práctico:** no escribas una interfaz «por si acaso». Escríbela cuando ya hay dos tipos que la cumplen, o
 cuando una prueba necesita poner otra cosa en ese lugar.

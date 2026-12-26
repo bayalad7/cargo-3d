@@ -826,11 +826,15 @@ tiene. Escribe docs/src/conceptos/restricciones.md y el ADR.
 **Prompt:**
 
 ```
-Sprint 2.1, sesión 2: primero /cambiar-contrato si hace falta el
-porcentaje mínimo de apoyo. Luego implementa la restricción de apoyo:
-ninguna pieza puede quedar con menos de ese porcentaje de su base apoyada
-(en el piso o sobre otras piezas), usando Contact del sprint 1.2. Pruebas
-de tabla y agrega la regla también al validador de TypeScript.
+Sprint 2.1, sesión 2. Lee docs/src/conceptos/restricciones.md y el
+ADR-0035. Primero sube el contrato a 0.3.0 con minSupportPercent (70 si no
+viene); es la única subida de versión del sprint. Luego agrega la interfaz
+constraint al motor y la restricción de apoyo: ninguna pieza puede quedar
+con menos de ese porcentaje de su base apoyada (en el piso o sobre otras
+piezas), usando Contact del sprint 1.2. Pruebas de tabla y agrega la regla
+también al validador de TypeScript. Mide el tiempo y guarda otra línea base
+de BR, porque la ocupación baja. Antes de empezar, pregúntame por el nivel
+de comentarios de Go.
 Primero propón el plan.
 ```
 
@@ -841,9 +845,12 @@ Primero propón el plan.
 **Prompt:**
 
 ```
-Sprint 2.1, sesión 3: restricción de apilabilidad: piezas no apilables
+Sprint 2.1, sesión 3. Lee «Apilado» en docs/src/conceptos/restricciones.md
+(peso acumulado, repartido por área y redondeado hacia arriba).
+Restricción de apilabilidad: piezas no apilables
 (nada encima), peso máximo que soporta cada pieza encima y piezas frágiles
-siempre arriba. Cambia el contrato primero si hace falta. Implementa en el
+siempre arriba. En el contrato 0.3.0, maxLoadOnTopKg deja de estar
+reservado (sin subir la versión). Implementa en el
 motor y en el validador, con pruebas de tabla y con al menos un caso de
 docs/src/casos/restricciones/ que lo use. Primero propón el plan.
 ```
@@ -855,11 +862,16 @@ docs/src/casos/restricciones/ que lo use. Primero propón el plan.
 **Prompt:**
 
 ```
-Sprint 2.1, sesión 4: orden de descarga por destino. Las piezas de la
+Sprint 2.1, sesión 4. Lee «Orden de descarga» en
+docs/src/conceptos/restricciones.md. Orden de descarga por destino, con su
+orden de colocación (unitSorter). Las piezas de la
 última parada van al fondo y las de la primera, cerca de la puerta, sin
 que una pieza de una parada posterior bloquee a una anterior. Cambia el
-contrato primero. Implementa en el motor y en el validador, con pruebas.
-Primero propón el plan y define exactamente qué significa "bloquear".
+contrato primero (DELIVERY_ORDER_BLOCKED, sin subir la versión 0.3.0).
+Implementa en el motor y en el validador, con pruebas, y mide el tiempo:
+en el prototipo se duplicó (P-041). Primero propón el plan, define
+exactamente qué significa "bloquear" y decide qué pasa con las piezas sin
+deliverySequence y con las plataformas, que se descargan por los lados.
 ```
 
 ### 2.1.5 — Peso por eje (NOM-012)
@@ -869,14 +881,20 @@ Primero propón el plan y define exactamente qué significa "bloquear".
 **Prompt:**
 
 ```
-Sprint 2.1, sesión 5: reparto de peso por eje en cajas secas y
-plataformas. Las tablas A-2 y B-2 de la NOM-012 ya están leídas del DOF en
+Sprint 2.1, sesión 5. Lee «Peso por eje» en
+docs/src/conceptos/restricciones.md: dos apoyos con su carga máxima ya
+resuelta fuera del motor, y la carga completa se recorre hacia la puerta.
+Reparto de peso por eje en cajas secas y plataformas. Las tablas A-2 y
+B-2 de la NOM-012 ya están leídas del DOF en
 docs/src/conceptos/equipos-y-normas.md; antes de programar, revisa en
 dof.gob.mx si hubo una modificación después del 2026-11-21 (había una
 programada para 2026) y preséntame las fuentes; no programes límites
 que no puedas citar. Propón cómo modelar ejes y distancias en el
-catálogo de equipos, cambia el contrato, e implementa en el motor y el
-validador. Primero propón el plan.
+catálogo de equipos, cambia el contrato (axleSupports, axleLoads y
+AXLE_LIMIT_EXCEEDED, sin subir la versión 0.3.0), e implementa en el motor y
+el validador. Convierte CS-023 en fixture y corrige su resultado esperado:
+los rollos se recorren juntos, no se reparten. Resuelve P-023 y P-032.
+Primero propón el plan.
 ```
 
 - **Terminada cuando:** cada límite programado tiene su fuente citada en la documentación.

@@ -466,12 +466,14 @@ carga: la 1 ya colocó las tres piezas sin rebasar.
 
 ## §8 Qué queda fuera de la fase 1
 
+El diseño de las cuatro restricciones del sprint 2.1 está en [Restricciones del patio](restricciones.md).
+
 | Regla | Qué falta | Dónde llega |
 |---|---|---|
-| Apoyo por porcentaje | Que una parte mínima de la base se apoye, no solo «algo» | Sprint 2.1 |
-| `maxLoadOnTopKg` | Cuánto peso aguanta una pieza encima | Sprint 2.1 |
-| Orden de descarga (`deliverySequence`) | Lo de la última parada al fondo | Sprint 2.1 |
-| Peso por eje y centro de gravedad | NOM-012 y reparto de la carga | Sprint 2.1 (ejes) y fase 3 (centro de gravedad) |
+| Apoyo por porcentaje | Que una parte mínima de la base se apoye, no solo «algo» | Sesión 2.1.2 |
+| `maxLoadOnTopKg` | Cuánto peso aguanta una pieza encima | Sesión 2.1.3 |
+| Orden de descarga (`deliverySequence`) | Lo de la última parada al fondo | Sesión 2.1.4 |
+| Peso por eje y centro de gravedad | NOM-012 y reparto de la carga | Sesión 2.1.5 (ejes) y fase 3 (centro de gravedad) |
 | Margen solo para carga indivisible | Que lo divisible no use el margen del permiso | Sesión 2.1.5 (P-023) |
 | Pieza sobredimensionada centrada | Hoy rebasa desde la esquina del margen; en el patio se centra | Sesión 2.1.5 (P-032, con P-023) |
 | Varios tramos | Puntos iniciales por tramo y piezas que cruzan tramos | Sesión 2.1.6 |

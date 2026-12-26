@@ -1,0 +1,279 @@
+# Restricciones del patio
+
+Que las piezas quepan no basta: el plan tiene que poder cargarse, viajar y descargarse. Este documento describe cómo
+entran al motor cuatro reglas del patio: apoyo, apilado, orden de descarga y peso por eje. Se diseñó en la sesión 2.1.1,
+antes de escribir código; las sesiones 2.1.2 a 2.1.5 lo implementan. La decisión y sus alternativas están en el
+[ADR-0035](../adr/0035-restricciones-del-motor.md).
+
+Usa el vocabulario de [Puntos extremos](puntos-extremos.md): una **candidata** es una pieza puesta en un punto con una
+orientación.
+
+## La idea en una frase
+
+El algoritmo sigue proponiendo candidatas y cada restricción contesta una sola pregunta: **¿la carga sigue siendo
+válida si pongo esta pieza aquí?**
+
+```text
+ por cada unidad, en orden ◄───────────────── ① ordenar (solo entrega)
+   por cada punto y orientación:
+     ¿cabe dentro del equipo y sin encimarse?   no ──► siguiente candidata
+     ② ¿la permite cada restricción activa?     no ──► siguiente candidata, y se anota el motivo
+        apoyo → apilado → entrega → ejes
+     sí ──► colocar
+ al terminar la pasada ◄───────────────────── ③ recorrer la carga (solo ejes)
+```
+
+Dos reglas se quedan en el algoritmo porque son geometría y no cambian con la carga: no salirse del equipo y no
+encimarse. Las reglas 4 y 5 de [Puntos extremos §2](puntos-extremos.md) (nada flota, nada encima de lo no apilable)
+pasan a ser las restricciones de apoyo y de apilado.
+
+## La interfaz
+
+> **Este código todavía no está en el repo.** Se agrega en la sesión 2.1.2.
+
+```go
+// placedPiece es una pieza en su lugar, con lo que las restricciones necesitan saber de ella.
+type placedPiece struct {
+	box          Box
+	weightKG     int64
+	maxOnTopKG   int64 // 0 si no es apilable; el máximo de int64 si no tiene límite
+	deliveryStop int64
+}
+
+// constraint es una regla que la carga debe cumplir.
+type constraint interface {
+	// Check dice por qué no se puede agregar next a load, o "" si se puede.
+	Check(load []placedPiece, next placedPiece) UnplacedReason
+}
+```
+
+- **Un solo método.** Regresa el motivo, y `""` significa «permitida», igual que `itemCheck.reason` en la revisión previa.
+- **Sin memoria.** Todo lo que necesita llega en `load` y `next`; lo fijo (el porcentaje, los apoyos) va en los campos del
+  struct y no cambia. Por eso la misma restricción se podrá usar desde varias goroutines en el sprint 2.2.
+- **En minúscula.** Solo la usa el motor por dentro, igual que `unitOrder`.
+
+Una regla nueva es un tipo con ese método, agregado a la lista de restricciones. El algoritmo no cambia.
+
+### Dos interfaces opcionales
+
+Rechazar lugares no alcanza para dos reglas. Se comprobó con un prototipo:
+
+| Caso | Solo rechazando | Con ayuda |
+|---|---|---|
+| CS-022, tres entregas | **8 de 24:** las de Colima entran primero, se van al fondo y ya no se puede poner nada delante | 24 de 24, si las piezas se ordenan por parada |
+| CS-023, rollos de acero | **2 de 3:** el tercero sobrecarga el apoyo delantero y no hay puntos más atrás que probar | 3 de 3, si la carga se recorre hacia la puerta |
+
+Por eso una restricción puede tener, además, uno de estos métodos:
+
+```go
+// unitSorter lo cumple una restricción que necesita su propio orden de colocación.
+type unitSorter interface {
+	Compare(a, b unit) int
+}
+
+// loadShifter lo cumple una restricción que recorre la carga completa hacia la puerta.
+type loadShifter interface {
+	Shift(load []placedPiece) int64 // milímetros
+}
+```
+
+El motor pregunta con una aserción de tipo ([capítulo 07](../aprendizaje/go/07-interfaces.md), §5):
+
+```go
+if s, ok := c.(loadShifter); ok {
+	shiftMM = s.Shift(load)
+}
+```
+
+Así, el apoyo y el apilado no cargan con métodos vacíos. La pregunta se hace una vez por pasada, no por cada candidata.
+
+### Cuidado: la pieza nueva puede quedar debajo
+
+Las piezas no siempre se colocan de abajo hacia arriba: una puede entrar en el hueco que quedó bajo otra. `Check` revisa
+siempre los dos sentidos: qué le pasa a `next` y qué les pasa a las que ya estaban. En la fase 1 esto causó un error real
+([ADR-0028](../adr/0028-banco-de-pruebas.md)).
+
+## Las cuatro restricciones
+
+### Apoyo (sesión 2.1.2)
+
+**Regla:** una pieza que no está en el piso tiene apoyada al menos `minSupportPercent` de su base. Se suman todos los
+contactos (`Box.Contact`) y se compara con enteros:
+
+```text
+área apoyada × 100 ≥ minSupportPercent × área de la base
+```
+
+**Si no se indica, 70 %.** Con más de la mitad de la base apoyada, el centro de la base siempre queda entre los apoyos.
+Si quedara fuera, una línea recta por el centro dejaría todo el apoyo de un solo lado, y cada lado es exactamente la
+mitad del rectángulo. Una pieza con el peso parejo, entonces, no se voltea al ponerla. Los 20 puntos de más son margen
+para pesos disparejos.
+
+El 70 % es un **supuesto**, sin norma que lo respalde: se valida en el periodo de pruebas. Tampoco garantiza que la pieza
+aguante un frenado; para eso están los amarres.
+
+Colocar más piezas nunca le quita apoyo a otra, así que basta revisar a la nueva.
+
+### Apilado (sesión 2.1.3)
+
+**Regla:** ninguna pieza carga encima más de lo que aguanta.
+
+| Lo que dice la entrada | Cuánto aguanta |
+|---|---|
+| `stackable: false` | 0 kg, aunque traiga `maxLoadOnTopKg` |
+| `maxLoadOnTopKg` | Ese peso |
+| Nada | Sin límite |
+
+Cuenta **todo** lo que está arriba, no solo lo que toca. Cada pieza reparte hacia abajo su peso más el que carga, en
+proporción al área de contacto y redondeado hacia arriba:
+
+```text
+        ┌────────────────────┐
+        │     C, 100 kg      │      C toca a A en 600 000 mm² y a B en 400 000 mm²
+        ├────────────┬───────┤
+        │     A      │   B   │      A carga 100 × 600 000 / 1 000 000 = 60 kg
+        └────────────┴───────┘      B carga 100 × 400 000 / 1 000 000 = 40 kg
+```
+
+Si encima de C hubiera otra de 50 kg, C repartiría 150: 90 a A y 60 a B.
+
+- **Es una aproximación:** reparte por área, no por equilibrio de fuerzas.
+- **El motor y el validador usan la misma fórmula, escrita dos veces.** Se redondea cada reparto, no la suma; si no, los
+  dos darían números distintos.
+- **«Frágil siempre arriba» no necesita otro campo:** es una pieza que aguanta 0 kg.
+- **Si la nueva entra debajo de otra,** el peso de arriba se vuelve a repartir y se revisan todas las que cambian.
+
+### Orden de descarga (sesión 2.1.4)
+
+**Regla:** al llegar a una parada, su carga sale sin mover la de las siguientes. `deliverySequence: 1` baja primero.
+
+La definición exacta de «estorbar» se cierra en la 2.1.4. El prototipo usó esta: una pieza de una parada posterior
+estorba si toca el camino recto de la otra hacia la puerta, o si está encima de ella.
+
+```text
+ vista de lado, puerta a la derecha
+
+ ┌──────────┐ - - - - - - - - - - - - ┐
+ │ parada 1 │     camino de salida      ──► puerta     nada de las paradas 2, 3… aquí
+ └──────────┘ - - - - - - - - - - - - ┘
+```
+
+**También ordena:** primero las piezas de la última parada; dentro de cada parada, el orden de la variante (volumen o
+área). Así lo último en bajar queda al fondo.
+
+La 2.1.4 tiene que decidir además:
+
+- qué pasa con una pieza sin `deliverySequence` cuando otras sí lo traen. Propuesta: tratarla como la última parada;
+- qué pasa en una plataforma, que se descarga por los lados.
+
+### Peso por eje (sesión 2.1.5)
+
+El equipo se apoya en dos puntos, como una tabla sobre dos caballetes: en un semirremolque, el perno rey (que carga
+sobre el tracto) y los ejes traseros.
+
+```text
+  nariz                                                            puerta
+  ├────────────────────────── caja ──────────────────────────────────┤
+       ▲                                                 ▲
+    apoyo A (perno rey)                           apoyo B (ejes traseros)
+      x = xA                                          x = xB
+```
+
+Con el peso total `W` y el centro de cada pieza sobre `x`:
+
+```text
+carga en B = suma de peso × (centro − xA) / (xB − xA)
+carga en A = W − carga en B
+```
+
+**Regla:** ninguno de los dos pasa de su máximo. **El motor no conoce la NOM-012** ([ADR-0016](../adr/0016-que-rechaza-el-motor.md)):
+recibe dónde está cada apoyo y cuánta **carga** admite, ya descontadas las taras. Quien llama hace esa cuenta, igual que
+con `maxPayloadKg`.
+
+**Recorrer la carga.** Si todas las piezas avanzan lo mismo hacia la puerta, nada se encima, nada pierde apoyo y nadie
+estorba a nadie: solo cambia el peso por eje. Por eso `Check` acepta una candidata si **algún** corrimiento, de cero al
+espacio que queda libre, cumple los dos límites. Es una cuenta directa, sin probar milímetro por milímetro. Al final,
+`Shift` da el corrimiento más chico que cumple.
+
+**CS-023 a mano,** con apoyos y límites **supuestos** (`xA` = 900, `xB` = 13 000, máximos de 18 700 y 15 000 kg):
+
+| | Centros de los 3 rollos de 8 000 kg (mm) | Apoyo A | Apoyo B |
+|---|---|---|---|
+| Pegados a la nariz | 750, 2 250, 3 750 | **21 322 kg** (se pasa) | 2 678 kg |
+| Recorridos 1 323 mm | 2 073, 3 573, 5 073 | 18 698 kg | 5 302 kg |
+
+- **Deja un hueco en la nariz,** que en el patio se calza para que la carga no se mueva.
+- **No resuelve todo.** Si la carga llena el largo, no hay hacia dónde recorrerla, y alguna pieza puede quedar fuera
+  aunque otro acomodo sí cumpliera. Eso le toca a la búsqueda del sprint 2.2.
+- **Con varios tramos** (sesión 2.1.6) una pieza no puede cruzar el escalón: ahí hay que decidir cómo se recorre.
+- **Un peso delante del apoyo A levanta el B.** Un solo rollo pegado a la nariz deja −99 kg en B. La 2.1.5 decide si hace
+  falta un mínimo.
+
+## Qué motivo lleva la pieza que no se coloca
+
+Las restricciones se consultan siempre en el mismo orden: apoyo, apilado, entrega y ejes. Si ninguna candidata pasa, el
+motivo es el de **la que llegó más lejos**:
+
+| Motivo | Qué significa |
+|---|---|
+| `NO_SPACE_AVAILABLE` | No hay hueco con apoyo suficiente y donde se pueda apilar |
+| `DELIVERY_ORDER_BLOCKED` (nuevo) | Sí hay hueco, pero en todos estorbaría a otra entrega |
+| `AXLE_LIMIT_EXCEEDED` (nuevo) | Hay hueco que no estorba, pero pasa el límite de un apoyo |
+
+En el contrato, los dos nuevos van después de `NO_SPACE_AVAILABLE` y antes de `TIME_LIMIT_REACHED`. El apoyo y el apilado
+no llevan motivo propio: para quien planea, los dos significan que no hubo dónde ponerla.
+
+El recuerdo de la pieza que no cupo (`packer.noFit`) sigue siendo exacto, porque `Check` solo depende de lo colocado. Pero
+tendrá que recordar también el motivo.
+
+## Qué cambia en el contrato
+
+Todo entra en la versión **0.3.0**, que se va completando durante el sprint 2.1:
+
+| Campo | Dónde | Sesión | Notas |
+|---|---|---|---|
+| `minSupportPercent` | `EngineInput`, opcional | 2.1.2 | Entero de 1 a 100; 70 si no viene |
+| `maxLoadOnTopKg` | `CargoItem`, **ya existe** | 2.1.3 | Deja de estar reservado; con `stackable: false` cuenta como 0 |
+| `deliverySequence` | `CargoItem`, **ya existe** | 2.1.4 | Deja de estar reservado |
+| `DELIVERY_ORDER_BLOCKED` | `UnplacedReason` | 2.1.4 | |
+| `axleSupports` | `Container`, opcional | 2.1.5 | Exactamente dos apoyos: `id`, `xMm` y `maxLoadKg`. En un camión rígido el delantero queda antes de la caja, con `xMm` negativo |
+| `AXLE_LIMIT_EXCEEDED` | `UnplacedReason` | 2.1.5 | |
+| `axleLoads` | `Metrics`, opcional | 2.1.5 | Carga de cada apoyo; la usan el PDF (2.5) y el validador |
+
+Los nombres y rangos de la 2.1.5 se confirman ahí, junto con el campo para la carga indivisible (P-023).
+
+**El validador** recalcula las cuatro reglas desde el plan, sin código del motor. Con el plan final puede comprobar que
+se cumplen, pero no que faltaba un hueco. Sí puede desmentir un motivo imposible: `DELIVERY_ORDER_BLOCKED` sin paradas
+distintas, o `AXLE_LIMIT_EXCEEDED` sin apoyos.
+
+## Cuánto cuesta
+
+Medido con el prototipo en un Apple M4, con muestras cortas (en las cargas grandes, una sola corrida). Sirve para
+comparar columnas, no como línea base: con las restricciones apagadas ya tarda la mitad más que el motor real (3,2 s
+contra 2,1 s con 1 000 piezas distintas).
+
+| Carga | Sin restricciones | Apoyo 70 % | Apilado | Entrega | Las cuatro |
+|---|---|---|---|---|---|
+| BR1, problema 65 (476 unidades) | 93 ms | 91 ms | 270 ms | — | — |
+| 1 000 unidades, 100 tipos | 0,53 s | 0,56 s | 0,61 s | 1,9 s | 2,6 s |
+| 1 000 piezas distintas | 3,2 s | 3,5 s | 3,3 s | **7,0 s** | 6,3 s |
+
+Las instancias BR no traen paradas, por eso no hay dato de entrega. Los ejes no costaron tiempo medible, pero en estas cargas nunca rechazaron nada: hay que medirlos otra vez en la 2.1.5. Lo
+mismo pasa con el apilado.
+
+- **Preguntar cuesta poco.** `Check` solo corre con candidatas que ya caben, y cada pregunta recorre las piezas una vez.
+  El apilado es la excepción: el prototipo comparaba todas contra todas.
+- **Lo caro es que cambie el acomodo.** Al ordenar por parada, el motor coloca otras piezas y busca más. Con 1 000 piezas
+  distintas llega a 7 de los 10 segundos que permite la API (P-041).
+- **Una restricción que no se usa no se agrega a la lista:** la entrega, solo si hay al menos dos paradas; los ejes, solo
+  si vienen los apoyos; el apilado, solo si alguna pieza tiene límite.
+- **`placedPiece` tiene que ser chica.** El prototipo guardaba ahí la pieza completa (`CargoItem`), y ese es casi todo lo
+  que cambia en el ciclo más usado: es la causa probable de la mitad más de tiempo.
+
+**En ocupación,** el apoyo mínimo es el que cuesta. Media de las 1 500 instancias BR:
+
+| Apoyo mínimo | Más que cero (hoy) | 51 % | **70 %** | 80 % | 100 % |
+|---|---|---|---|---|---|
+| Ocupación | 79,83 % | 77,87 % | **76,96 %** | 76,27 % | 75,02 % |
+
+Los 36 fixtures de los casos simulados colocan las mismas unidades con cualquiera de esos valores.

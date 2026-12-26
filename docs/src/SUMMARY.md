@@ -22,6 +22,7 @@
 - [Sistema de coordenadas](conceptos/sistema-coordenadas.md)
 - [Geometría de cajas](conceptos/geometria.md)
 - [Puntos extremos](conceptos/puntos-extremos.md)
+- [Restricciones del patio](conceptos/restricciones.md)
 - [El validador independiente](conceptos/validador.md)
 - [Equipos y normas](conceptos/equipos-y-normas.md)
 - [Equipos personalizados](conceptos/equipos-personalizados.md)
@@ -106,6 +107,7 @@
 - [0032 — Cómo dibuja el visor 3D](adr/0032-visor-3d.md)
 - [0033 — Captura de la carga en la web](adr/0033-captura-de-la-carga.md)
 - [0034 — El validador corre en la web y no esconde el plan](adr/0034-validador-en-la-web.md)
+- [0035 — Restricciones del patio en el motor](adr/0035-restricciones-del-motor.md)
 
 # Experiencia de usuario
 
@@ -135,6 +137,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [25 dic · Diseño de las restricciones del patio (2.1.1)](bitacora/2026-12-25-diseno-de-las-restricciones.md)
     - [25 dic · Versión v0.1.0 (1.7.4)](bitacora/2026-12-25-version-0-1-0.md)
     - [25 dic · Cierre de la fase 1 (1.7.3)](bitacora/2026-12-25-cierre-de-la-fase-1.md)
     - [25 dic · La demo publicada pasa al sprint 2.6; cierre del sprint 1.7 (1.7.2)](bitacora/2026-12-25-demo-en-pausa.md)

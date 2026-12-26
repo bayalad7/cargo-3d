@@ -6,6 +6,10 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 
 ## [Sin publicar]
 
+### Agregado
+- Diseño de las restricciones del patio (apoyo, apilado, orden de descarga y peso por eje): concepto y ADR-0035. El motor
+  todavía no las aplica.
+
 ### Cambiado
 - Los comandos para publicar una versión van unidos con `&&`: si un paso falla, no se etiqueta ni se sube nada más.
 
