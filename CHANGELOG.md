@@ -7,6 +7,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Propuesta de diseño de todas las pantallas e ideas de mejora, en dos maquetas navegables fuera del repositorio. Sin aprobar;
+  las decisiones abiertas están en los pendientes P-096 a P-106.
 - Equipos con varios tramos: escalonada, doble caída, cama baja y RGN, con hasta tres pisos a distinta altura, uno detrás de
   otro, y un ejemplo de cada uno. Cada pieza queda completa en un tramo. La web todavía no permite elegirlos.
 - Peso por eje: con los dos apoyos del equipo (`axleSupports`), ninguno carga más que su máximo; si hace falta, el motor recorre

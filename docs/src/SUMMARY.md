@@ -142,6 +142,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [26 dic · Maquetas de Voxa e ideas de mejora](bitacora/2026-12-26-maquetas-e-ideas.md)
     - [26 dic · Análisis de la competencia](bitacora/2026-12-26-analisis-de-competencia.md)
     - [26 dic · Equipos con varios tramos; cierre del sprint 2.1 (2.1.6)](bitacora/2026-12-26-equipos-con-varios-tramos.md)
     - [25 dic · Carga indivisible y centrada (2.1.5b)](bitacora/2026-12-25-carga-indivisible.md)
