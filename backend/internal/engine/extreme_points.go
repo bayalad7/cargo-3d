@@ -24,11 +24,9 @@ type packer struct {
 	// section es el tramo donde se acomoda (uno solo por ahora).
 	section Section
 
-	// nominal es la caja del tramo sin margen; space, con su margen
-	// (Section.marginBox). Una caja dentro de space pero no de nominal
-	// rebasa (outOfGauge).
+	// nominal es la caja del tramo sin margen: ahí viven los puntos extremos. Una
+	// pieza colocada que se sale de ella rebasa (outOfGauge).
 	nominal Box
-	space   Box
 
 	// maxPayloadKG es el peso máximo de la carga (maxPayloadKg del equipo) y
 	// loadedKG, lo que ya se cargó en esta pasada.
@@ -65,24 +63,19 @@ type packer struct {
 // newPacker prepara una pasada vacía en el tramo section del equipo c, con las
 // restricciones que se van a respetar.
 //
-// Los puntos iniciales son la esquina mínima del tramo y, si hay margen
-// izquierdo, la esquina del margen (§1, «Puntos iniciales»): sin ella, una
-// pieza más ancha que el tramo nunca podría rebasar por los dos lados.
+// El único punto inicial es la esquina mínima del tramo (§1, «Punto inicial»). El
+// margen no necesita el suyo: la pieza más ancha que el tramo se centra sola
+// (Section.centeredZ), sin importar la z del punto.
 func newPacker(c Container, section Section, constraints []constraint) *packer {
 	p := &packer{
 		section:      section,
 		nominal:      section.Box(),
-		space:        section.marginBox(),
 		maxPayloadKG: c.MaxPayloadKG,
 		constraints:  constraints,
 		plan:         NewLoadPlan(c.ID),
 	}
 
 	p.points = []Point{{XMM: section.XMM, YMM: section.YMM, ZMM: section.ZMM}}
-	if p.space.ZMM < p.nominal.ZMM {
-		p.points = append(p.points, Point{XMM: section.XMM, YMM: section.YMM, ZMM: p.space.ZMM})
-	}
-	p.points = sortPoints(p.points)
 
 	// Go: &packer{...} crea el struct y regresa su dirección. Go lo guarda en
 	// un lugar que sigue vivo después de que newPacker termina, así que
@@ -178,7 +171,7 @@ func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate,
 	reason = ReasonNoSpaceAvailable
 
 	for _, pt := range p.points {
-		for _, c := range it.candidatesIn(pt, p.space, orientations) {
+		for _, c := range it.candidatesIn(pt, p.section, orientations) {
 			next := it.placedAt(c.Box)
 			if p.overlaps(next) {
 				continue
@@ -284,14 +277,17 @@ func (p *packer) shiftLoad() {
 //  2. Cada esquina se proyecta sobre los otros dos ejes, en sentido negativo:
 //     F hacia abajo y hacia la izquierda, A hacia el fondo y hacia la
 //     izquierda, L hacia el fondo y hacia abajo. Salen hasta 6 puntos.
-//  3. Si un punto cae en el margen izquierdo (z menor que el inicio del
-//     tramo), se agrega también su gemelo con z = inicio del tramo.
-//  4. Se descartan los que quedan fuera del espacio o dentro de una caja, y
-//     se quitan los puntos viejos que b tapó.
-//  5. Se ordena la lista y se quitan los repetidos.
+//  3. Se descartan los que quedan fuera del tramo o dentro de una caja, y se
+//     quitan los puntos viejos que b tapó.
+//  4. Se ordena la lista y se quitan los repetidos.
+//
+// Una caja que rebasa por la izquierda empieza antes del tramo: sus esquinas F y A
+// se toman donde empieza el tramo. Si no, sus proyecciones hacia abajo y hacia el
+// fondo caerían en el margen y se perderían.
 func (p *packer) addPoints(b Box) {
-	front := Point{XMM: b.maxX(), YMM: b.YMM, ZMM: b.ZMM}
-	above := Point{XMM: b.XMM, YMM: b.maxY(), ZMM: b.ZMM}
+	left := max(b.ZMM, p.nominal.ZMM)
+	front := Point{XMM: b.maxX(), YMM: b.YMM, ZMM: left}
+	above := Point{XMM: b.XMM, YMM: b.maxY(), ZMM: left}
 	side := Point{XMM: b.XMM, YMM: b.YMM, ZMM: b.maxZ()}
 
 	// Go: una lista literal de structs; cada elemento es un Point.
@@ -299,18 +295,6 @@ func (p *packer) addPoints(b Box) {
 		p.projectDown(front), p.projectLeft(front),
 		p.projectBack(above), p.projectLeft(above),
 		p.projectBack(side), p.projectDown(side),
-	}
-
-	// El gemelo dentro del tramo (§1, «Qué puntos se descartan», punto 4).
-	// Se recorre fresh por índice y hasta el largo de ANTES de agregar
-	// gemelos: los gemelos tienen z = inicio del tramo y no necesitan otro.
-	n := len(fresh)
-	for i := range n {
-		if fresh[i].ZMM < p.nominal.ZMM {
-			twin := fresh[i]
-			twin.ZMM = p.nominal.ZMM
-			fresh = append(fresh, twin)
-		}
 	}
 
 	// Primero se quitan los puntos viejos que b tapó. Go:
@@ -331,11 +315,11 @@ func (p *packer) addPoints(b Box) {
 	p.points = sortPoints(p.points)
 }
 
-// usable dice si el punto q sirve: dentro del espacio (con rango semiabierto,
-// así que un punto justo en la pared de enfrente, arriba o a la derecha no
-// sirve) y fuera de todas las cajas colocadas.
+// usable dice si el punto q sirve: dentro del tramo sin su margen (con rango
+// semiabierto, así que un punto justo en la pared de enfrente, arriba o a la
+// derecha no sirve) y fuera de todas las cajas colocadas.
 func (p *packer) usable(q Point) bool {
-	if !p.space.containsPoint(q) {
+	if !p.nominal.containsPoint(q) {
 		return false
 	}
 	for _, c := range p.placed {
@@ -346,13 +330,13 @@ func (p *packer) usable(q Point) bool {
 	return true
 }
 
-// projectDown baja el punto q (en −y) hasta el piso del espacio o hasta la
+// projectDown baja el punto q (en −y) hasta el piso del tramo o hasta la
 // cara de arriba de la caja más alta que tenga debajo (§1, «Proyección»).
 //
 // Una caja está «debajo» si su cara de arriba no pasa de q (maxY ≤ q.y) y su
 // rango en x y en z contiene a q, con rango semiabierto.
 func (p *packer) projectDown(q Point) Point {
-	floor := p.space.YMM
+	floor := p.nominal.YMM
 	for _, c := range p.placed {
 		b := c.box
 		if b.maxY() <= q.YMM &&
@@ -370,7 +354,7 @@ func (p *packer) projectDown(q Point) Point {
 // projectBack lleva el punto q hacia el fondo (en −x) hasta la pared del
 // fondo o hasta la cara de enfrente de la caja más cercana que tenga detrás.
 func (p *packer) projectBack(q Point) Point {
-	wall := p.space.XMM
+	wall := p.nominal.XMM
 	for _, c := range p.placed {
 		b := c.box
 		if b.maxX() <= q.XMM &&
@@ -384,10 +368,10 @@ func (p *packer) projectBack(q Point) Point {
 }
 
 // projectLeft lleva el punto q hacia la izquierda (en −z) hasta la pared
-// izquierda del espacio (incluido el margen) o hasta la cara derecha de la
-// caja más cercana que tenga a su izquierda.
+// izquierda del tramo o hasta la cara derecha de la caja más cercana que tenga a
+// su izquierda.
 func (p *packer) projectLeft(q Point) Point {
-	wall := p.space.ZMM
+	wall := p.nominal.ZMM
 	for _, c := range p.placed {
 		b := c.box
 		if b.maxZ() <= q.ZMM &&

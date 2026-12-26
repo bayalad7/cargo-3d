@@ -80,7 +80,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 | Puerta más grande que el interior | `maritime/reefer/40rh-epal-pallets`, `road/dry-van/48dv-mixed` | ✅ |
 | Puerta más baja que el interior | `road/reefer-van/53rv-pallets` | ✅ |
 | Open top por puerta y por techo (dos entradas del catálogo) | `maritime/special/20ot-door`, `20ot-roof` | ✅ |
-| Margen OOG (`overhang`), `outOfGauge`, `outOfGaugeCount` > 0, `zMm` negativo | `maritime/special/40fr-oog` | ✅ |
+| Margen OOG (`overhang`), `indivisible`, `outOfGauge`, `outOfGaugeCount` > 0, `zMm` negativo | `maritime/special/40fr-oog`, `40pf-wide-load` | ✅ |
 | `tareKg` presente / ausente | contenedores / caja seca y plataformas | ✅ |
 | Orientaciones `LWH`, `WLH` | casi todos | ✅ |
 | Orientaciones `LHW`, `HLW`, `WHL`, `HWL` | `road/dry-van/53dv-contract-coverage` | ✅ |
@@ -112,7 +112,7 @@ La ISO 6346:2022 cambió el código de largo 45' de `L` a `5`: el catálogo guar
 3. **Escribe `input.json`.** Un solo tramo `main` en `(0, 0, 0)`; en plataformas, `heightMm` = 4 250 − altura de la
    cama; en `description` del equipo indica que es sintético y de dónde salen las medidas.
 4. **Escribe `output.json`**, un plan válido hecho a mano (no tiene que ser el mejor), que cumpla:
-   - cada colocación dentro del tramo (o de su margen `overhang`, marcando `outOfGauge: true` y sumándola a
+   - cada colocación dentro del tramo (o de su margen `overhang` si la pieza es `indivisible` y no cabe sin él, marcando `outOfGauge: true` y sumándola a
      `outOfGaugeCount`) y sin traslapes (caras que se tocan sí se permiten);
    - `dxMm`, `dyMm`, `dzMm` iguales a las medidas que da la orientación (1.ª letra sobre x, 2.ª sobre z, 3.ª sobre y);
    - orientaciones dentro de `allowedOrientations`; si hay puerta, `dz ≤ ancho` y `dy ≤ alto` de la puerta;

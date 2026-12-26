@@ -2,6 +2,8 @@
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-21
+- **Nota (2026-12-25):** el [ADR-0036](0036-margen-solo-para-lo-indivisible.md) limita quién puede usar el margen: solo la pieza
+  `indivisible` que no cabe sin él.
 
 ## Contexto
 

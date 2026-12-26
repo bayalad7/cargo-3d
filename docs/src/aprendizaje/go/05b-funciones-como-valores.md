@@ -263,13 +263,13 @@ válida, ya no hace falta seguir con ninguno de los dos ciclos. `break` solo sal
 y sale con `return`.
 
 ```go
-func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate, oog bool, found bool) {
+func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate, oog bool, reason UnplacedReason) {
 	…
 	for _, pt := range p.points {
-		for _, c := range it.candidatesIn(pt, p.space, orientations) {
+		for _, c := range it.candidatesIn(pt, p.section, orientations) {
 			…
 			if c.Box.ContainedIn(p.nominal) {
-				return c, false, true // sale de los dos ciclos
+				return c, false, "" // sale de los dos ciclos
 			}
 		}
 	}

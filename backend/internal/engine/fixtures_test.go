@@ -165,8 +165,17 @@ func checkExpectation(t *testing.T, inputPath string, in EngineInput, exp caseEx
 		t.Errorf("peso cargado %d pasa de maxPayloadKg %d", e.LoadedWeightKG, in.Container.MaxPayloadKG)
 	}
 
-	// Sobredimensionadas: no más que las colocadas, y solo si algún tramo
-	// tiene margen mayor que cero.
+	// Sobredimensionadas: no más que las colocadas ni que las unidades
+	// indivisibles, y solo si algún tramo tiene margen mayor que cero.
+	var indivisible int64
+	for _, it := range in.Items {
+		if it.Indivisible {
+			indivisible += it.Quantity
+		}
+	}
+	if e.OutOfGaugeCount > indivisible {
+		t.Errorf("outOfGaugeCount %d pasa de las %d unidades indivisibles", e.OutOfGaugeCount, indivisible)
+	}
 	if e.OutOfGaugeCount > e.PlacedCount {
 		t.Errorf("outOfGaugeCount %d pasa de las colocadas %d", e.OutOfGaugeCount, e.PlacedCount)
 	}
@@ -198,8 +207,8 @@ func checkExpectation(t *testing.T, inputPath string, in EngineInput, exp caseEx
 // hardReason calcula el motivo de una pieza que no depende del algoritmo, en
 // el orden del contrato (ADR-0016), o "" si la pieza podría colocarse:
 //
-//   - EXCEEDS_DIMENSIONS: ninguna orientación permitida cabe en ningún tramo,
-//     ni con su margen;
+//   - EXCEEDS_DIMENSIONS: ninguna orientación permitida cabe en ningún tramo
+//     (ni con su margen, si es indivisible);
 //   - EXCEEDS_DOOR: alguna cabe, pero ninguna de las que caben pasa por la
 //     puerta (dz ≤ ancho y dy ≤ alto de la puerta);
 //   - EXCEEDS_MAX_WEIGHT: una sola unidad pesa más que maxPayloadKg.
@@ -216,7 +225,12 @@ func hardReason(c Container, it CargoItem) UnplacedReason {
 			continue
 		}
 		for _, s := range c.Sections {
-			m := s.Margin()
+			// El margen no cambia el resultado de una medida que ya cabe, así que
+			// basta con saber si la pieza es indivisible.
+			var m OverhangValues
+			if it.Indivisible {
+				m = s.Margin()
+			}
 			if d.DXMM <= s.LengthMM && d.DYMM <= s.HeightMM+m.TopMM && d.DZMM <= s.WidthMM+m.LeftMM+m.RightMM {
 				fitsInside = true
 				if c.Door == nil || (d.DZMM <= c.Door.WidthMM && d.DYMM <= c.Door.HeightMM) {

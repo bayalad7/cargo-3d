@@ -22,7 +22,7 @@ mínima. Esto se repite con cuatro variantes y se queda el mejor plan.
  │
  └─ §4  por cada variante (4; se corta si una ya colocó todo):
         ├─ §3  ordenar las unidades
-        ├─ puntos = esquina del tramo y, si hay margen izquierdo, la del margen (§1)
+        ├─ puntos = la esquina del tramo (§1)
         ├─ por cada unidad:
         │    ├─ §5  ¿alcanza el peso que queda?            no → WEIGHT_LIMIT_REACHED
         │    ├─ §2  mejor (punto, orientación) válido      no hay → NO_SPACE_AVAILABLE, o el motivo de la restricción
@@ -34,15 +34,15 @@ mínima. Esto se repite con cuatro variantes y se queda el mejor plan.
 
 ## §1 Cómo se generan los puntos extremos
 
-### Puntos iniciales
+### Punto inicial
 
 Al empezar solo hay una esquina: la mínima del tramo, `(x₀, y₀, z₀)`, que en un contenedor es `(0, 0, 0)` (nariz,
-piso, pared izquierda). Si el tramo tiene **margen a la izquierda** (`overhang.leftMm`, solo en tramos abiertos;
-[ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md)), se agrega también la esquina del margen,
-`(x₀, y₀, z₀ − leftMm)`: sin ella, una pieza más ancha que el tramo nunca podría rebasar por los dos lados.
+piso, pared izquierda). El **margen** de un tramo abierto (`overhang`,
+[ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md)) no pone puntos: la única pieza que se sale por los lados es la
+más ancha que el tramo, y esa se centra sola (§2).
 
 Por ahora el equipo tiene un solo tramo. Los equipos de varios tramos (escalonada, doble
-caída) llegan en la sesión 2.1.6, y cada tramo pondrá sus propios puntos iniciales.
+caída) llegan en la sesión 2.1.6, y cada tramo pondrá su propio punto inicial.
 
 ### Las tres esquinas de una pieza colocada
 
@@ -92,14 +92,14 @@ alta de esas caras o, si no hay ninguna, hasta el piso del espacio.
 Después de proyectar:
 
 1. **Duplicados:** un punto que ya está en la lista no se agrega dos veces.
-2. **Fuera del espacio:** el punto tiene que quedar dentro del tramo más su margen, también con rango semiabierto.
+2. **Fuera del tramo:** el punto tiene que quedar dentro del tramo, sin su margen, también con rango semiabierto.
    Un punto justo en la pared del fondo de un eje (por ejemplo `z = ancho`) no sirve: ahí no cabe nada.
 3. **Dentro de una pieza:** un punto que cae dentro de una pieza colocada se quita. Esto también se revisa con los
    puntos que ya estaban: la pieza nueva puede tapar puntos viejos.
-4. **Gemelo dentro del tramo:** si un punto nuevo cae en el margen izquierdo (`z < z₀`), se agrega además su
-   gemelo con `z = z₀`. Sin él, todo lo que se pone delante de una pieza sobredimensionada heredaría su rebase,
-   aunque cupiera dentro del tramo (CS-028 con permiso: las tarimas de refacciones van detrás del intercambiador y
-   tienen que quedar dentro del ancho).
+
+Una pieza que rebasa por la izquierda empieza antes del tramo (`z < z₀`). Sus esquinas F y A se toman en `z = z₀` antes de
+proyectarlas, para que no se pierdan en el margen. Hasta la sesión 2.1.5b el margen tenía su propia esquina inicial y sus
+puntos, y por ahí se podía asomar cualquier pieza.
 
 La lista de puntos se mantiene **ordenada por (x, y, z)**. Ese orden es el del criterio de §2, así que el
 recorrido puede detenerse en la primera candidata buena.
@@ -117,8 +117,9 @@ Una candidata es una unidad puesta con una orientación y con su esquina mínima
 1. **Orientación permitida y que pasa la puerta.** Solo se prueban las orientaciones de `allowedOrientations` (las
    6 si no vino la lista) que también pasan por la puerta (`dz ≤ door.widthMm` y `dy ≤ door.heightMm`, contrato
    «Door»). La lista sale de la revisión previa (§5).
-2. **Dentro del espacio:** `Box.ContainedIn` contra el tramo más su margen. Si además queda dentro del tramo nominal,
-   es una candidata **normal**; si no, es **sobredimensionada** (`outOfGauge`).
+2. **Dentro del espacio que le toca:** `Box.ContainedIn` contra el tramo o, si la pieza es `indivisible` y así girada no cabe,
+   contra el tramo con su margen (`Section.spaceFor`, abajo). Dentro del tramo es una candidata **normal**; si no, es
+   **sobredimensionada** (`outOfGauge`).
 3. **Sin traslape:** `Box.Intersects` es falso contra todas las piezas colocadas.
 4. **Apoyo suficiente:** si la caja no está en el piso del tramo, la suma de `Box.Contact` con las piezas de abajo es
    al menos `minSupportPercent` de su base (70 % si no viene). Desde la sesión 2.1.2 es una restricción,
@@ -145,6 +146,28 @@ entradas al azar ([ADR-0028](../adr/0028-banco-de-pruebas.md)).
 Las reglas 1 a 3 se revisan primero; solo a la candidata que las cumple se le preguntan las restricciones, que son la 4 y
 la 5.
 
+### Quién puede usar el margen
+
+Desde la sesión 2.1.5b ([ADR-0036](../adr/0036-margen-solo-para-lo-indivisible.md)), solo la pieza `indivisible` que no cabe sin
+él, y cada margen en su sentido: los de los lados, si es más ancha que el tramo; el de arriba, si es más alta.
+
+La más ancha que el tramo **no usa la `z` del punto**, sino la que la deja centrada (`Section.centeredZ`). CS-028, con 355 mm de
+margen por lado:
+
+```text
+   vista desde el fondo, mirando hacia la puerta (z hacia la derecha); piso de 2 590 mm
+
+      z = −305                                2 895
+        ┌──────────────────────────────────────┐
+        │     intercambiador, 3 200 mm         │
+        └───┬──────────────────────────────┬───┘
+        305 │ plataforma: de 0 a 2 590     │ 305
+            └──────────────────────────────┘
+```
+
+Lo que rebasa es 3 200 − 2 590 = 610 mm y se reparte a la mitad. Si es impar, el milímetro de más va a la derecha. Si los dos
+márgenes son distintos y de un lado no alcanza, la pieza se recorre hacia el otro lo necesario.
+
 ### Tres criterios de «mejor»
 
 | Criterio | Qué elige | A favor | En contra |
@@ -165,8 +188,8 @@ Cada candidata válida se compara con esta tupla, de izquierda a derecha, y gana
 (sobredimensionada, x, y, z, lugar de la orientación en la lista de la variante)
 ```
 
-1. **Normal antes que sobredimensionada:** el margen de overhang es el último recurso (sin esto, CS-028 rebasa sin
-   necesidad, porque la esquina del margen tiene `z` menor).
+1. **Normal antes que sobredimensionada:** el margen de overhang es el último recurso. Cuenta cuando la pieza rebasa con un
+   giro y con otro no.
 2. **Fondo, abajo, izquierda:** menor `x`, luego `y`, luego `z`.
 3. **Orientación:** si en el mismo punto caben varias, gana la primera de la lista de la variante (§4).
 
@@ -257,8 +280,7 @@ reemplaza esta lista por una búsqueda de verdad, en paralelo y con tiempo lími
 
 **Comprobado antes de escribir código:** con un prototipo desechable fuera del repo, los 29 fixtures de fase 1 de
 `engine/fixtures/casos/` dan exactamente su `.expect.json` con estas reglas. Con una sola variante fallan CS-004,
-CS-006 y CS-007; sin el gemelo de §1 falla CS-028 con permiso; sin «normal antes que sobredimensionada» fallan
-las dos entradas de CS-028. Sin la regla 5 de §2, las cuentas de CS-002 cuadran, pero el plan pone cajones sobre
+CS-006 y CS-007. Sin la regla 5 de §2, las cuentas de CS-002 cuadran, pero el plan pone cajones sobre
 cajones no apilables: un plan inválido que solo el validador detectaría.
 
 ## §5 Qué pasa cuando una pieza no cabe
@@ -268,8 +290,8 @@ Cada unidad que no se coloca lleva **un solo motivo**, el primero que se cumpla 
 
 **Revisión previa, una vez por pieza** (todas sus unidades son iguales), antes de cualquier pasada:
 
-1. `EXCEEDS_DIMENSIONS`: ninguna orientación permitida cabe en el tramo, ni con su margen (CS-006: la tarima de
-   2 200 en 2 159 de alto).
+1. `EXCEEDS_DIMENSIONS`: ninguna orientación permitida cabe en el tramo (CS-006: la tarima de 2 200 en 2 159 de alto). Si
+   la pieza es `indivisible`, ni con su margen.
 2. `EXCEEDS_DOOR`: alguna cabe adentro, pero ninguna de las que caben pasa por la puerta.
 3. `EXCEEDS_MAX_WEIGHT`: una sola unidad pesa más que `maxPayloadKg`.
 
@@ -494,8 +516,6 @@ el motor: apoyo mínimo, apilado, orden de descarga y peso por eje.
 | Regla | Qué falta | Dónde llega |
 |---|---|---|
 | Centro de gravedad | Límites y reparto a lo ancho y a lo alto | Fase 3 |
-| Margen solo para carga indivisible | Que lo divisible no use el margen del permiso | Sesión 2.1.5b (P-023) |
-| Pieza sobredimensionada centrada | Hoy rebasa desde la esquina del margen; en el patio se centra | Sesión 2.1.5b (P-032, con P-023) |
 | Varios tramos | Puntos iniciales por tramo y piezas que cruzan tramos | Sesión 2.1.6 |
 | Búsqueda de verdad | Metaheurística en paralelo con tiempo límite | Sprint 2.2 |
 
@@ -507,8 +527,9 @@ aquí.
 | Sección | Pieza | Archivo |
 |---|---|---|
 | Entrada | `Optimize(ctx context.Context, in EngineInput) (LoadPlan, error)`: valida, revisa, corre las variantes y elige | `optimize.go` |
-| §1 | `newPacker` (puntos iniciales), `packer.addPoints`, `projectDown`, `projectBack`, `projectLeft`, `sortPoints` | `extreme_points.go` |
-| §1 | `Section.marginBox` (el tramo con su margen) y `Box.containsPoint` (punto dentro de una caja, semiabierto) | `container.go`, `box.go` |
+| §1 | `newPacker` (punto inicial), `packer.addPoints`, `projectDown`, `projectBack`, `projectLeft`, `sortPoints` | `extreme_points.go` |
+| §1 | `Box.containsPoint` (punto dentro de una caja, semiabierto) | `box.go` |
+| §2 | `Section.spaceFor` (el tramo, con su margen si le toca a la pieza) y `Section.centeredZ` | `container.go` |
 | §2 | `packer.best` (la primera candidata normal válida gana) y `packer.overlaps` (regla 3) | `extreme_points.go` |
 | §2 | `constraint`, `activeConstraints`, `minSupport` (regla 4), `stacking` (regla 5), `delivery`, `axleLimits` y `packer.checkConstraints` | `constraint.go`, `support.go`, `stacking.go`, `delivery.go`, `axles.go`, `extreme_points.go` |
 | §2 | `CargoItem.candidatesIn`: las candidatas en un punto, con las orientaciones útiles en el orden de la variante | `candidates.go` |

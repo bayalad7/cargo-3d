@@ -7,6 +7,7 @@ import {
   rotatedSize,
   sectionBox,
   sectionBoxWithOverhang,
+  spaceFor,
   sharedFootprint,
 } from "./geometry.ts";
 import type { Issue, IssueCode } from "./issue.ts";
@@ -194,6 +195,10 @@ function checkPlacement({ path, placement, item, box }: PlacedPiece, container: 
   if (!isInside(box, sectionBoxWithOverhang(section))) {
     report("OUT_OF_BOUNDS", path, `se sale del tramo ${section.id} y de su margen`);
     return;
+  }
+  if (item && !isInside(box, spaceFor(section, item, box))) {
+    const why = item.indivisible ? "en ese sentido cabe sin él" : "no es indivisible";
+    report("OVERHANG_NOT_ALLOWED", path, `usa el margen del tramo ${section.id}, pero ${why}`);
   }
   // Dentro del margen pero fuera del tramo nominal: viaja sobredimensionada y el plan debe decirlo.
   const outOfGauge = !isInside(box, sectionBox(section));
@@ -541,10 +546,14 @@ function checkUnplaced(
  * - pasar el límite de un apoyo, solo si el equipo los trae.
  */
 function acceptedReasons(item: CargoItem, { container, items }: EngineInput, loadedKg: number): UnplacedReason[] {
-  const spaces = container.sections.map(sectionBoxWithOverhang);
   const fitting = orientationsOf(item)
     .map((orientation) => rotatedSize(item, orientation))
-    .filter(({ dx, dy, dz }) => spaces.some((space) => dx <= space.dx && dy <= space.dy && dz <= space.dz));
+    .filter((size) =>
+      container.sections.some((section) => {
+        const space = spaceFor(section, item, size);
+        return size.dx <= space.dx && size.dy <= space.dy && size.dz <= space.dz;
+      }),
+    );
   if (fitting.length === 0) return ["EXCEEDS_DIMENSIONS"];
 
   const { door, maxPayloadKg } = container;

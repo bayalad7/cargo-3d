@@ -226,8 +226,8 @@ func (s Section) Volume() int64 {
 }
 
 // Box devuelve la caja nominal del tramo: su esquina mínima y su largo, alto
-// y ancho útiles, sin el margen de rebase (overhang). Es el espacio que se
-// pasa a CargoItem.Candidates cuando la pieza no puede rebasar.
+// y ancho útiles, sin el margen de rebase (overhang). Una pieza que queda fuera
+// de esta caja rebasa (outOfGauge).
 //
 // Ojo con el orden: Section guarda largo, ancho y alto (LengthMM, WidthMM,
 // HeightMM), y Box va en x, y, z, así que el alto (y) queda en medio.
@@ -238,24 +238,57 @@ func (s Section) Box() Box {
 	}
 }
 
-// marginBox devuelve la caja del tramo CON su margen de sobredimensión: más
-// alta por topMm y más ancha por leftMm (hacia z negativo) y rightMm. Sin
-// margen, es igual a Box. Es el espacio donde el algoritmo prueba las piezas
-// (docs/src/conceptos/puntos-extremos.md §1 y §2); si una caja queda dentro de
-// marginBox pero no dentro de Box, rebasa (outOfGauge).
+// spaceFor devuelve la caja donde puede quedar una pieza que ya girada mide d: el
+// tramo nominal o, si le toca, el tramo con su margen de sobredimensión.
 //
-// No hay margen al frente ni atrás (ADR-0017), así que x y el largo no
-// cambian.
-func (s Section) marginBox() Box {
-	m := s.Margin()
-	return Box{
-		XMM:  s.XMM,
-		YMM:  s.YMM,
-		ZMM:  s.ZMM - m.LeftMM, // el margen izquierdo empieza antes del tramo
-		DXMM: s.LengthMM,
-		DYMM: s.HeightMM + m.TopMM,
-		DZMM: s.WidthMM + m.LeftMM + m.RightMM,
+// # Cómo funciona
+//
+// El margen es solo para la pieza indivisible, y cada uno en su sentido: los de los
+// lados, si es más ancha que el tramo; el de arriba, si es más alta. No hay margen
+// al frente ni atrás (ADR-0017).
+//
+// # Por qué así
+//
+// El permiso se da por un objeto que no se puede dividir (NOM-040). Tres cajas
+// indivisibles, una junto a otra, sí se pueden repartir: ninguna necesita rebasar
+// (ADR-0036). Además, sin esta regla una caja angosta podía quedar completa dentro
+// del margen, es decir, en el aire a un lado de la plataforma.
+func (s Section) spaceFor(d Dimensions, indivisible bool) Box {
+	space := s.Box()
+	if !indivisible {
+		return space
 	}
+
+	m := s.Margin()
+	if d.DZMM > s.WidthMM {
+		space.ZMM -= m.LeftMM // el margen izquierdo empieza antes del tramo
+		space.DZMM += m.LeftMM + m.RightMM
+	}
+	if d.DYMM > s.HeightMM {
+		space.DYMM += m.TopMM
+	}
+	return space
+}
+
+// centeredZ devuelve la z donde va una pieza más ancha que el tramo, que mide dzMM
+// sobre z: centrada, para que rebase lo mismo de cada lado. Si los dos márgenes son
+// distintos y centrada se sale de uno, queda lo más cerca del centro que se puede.
+//
+// # Por qué así
+//
+// Se parte lo que SOBRA, que es positivo, y no el ancho del tramo menos el de la
+// pieza, que sería negativo. Con positivos, la división de enteros siempre redondea
+// hacia abajo, y se ve de qué lado queda el milímetro impar: a la derecha.
+//
+// Si la pieza no cabe ni con los dos márgenes, la z que regresa se sale del espacio
+// de spaceFor, y ContainedIn la rechaza.
+func (s Section) centeredZ(dzMM int64) int64 {
+	m := s.Margin()
+	excess := dzMM - s.WidthMM
+	// Lo que rebasa por la izquierda: a lo más LeftMM, y al menos lo que la derecha
+	// ya no puede recibir.
+	left := max(min(excess/2, m.LeftMM), excess-m.RightMM)
+	return s.ZMM - left
 }
 
 // Margin devuelve el margen de sobredimensión del tramo ya resuelto: si

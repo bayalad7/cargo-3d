@@ -79,10 +79,9 @@ func TestPrecheckItemReturnsFirstReason(t *testing.T) {
 	}
 }
 
-// TestPrecheckItemUsesMarginAndNoDoor revisa que en un tramo abierto (sin
-// puerta y con margen) una pieza más ancha que el tramo sí entre usando el
-// margen.
-func TestPrecheckItemUsesMarginAndNoDoor(t *testing.T) {
+// TestPrecheckItemGivesMarginOnlyToIndivisible revisa que en un tramo abierto una
+// pieza más ancha que el tramo entre con el margen solo si es indivisible.
+func TestPrecheckItemGivesMarginOnlyToIndivisible(t *testing.T) {
 	side := int64(100)
 	container := Container{
 		ID:           "plataforma",
@@ -91,9 +90,12 @@ func TestPrecheckItemUsesMarginAndNoDoor(t *testing.T) {
 	}
 	item := CargoItem{ID: "ancha", LengthMM: 400, WidthMM: 650, HeightMM: 300, WeightKG: 10, Quantity: 1, AllowedOrientations: []Orientation{OrientationLWH}}
 
-	got := precheckItem(container, item)
-	if got.reason != "" || !slices.Equal(got.useful, []Orientation{OrientationLWH}) {
-		t.Errorf("precheckItem = %+v, quería LWH útil (650 ≤ 500 + 100 + 100)", got)
+	if got := precheckItem(container, item); got.reason != ReasonExceedsDimensions {
+		t.Errorf("sin indivisible: precheckItem = %+v, quería %s", got, ReasonExceedsDimensions)
+	}
+	item.Indivisible = true
+	if got := precheckItem(container, item); got.reason != "" || !slices.Equal(got.useful, []Orientation{OrientationLWH}) {
+		t.Errorf("indivisible: precheckItem = %+v, quería LWH útil (650 ≤ 500 + 100 + 100)", got)
 	}
 }
 
@@ -102,7 +104,7 @@ func TestPrecheckItemUsesMarginAndNoDoor(t *testing.T) {
 // queda la primera DE ESA LISTA (en la variante invertida, la otra).
 func TestCandidatesInFollowsGivenOrder(t *testing.T) {
 	square := CargoItem{ID: "sq", LengthMM: 1000, WidthMM: 1000, HeightMM: 500, WeightKG: 10, Quantity: 1}
-	space := Box{DXMM: 5000, DYMM: 2000, DZMM: 2000}
+	section := Section{LengthMM: 5000, WidthMM: 2000, HeightMM: 2000}
 
 	tests := []struct {
 		name  string
@@ -114,7 +116,7 @@ func TestCandidatesInFollowsGivenOrder(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := square.candidatesIn(Point{}, space, tt.order)
+			got := square.candidatesIn(Point{}, section, tt.order)
 			if len(got) != 1 || got[0].Orientation != tt.want {
 				t.Errorf("candidatas = %+v, quería una sola, %s", got, tt.want)
 			}

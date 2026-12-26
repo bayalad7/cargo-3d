@@ -239,9 +239,10 @@ Viven en `box_fuzz_test.go`:
 
 ## Candidatas: en qué orientaciones cabe una pieza
 
-`CargoItem.Candidates(at, space)` (en `candidates.go`) junta la geometría con las
+`CargoItem.Candidates(at, section)` (en `candidates.go`) junta la geometría con las
 [orientaciones](sistema-coordenadas.md): para una pieza y un punto `at`, regresa una caja por cada orientación
-permitida que queda dentro de `space` (`ContainedIn`), con la esquina mínima en `at`. Es la pregunta que el algoritmo
+permitida que cabe en el tramo `section` (`ContainedIn`), con la esquina mínima en `at`. La única excepción es la pieza
+`indivisible` más ancha que el tramo, que usa su margen y va centrada ([puntos extremos §2](puntos-extremos.md#quién-puede-usar-el-margen)). Es la pregunta que el algoritmo
 del sprint 1.3 hará en cada punto extremo.
 
 ```
@@ -275,8 +276,9 @@ Las reglas que salen de los casos reales:
   (12 032) solo cabe acostado a lo largo, y como `W = H`, LWH y LHW son la misma caja: queda una candidata.
 - **Orden determinista.** Las candidatas salen en el orden de `allowedOrientations` (o del contrato si no vino). El
   orden nunca depende de un mapa, que en Go cambia en cada ejecución (capítulo 05 de la guía de Go).
-- **El espacio lo decide quien llama.** `Section.Box()` da la caja nominal del tramo, sin margen de rebase. El
-  espacio con el margen de `overhang` lo arma el algoritmo en el sprint 1.3.
+- **El espacio depende de la pieza y de su giro.** Es la caja nominal del tramo (`Section.Box`) o, si la pieza es
+  `indivisible` y así girada no cabe, esa caja con el margen de `overhang` (`Section.spaceFor`,
+  [puntos extremos §2](puntos-extremos.md#quién-puede-usar-el-margen)).
 
 ## Casos límite que prueba el código
 

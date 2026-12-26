@@ -341,8 +341,8 @@ Todo entra en la versión **0.3.0**, que se va completando durante el sprint 2.1
 | `axleSupports` | `Container`, opcional | 2.1.5 | Exactamente dos apoyos, del frente hacia la puerta: `id`, `xMm` (de −10 000 a 60 000) y `maxLoadKg` (de 1 a 200 000). En un camión rígido el delantero queda antes de la caja, con `xMm` negativo |
 | `AXLE_LIMIT_EXCEEDED` | `UnplacedReason` | 2.1.5 | |
 | `axleLoads` | `Metrics`, opcional | 2.1.5 | `supportId` y `loadKg` de cada apoyo, en el mismo orden. Puede ser negativa; la usan el PDF (2.5) y el validador |
+| `indivisible` | `CargoItem`, opcional | 2.1.5b | `false` si no viene. No es una restricción: dice qué pieza puede usar el margen del tramo ([puntos extremos §2](puntos-extremos.md#quién-puede-usar-el-margen)) |
 
-Falta el campo para la carga indivisible (P-023), que es de la sesión 2.1.5b.
 
 **El validador** recalcula las cuatro reglas desde el plan, sin código del motor. Con el plan final puede comprobar que
 se cumplen, pero no que faltaba un hueco. Sí puede desmentir un motivo imposible: `DELIVERY_ORDER_BLOCKED` sin paradas

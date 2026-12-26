@@ -146,6 +146,7 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 		"apoyo mínimo indicado": 0, "pieza que vuela sobre su apoyo": 0,
 		"pieza con límite de peso encima, cargando algo": 0, "el límite de peso encima cambia el plan": 0,
 		"las paradas cambian el plan": 0, "las paradas cambian el plan, sin puerta": 0,
+		"ser indivisible cambia el plan": 0, "indivisible que cabe, sin lugar en un equipo con margen": 0,
 		string(engine.ReasonExceedsDimensions): 0, string(engine.ReasonExceedsDoor): 0,
 		string(engine.ReasonExceedsMaxWeight): 0, string(engine.ReasonWeightLimitReached): 0,
 		string(engine.ReasonNoSpaceAvailable): 0, string(engine.ReasonDeliveryOrderBlocked): 0,
@@ -211,6 +212,17 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 			if in.Container.Door == nil {
 				counts["las paradas cambian el plan, sin puerta"]++
 			}
+		}
+		if changesWithout(t, in, plan, func(it *engine.CargoItem) { it.Indivisible = false }) {
+			counts["ser indivisible cambia el plan"]++
+		}
+		// La que tentaría al motor a usar el margen para que quepa una más.
+		if section.Overhang != nil && slices.ContainsFunc(plan.Unplaced, func(u engine.UnplacedItem) bool {
+			return u.Reason == engine.ReasonNoSpaceAvailable && slices.ContainsFunc(in.Items, func(it engine.CargoItem) bool {
+				return it.ID == u.ItemID && it.Indivisible
+			})
+		}) {
+			counts["indivisible que cabe, sin lugar en un equipo con margen"]++
 		}
 		// El algoritmo siempre empieza pegado al frente: si nada quedó ahí, la carga
 		// se recorrió.

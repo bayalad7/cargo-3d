@@ -34,7 +34,8 @@
         "LWH",
         "WLH"
       ],
-      "stackable": false
+      "stackable": false,
+      "indivisible": true
     },
     {
       "id": "refacciones",

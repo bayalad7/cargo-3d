@@ -21,6 +21,23 @@ const second = (plan: LoadPlan) => plan.placements[1]!;
 const top = (plan: LoadPlan) => plan.placements[2]!;
 const section = (input: EngineInput) => input.container.sections[0]!;
 
+/** Pone `top` más ancha que el tramo (1 100 de 1 000), con 50 mm de margen a cada lado, que usa completos. */
+function widenTop(plan: LoadPlan, input: EngineInput): void {
+  section(input).overhang = { leftMm: 50, rightMm: 50 };
+  input.minSupportPercent = 30;
+  Object.assign(input.items[1]!, { widthMm: 1100, indivisible: true });
+  Object.assign(top(plan), { zMm: -50, dzMm: 1100, outOfGauge: true });
+  setMetrics(plan, { outOfGaugeCount: 1, loadedVolumeMm3: 230_000_000, volumeUtilization: 0.23 });
+}
+
+/** Pone `top` más alta que el tramo (1 010 de 1 000) sobre las bases, con el margen de arriba que usa completo. */
+function heightenTop(plan: LoadPlan, input: EngineInput): void {
+  section(input).overhang = { topMm: 310 };
+  Object.assign(input.items[1]!, { heightMm: 1010, indivisible: true });
+  Object.assign(top(plan), { dyMm: 1010, outOfGauge: true });
+  setMetrics(plan, { outOfGaugeCount: 1, loadedVolumeMm3: 322_000_000, volumeUtilization: 0.322 });
+}
+
 test("un plan correcto no tiene problemas", () => {
   expect(validatePlan(sampleInput(), samplePlan())).toEqual([]);
 });
@@ -101,10 +118,59 @@ const brokenCases: BrokenCase[] = [
   {
     name: "usa el margen y no lo dice",
     breakIt: (plan, input) => {
-      section(input).overhang = { leftMm: 50 };
-      second(plan).zMm = -50;
+      widenTop(plan, input);
+      delete top(plan).outOfGauge;
+      setMetrics(plan, { outOfGaugeCount: 0 });
     },
-    want: ["WRONG_OUT_OF_GAUGE /placements/1/outOfGauge"],
+    want: ["WRONG_OUT_OF_GAUGE /placements/2/outOfGauge"],
+  },
+  {
+    name: "más ancha que el tramo, usa el margen sin ser indivisible",
+    breakIt: (plan, input) => {
+      widenTop(plan, input);
+      delete input.items[1]!.indivisible;
+    },
+    want: ["OVERHANG_NOT_ALLOWED /placements/2"],
+  },
+  {
+    name: "más alta que el tramo, usa el margen con indivisible en false",
+    breakIt: (plan, input) => {
+      heightenTop(plan, input);
+      input.items[1]!.indivisible = false;
+    },
+    want: ["OVERHANG_NOT_ALLOWED /placements/2"],
+  },
+  {
+    name: "indivisible que cabe a lo ancho, pero se asoma",
+    breakIt: (plan, input) => {
+      section(input).overhang = { leftMm: 50 };
+      input.items[0]!.indivisible = true;
+      second(plan).zMm = -50;
+      second(plan).outOfGauge = true;
+      setMetrics(plan, { outOfGaugeCount: 1 });
+    },
+    want: ["OVERHANG_NOT_ALLOWED /placements/1"],
+  },
+  {
+    name: "indivisible que mide justo lo que el tramo, corrida 1 mm hacia el margen",
+    breakIt: (plan, input) => {
+      widenTop(plan, input);
+      input.items[1]!.widthMm = 1000;
+      Object.assign(top(plan), { zMm: 1, dzMm: 1000 });
+      setMetrics(plan, { loadedVolumeMm3: 220_000_000, volumeUtilization: 0.22 });
+    },
+    want: ["OVERHANG_NOT_ALLOWED /placements/2"],
+  },
+  {
+    // El margen de arriba no es suyo: es más ancha que el tramo, no más alta.
+    name: "indivisible más ancha que el tramo, que además pasa del alto",
+    breakIt: (plan, input) => {
+      widenTop(plan, input);
+      section(input).overhang!.topMm = 100;
+      section(input).heightMm = 499;
+      setMetrics(plan, { volumeUtilization: 0.23 / 0.499 });
+    },
+    want: ["OVERHANG_NOT_ALLOWED /placements/2"],
   },
   {
     name: "dice que rebasa y no rebasa",
@@ -266,12 +332,20 @@ test.each(brokenCases)("detecta: $name", ({ breakIt, want }) => {
 // Lo que está justo en el límite es válido: si una regla se pasa de estricta, estas pruebas fallan.
 const validCases: Pick<BrokenCase, "name" | "breakIt">[] = [
   {
-    name: "una pieza que usa todo el margen izquierdo y lo dice",
+    name: "una indivisible más ancha que el tramo, que usa todo el margen de los lados",
+    breakIt: widenTop,
+  },
+  {
+    name: "una indivisible más alta que el tramo, que usa todo el margen de arriba",
+    breakIt: heightenTop,
+  },
+  {
+    // Centrar es una preferencia del motor, no una regla: con otro reparto el plan también es válido.
+    name: "una indivisible más ancha que el tramo, sin centrar",
     breakIt: (plan, input) => {
-      section(input).overhang = { leftMm: 50 };
-      second(plan).zMm = -50;
-      second(plan).outOfGauge = true;
-      setMetrics(plan, { outOfGaugeCount: 1 });
+      widenTop(plan, input);
+      section(input).overhang = { leftMm: 20, rightMm: 80 };
+      top(plan).zMm = -20;
     },
   },
   {
@@ -547,10 +621,18 @@ describe("motivo de una pieza sin colocar", () => {
       accepted: ["WEIGHT_LIMIT_REACHED", "NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"],
     },
     {
-      name: "solo cabe usando el margen: sí cabe",
+      name: "solo cabe usando el margen, y no es indivisible: no cabe",
       change: (input) => {
         section(input).overhang = { topMm: 1 };
         input.items[2]!.heightMm = 1001;
+      },
+      accepted: ["EXCEEDS_DIMENSIONS"],
+    },
+    {
+      name: "solo cabe usando el margen, y es indivisible: sí cabe",
+      change: (input) => {
+        section(input).overhang = { topMm: 1 };
+        Object.assign(input.items[2]!, { heightMm: 1001, indivisible: true });
       },
       accepted: ["WEIGHT_LIMIT_REACHED", "NO_SPACE_AVAILABLE", "TIME_LIMIT_REACHED"],
     },

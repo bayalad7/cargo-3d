@@ -5,7 +5,7 @@
 | **Estado** | Simulado (2026-11-25) |
 | **Categoría** | Carretera › Carga sobredimensionada |
 | **Equipo** | `48fb` — Plataforma flatbed 48' (catálogo) en T3-S2 |
-| **Fase en que aplica** | 1 (el margen lateral ya existe en el contrato); el permiso lo arma la API (sesiones 2.1.5b y 2.3) |
+| **Fase en que aplica** | 1; `indivisible` y el centrado, desde la 2.1.5b. Los requisitos del permiso los arma la API (sprint 2.3) |
 | **Motivos esperados** | `EXCEEDS_DIMENSIONS` (sin permiso) |
 
 ## Situación
@@ -26,10 +26,10 @@ Mide 3,2 m de ancho: más que los 2,6 m que permite la NOM-012. La empresa trami
 
 ## Piezas
 
-| Id | Descripción | L × A × H (mm) | Peso (kg) | Cantidad | Orientaciones | Apilable | Entrega |
-|---|---|---|---|---|---|---|---|
-| `intercambiador` | Intercambiador de calor (indivisible) | 12 000 × 3 200 × 2 500 | 22 000 | 1 | "este lado arriba" (LWH, WLH) | no | — |
-| `refacciones` | Tarima de refacciones del mismo cliente | 1 200 × 1 000 × 1 000 | 600 | 2 | "este lado arriba" (LWH, WLH) | sí | — |
+| Id | Descripción | L × A × H (mm) | Peso (kg) | Cantidad | Orientaciones | Apilable | Entrega | Indivisible |
+|---|---|---|---|---|---|---|---|---|
+| `intercambiador` | Intercambiador de calor (indivisible) | 12 000 × 3 200 × 2 500 | 22 000 | 1 | "este lado arriba" (LWH, WLH) | no | — | sí |
+| `refacciones` | Tarima de refacciones del mismo cliente | 1 200 × 1 000 × 1 000 | 600 | 2 | "este lado arriba" (LWH, WLH) | sí | — | no |
 
 ## Resultado esperado
 
@@ -51,7 +51,7 @@ Mide 3,2 m de ancho: más que los 2,6 m que permite la NOM-012. La empresa trami
   0:00 a 6:00; de 18:30 a 23:59 solo con dos carros piloto) y sábados de 6:00 a 14:00. Domingos y días de descanso
   obligatorio, nada.
 - El permiso es para objetos **indivisibles** (numeral 3): las tarimas de refacciones no pueden rebasar el ancho
-  normal aunque viajen en el mismo equipo. Por eso el margen es por pieza, no por tramo.
+  normal aunque viajen en el mismo equipo. Por eso solo lo usa la pieza marcada `indivisible` (ADR-0036).
 - Alto: 1 478 + 2 500 = 3 978 ≤ 4 250, así que no excede por alto.
 
 ## Qué validar con datos reales
@@ -59,8 +59,6 @@ Mide 3,2 m de ancho: más que los 2,6 m que permite la NOM-012. La empresa trami
 - Un permiso real de la SCT para un movimiento de este tipo: qué datos trae y si coinciden con la Tabla B.
 - La NOM-040 sigue vigente (revisado el 2026-12-25), aunque su texto cita la NOM-012 de 2008:
   [Equipos y normas](../../../conceptos/equipos-y-normas.md#carga-sobredimensionada-en-carretera-nom-040).
-- Hoy el contrato pone el margen por **tramo**: para que las tarimas no usen el margen del permiso hace falta un campo
-  por pieza (por ejemplo `indivisible: true`). Es un cambio de contrato pendiente (P-023).
 
 ## Fuente
 
@@ -72,3 +70,4 @@ publicado (https://diariooficial.gob.mx/nota_detalle.php?codigo=5292917&fecha=20
 | Fecha | Estado | Nota |
 |---|---|---|
 | 2026-11-25 | Simulado | Caso creado con la NOM-040 verificada (Tablas B y D) y equipo del catálogo. |
+| 2026-12-25 | Simulado | Campo `indivisible` en el contrato: el intercambiador queda centrado (`z = −305`) y las tarimas no usan el margen; lo revisa `TestCS028KeepsSparePartsInsideTheFlatbed` (sesión 2.1.5b). |

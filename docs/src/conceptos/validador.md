@@ -54,6 +54,7 @@ entrada y plan ──► 1. contrato ──► 2. entrada ──► 3. plan ─�
 | `ORIENTATION_NOT_ALLOWED` | La pieza no permite ese giro |
 | `DIMENSIONS_MISMATCH` | Las medidas del plan no son las de la pieza con ese giro |
 | `OUT_OF_BOUNDS` | Se sale del tramo y de su margen |
+| `OVERHANG_NOT_ALLOWED` | Usa el margen del tramo sin ser `indivisible`, o lo usa en un sentido en el que cabe sin él ([ADR-0036](../adr/0036-margen-solo-para-lo-indivisible.md)) |
 | `WRONG_OUT_OF_GAUGE` | Rebasa el tramo y no lo dice, o lo dice sin rebasar |
 | `DOOR_TOO_SMALL` | Así girada no pasa por la puerta |
 | `OVERLAP` | Ocupa el espacio de otra pieza; tocarse no cuenta |
@@ -102,7 +103,7 @@ demás reglas usan la verdadera.
   `WEIGHT_LIMIT_REACHED` sí se puede desmentir: la carga solo crece, así que si la pieza cabe en peso al final, también
   cabía en su turno. `DELIVERY_ORDER_BLOCKED` se rechaza si toda la carga baja en la misma parada, y
   `AXLE_LIMIT_EXCEEDED`, si el equipo no trae apoyos.
-- **Que el plan sea bueno.** Un equipo casi vacío puede ser un plan válido.
+- **Que el plan sea bueno.** Un equipo casi vacío puede ser un plan válido, y una pieza sobredimensionada sin centrar, también.
 
 ## El banco de pruebas
 

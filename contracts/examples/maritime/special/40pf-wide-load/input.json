@@ -33,7 +33,8 @@
       "quantity": 2,
       "allowedOrientations": [
         "LWH"
-      ]
+      ],
+      "indivisible": true
     },
     {
       "id": "modulo-ancho",
@@ -45,7 +46,8 @@
       "quantity": 1,
       "allowedOrientations": [
         "LWH"
-      ]
+      ],
+      "indivisible": true
     }
   ]
 }

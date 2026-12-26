@@ -75,6 +75,14 @@ type CargoItem struct {
 	// podría rechazarlo. Con el puntero, nil es "no vino" y un puntero a 0 es
 	// un valor fuera de rango que Validate reporta.
 	DeliverySequence *int64 `json:"deliverySequence,omitempty"`
+
+	// Indivisible dice que la pieza no se puede dividir en otras más chicas. Solo
+	// entonces puede usar el margen del tramo (Section.spaceFor, ADR-0036).
+	//
+	// Es bool y no *bool, al revés que Stackable: si no viene vale false, que es
+	// el valor cero de bool. Con omitempty, un "indivisible": false desaparece al
+	// volver a JSON, y no importa, porque «no vino» significa lo mismo.
+	Indivisible bool `json:"indivisible,omitempty"`
 }
 
 // Volume devuelve el volumen de UNA unidad en mm³ (largo × ancho × alto). Para

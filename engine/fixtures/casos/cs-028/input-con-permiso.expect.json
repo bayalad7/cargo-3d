@@ -9,11 +9,5 @@
     "outOfGaugeCount": 1,
     "loadedWeightKg": 23200,
     "unplaced": []
-  },
-  "rules": [
-    {
-      "from": "2.1.5",
-      "text": "Las tarimas de refacciones van dentro del ancho de la plataforma: el margen del permiso es solo para la pieza indivisible (P-023)"
-    }
-  ]
+  }
 }

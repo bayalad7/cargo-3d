@@ -35,7 +35,8 @@
         "LWH",
         "WLH"
       ],
-      "stackable": false
+      "stackable": false,
+      "indivisible": true
     },
     {
       "id": "modulo-ancho",
@@ -48,7 +49,8 @@
       "allowedOrientations": [
         "LWH"
       ],
-      "stackable": false
+      "stackable": false,
+      "indivisible": true
     }
   ]
 }

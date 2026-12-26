@@ -107,6 +107,7 @@ origen**, el del equipo. Por eso, en un open top cargado por el techo, el tramo 
 
 ## Coordenadas negativas
 
-Solo `zMm` puede ser negativa, y solo si el tramo tiene margen a la izquierda (`overhang.leftMm`): la pieza sobresale
-por el costado de un flat rack o una plataforma y lleva `outOfGauge: true`
-([ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md)).
+Solo `zMm` puede ser negativa, y solo en una pieza `indivisible` más ancha que un tramo con margen a la izquierda
+(`overhang.leftMm`): sobresale por el costado de un flat rack o una plataforma y lleva `outOfGauge: true`
+([ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md) y
+[ADR-0036](../adr/0036-margen-solo-para-lo-indivisible.md)).

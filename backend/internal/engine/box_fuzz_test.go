@@ -247,12 +247,12 @@ func FuzzRotationKeepsVolume(f *testing.F) {
 			}
 		}
 
-		// Un espacio de 30 000 mm por lado cabe cualquier orientación, así que
+		// En un tramo de 30 000 mm por lado cabe cualquier orientación, así que
 		// tiene que salir al menos una candidata y todas con el mismo volumen.
-		space := Box{DXMM: 30000, DYMM: 30000, DZMM: 30000}
-		candidates := item.Candidates(Point{}, space)
+		section := Section{LengthMM: 30000, WidthMM: 30000, HeightMM: 30000}
+		candidates := item.Candidates(Point{}, section)
 		if len(candidates) == 0 {
-			t.Fatalf("ninguna candidata en un espacio de 30 000 mm por lado\nitem = %+v", item)
+			t.Fatalf("ninguna candidata en un tramo de 30 000 mm por lado\nitem = %+v", item)
 		}
 		for _, c := range candidates {
 			if got := c.Box.DXMM * c.Box.DYMM * c.Box.DZMM; got != want {

@@ -176,9 +176,19 @@ especial de la SCT bajo la NOM-040-SCT-2-2012 (DOF del 20 de marzo de 2013). Le�
 - Más de 90 t de carga útil: dictamen de ruta de la Secretaría y aviso con 24 h de anticipación (8.6).
 - Lo que **no** rebasa la NOM-012 no necesita permiso ni tiene horario (5.4).
 
-En Cargo 3D el permiso no lo conoce el motor: la API convierte el ancho y alto autorizados en el margen (`overhang`) del
-tramo y agrega al plan el tipo de combinación y lo que exige (caso
-[CS-028](../casos/carretera/sobredimensionada/cs-028-plataforma-carga-ancha-con-permiso.md)). La norma cita la NOM-012
+En Cargo 3D el permiso no lo conoce el motor ([ADR-0036](../adr/0036-margen-solo-para-lo-indivisible.md)). Le llega como dos datos:
+
+- **El margen del tramo** (`overhang`), a partir del ancho y el alto autorizados:
+  `leftMm = rightMm = (ancho autorizado − ancho de la plataforma) / 2`, redondeado hacia abajo. En el
+  [CS-028](../casos/carretera/sobredimensionada/cs-028-plataforma-carga-ancha-con-permiso.md),
+  (3 300 − 2 590) / 2 = 355 mm.
+- **`indivisible: true` en la pieza del permiso.** Las demás no usan el margen. También hay que marcar la que rebasa el piso sin
+  pasar de los 2 600 mm de la NOM-012, aunque no necesite permiso (CS-010).
+
+Hoy la cuenta la hace quien llama a la API. Que la API la haga, y agregue al plan el tipo de combinación y lo que exige, llega
+con los equipos de la empresa (sprint 2.3).
+
+La norma cita la NOM-012
 de 2008, pero **sigue vigente**: así lo dice
 [PLATIICA](https://platiica.economia.gob.mx/normalizacion/nom-040-sct-2-2012/) (revisado el 2026-12-25), y el DOF del
 27/11/2026 publicó un [aviso de horarios](https://sidof.segob.gob.mx/notas/docFuente/5805740) con fundamento en su numeral 5.6.

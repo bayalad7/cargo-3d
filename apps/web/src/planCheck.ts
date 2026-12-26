@@ -33,6 +33,7 @@ const TITLES: Readonly<Record<IssueCode, string>> = {
   ORIENTATION_NOT_ALLOWED: "Giro no permitido",
   DIMENSIONS_MISMATCH: "Medidas distintas a las capturadas",
   OUT_OF_BOUNDS: "Pieza fuera del equipo",
+  OVERHANG_NOT_ALLOWED: "Pieza que rebasa el equipo sin deber",
   WRONG_OUT_OF_GAUGE: "Sobredimensión mal marcada",
   DOOR_TOO_SMALL: "No pasa por la puerta",
   OVERLAP: "Piezas encimadas",

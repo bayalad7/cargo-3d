@@ -196,8 +196,8 @@ func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 //   - cada colocación es de una pieza de la entrada, con una orientación
 //     permitida, sus medidas corresponden a esa orientación y pasa por la
 //     puerta;
-//   - queda dentro del tramo con su margen, y outOfGauge es true solo si
-//     rebasa el tramo nominal;
+//   - queda dentro del tramo, o de su margen si es indivisible y no cabe sin él;
+//     con los márgenes iguales, centrada; y outOfGauge es true solo si rebasa;
 //   - ningún par de cajas se encima;
 //   - lo que no va en el piso tiene apoyada la parte mínima de su base, y nada
 //     queda encima de una pieza no apilable;
@@ -249,8 +249,27 @@ func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
 		}
 
 		box := pl.Box()
-		if !box.ContainedIn(section.marginBox()) {
-			t.Errorf("%s#%d: se sale del tramo y su margen: %+v", pl.ItemID, pl.Instance, box)
+		// El margen se vuelve a escribir aquí, sin usar spaceFor ni centeredZ: si
+		// una de las dos se equivoca, esta revisión lo nota.
+		var top, left, right int64
+		if it.Indivisible {
+			if m := section.Margin(); pl.DZMM > section.WidthMM {
+				left, right = m.LeftMM, m.RightMM
+			}
+			if pl.DYMM > section.HeightMM {
+				top = section.Margin().TopMM
+			}
+		}
+		if pl.XMM < section.XMM || pl.XMM+pl.DXMM > section.XMM+section.LengthMM ||
+			pl.YMM < section.YMM || pl.YMM+pl.DYMM > section.YMM+section.HeightMM+top ||
+			pl.ZMM < section.ZMM-left || pl.ZMM+pl.DZMM > section.ZMM+section.WidthMM+right {
+			t.Errorf("%s#%d: se sale del tramo o usa un margen que no le toca: %+v", pl.ItemID, pl.Instance, box)
+		}
+		// Con los dos márgenes iguales, lo que rebasa a los lados queda centrado.
+		overLeft, overRight := section.ZMM-pl.ZMM, pl.ZMM+pl.DZMM-section.ZMM-section.WidthMM
+		if left == right && left > 0 && overRight-overLeft != (overLeft+overRight)%2 {
+			t.Errorf("%s#%d: rebasa %d mm por la izquierda y %d por la derecha; debía quedar centrada",
+				pl.ItemID, pl.Instance, overLeft, overRight)
 		}
 		if rebasa := !box.ContainedIn(section.Box()); pl.OutOfGauge != rebasa {
 			t.Errorf("%s#%d: outOfGauge = %v, pero rebasa = %v", pl.ItemID, pl.Instance, pl.OutOfGauge, rebasa)

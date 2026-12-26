@@ -93,7 +93,8 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
   solo para entradas mal formadas.
 - **Carga sobredimensionada (OOG)** (ADR-0017): un tramo abierto (flat rack, plataforma) puede traer
   `overhang: { topMm, leftMm, rightMm }`, el margen que una pieza puede rebasar por arriba y a cada lado (nunca al
-  frente ni atrás). La pieza que lo usa lleva `outOfGauge: true` y se cuenta en `metrics.outOfGaugeCount`. Con margen
+  frente ni atrás). Solo lo usa la pieza con `indivisible: true` que no cabe sin él, y la más ancha que el tramo va centrada
+  ([ADR-0036](../docs/src/adr/0036-margen-solo-para-lo-indivisible.md)). La pieza que lo usa lleva `outOfGauge: true` y se cuenta en `metrics.outOfGaugeCount`. Con margen
   a la izquierda, `zMm` puede ser negativo, y `volumeUtilization` puede pasar de 1. Solo para tramos abiertos: un
   equipo con `door` no lleva margen. Los límites legales los fija quien llama al motor.
 - **Límites de tamaño:** el esquema solo pone rangos físicos. Cuántas unidades, cuántos bytes y cuánto tiempo de

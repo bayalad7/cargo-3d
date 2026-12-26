@@ -18,14 +18,16 @@ type Candidate struct {
 	// Orientation es cómo queda girada la pieza.
 	Orientation Orientation
 
-	// Box es la caja que ocuparía, con su esquina mínima en el punto probado y
-	// las medidas de CargoItem.RotatedDimensions con esa orientación.
+	// Box es la caja que ocuparía, con las medidas de
+	// CargoItem.RotatedDimensions en esa orientación y su esquina mínima en el
+	// punto probado. Si es más ancha que el tramo, la z no es la del punto, sino la
+	// que la deja centrada (Section.centeredZ).
 	Box Box
 }
 
 // Candidates devuelve las cajas que puede ocupar una unidad de la pieza con su
-// esquina mínima en at, una por cada orientación permitida que queda dentro de
-// space. Si dos orientaciones dan la misma caja (piezas cúbicas o con dos lados
+// esquina mínima en at, una por cada orientación permitida que cabe en el tramo
+// section. Si dos orientaciones dan la misma caja (piezas cúbicas o con dos lados
 // iguales), solo regresa la primera. Si ninguna cabe, regresa nil.
 //
 // # Cómo funciona
@@ -33,8 +35,9 @@ type Candidate struct {
 //  1. Recorre c.Orientations() en su orden: el del contrato si no vino la
 //     lista, o el de allowedOrientations si vino.
 //  2. Para cada orientación saca las medidas giradas y arma la caja en at.
-//  3. Descarta la caja si se sale de space (Box.ContainedIn) o si ya salió
-//     otra con las mismas medidas.
+//  3. Si la pieza es indivisible y más ancha que el tramo, la centra sobre z.
+//  4. Descarta la caja si se sale del espacio que le toca (Section.spaceFor) o si
+//     ya salió otra con las mismas medidas.
 //
 // # Por qué así
 //
@@ -45,17 +48,18 @@ type Candidate struct {
 // calcular dónde va cada llave en un mapa. Lo midió BenchmarkCandidates en la
 // sesión 1.4.4 (P-030, capítulo 05 de la guía).
 //
-// space es una Box y no un Section para que quien llama decida el espacio: el
-// tramo nominal (Section.Box) o, en el sprint 1.3, el tramo con su margen de
-// rebase. "Este lado arriba" no necesita nada aparte: allowedOrientations =
+// Recibe el tramo y no una caja porque el espacio depende de la pieza y de cada
+// giro: la misma pieza puede usar el margen en uno y en otro no (ADR-0036).
+//
+// "Este lado arriba" no necesita nada aparte: allowedOrientations =
 // ["LWH", "WLH"] deja solo los giros sobre el eje vertical.
 //
 // Una orientación desconocida se salta sin panic: la validación la rechaza
 // antes, y esto es la segunda línea de defensa.
 //
 // [aprendizaje: slices-maps-y-ciclos] — capítulo 05 de la guía de Go.
-func (c CargoItem) Candidates(at Point, space Box) []Candidate {
-	return c.candidatesIn(at, space, c.Orientations())
+func (c CargoItem) Candidates(at Point, section Section) []Candidate {
+	return c.candidatesIn(at, section, c.Orientations())
 }
 
 // candidatesIn hace el trabajo de Candidates, pero con la lista de
@@ -71,12 +75,17 @@ func (c CargoItem) Candidates(at Point, space Box) []Candidate {
 // invertida, la última de la pieza.
 //
 // Candidates sigue igual por fuera: le pasa c.Orientations().
-func (c CargoItem) candidatesIn(at Point, space Box, orientations []Orientation) []Candidate {
+func (c CargoItem) candidatesIn(at Point, section Section, orientations []Orientation) []Candidate {
 
 	// Go: "var x []T" declara un slice nil: no tiene arreglo de fondo y mide 0.
 	// append lo crece solo (aparta memoria con el primer elemento), así que si
 	// ninguna orientación cabe se regresa así, nil, sin apartar nada.
 	var candidates []Candidate
+
+	// Casi todas las piezas van dentro del tramo sin margen: su caja se calcula una
+	// sola vez. Preguntarle a spaceFor en cada giro hacía esta función, la que más
+	// se llama, de un 30 a un 125 % más lenta (medido en la sesión 2.1.5b).
+	nominal := section.Box()
 
 	// Go: "for _, o := range orientations" recorre el slice en orden; en cada
 	// vuelta o es una COPIA del elemento. El _ descarta el índice, que aquí no
@@ -102,6 +111,13 @@ func (c CargoItem) candidatesIn(at Point, space Box, orientations []Orientation)
 		box := Box{
 			XMM: at.XMM, YMM: at.YMM, ZMM: at.ZMM,
 			DXMM: d.DXMM, DYMM: d.DYMM, DZMM: d.DZMM,
+		}
+		space := nominal
+		if c.Indivisible {
+			space = section.spaceFor(d, true)
+			if d.DZMM > section.WidthMM {
+				box.ZMM = section.centeredZ(d.DZMM)
+			}
 		}
 		if !box.ContainedIn(space) {
 			continue

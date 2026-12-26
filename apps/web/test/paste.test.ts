@@ -35,9 +35,10 @@ describe("los casos simulados se pueden pegar", () => {
 
     const pasted = paste(tsv(...cells)).pieces.map((piece) => toCargoItem(piece));
 
-    // deliverySequence y maxLoadOnTopKg todavía no se capturan, y la descripción es solo para leer. Sin stackable, el
-    // contrato supone true.
-    const relevant = ({ description: _, deliverySequence: __, maxLoadOnTopKg: ___, ...item }: EngineInput["items"][number]) => ({
+    // deliverySequence, maxLoadOnTopKg e indivisible todavía no se capturan, y la descripción es solo para leer. Sin
+    // stackable, el contrato supone true.
+    type Item = EngineInput["items"][number];
+    const relevant = ({ description: _, deliverySequence: __, maxLoadOnTopKg: ___, indivisible: ____, ...item }: Item) => ({
       stackable: true,
       ...item,
     });

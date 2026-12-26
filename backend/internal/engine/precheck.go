@@ -12,8 +12,8 @@ type itemCheck struct {
 	reason UnplacedReason
 
 	// useful son las orientaciones permitidas que caben en el tramo (con su
-	// margen) y pasan por la puerta, en el orden de la pieza. Vacío si reason
-	// no lo está.
+	// margen, si la pieza es indivisible) y pasan por la puerta, en el orden de
+	// la pieza. Vacío si reason no lo está.
 	useful []Orientation
 }
 
@@ -25,8 +25,8 @@ type itemCheck struct {
 // Los motivos se revisan en el orden del contrato y gana el primero que se
 // cumpla (UnplacedReason, ADR-0016):
 //
-//  1. EXCEEDS_DIMENSIONS: ninguna orientación permitida cabe en el tramo, ni
-//     con su margen.
+//  1. EXCEEDS_DIMENSIONS: ninguna orientación permitida cabe en el tramo; si la
+//     pieza es indivisible, ni con su margen.
 //  2. EXCEEDS_DOOR: alguna cabe, pero ninguna de las que caben pasa por la
 //     puerta (dz ≤ ancho y dy ≤ alto de la puerta; la pieza entra a lo largo
 //     de x).
@@ -56,12 +56,11 @@ func precheckItem(c Container, it CargoItem) itemCheck {
 			continue
 		}
 
-		// ¿Cabe en algún tramo? Se compara contra las medidas del tramo con
-		// su margen: si solo cabe usando el margen, viaja sobredimensionada,
-		// pero cabe.
+		// ¿Cabe en algún tramo? spaceFor incluye el margen solo si la pieza lo
+		// puede usar: entonces viaja sobredimensionada, pero cabe.
 		inside := false
 		for _, s := range c.Sections {
-			space := s.marginBox()
+			space := s.spaceFor(d, it.Indivisible)
 			if d.DXMM <= space.DXMM && d.DYMM <= space.DYMM && d.DZMM <= space.DZMM {
 				inside = true
 				// Go: break sale del ciclo más cercano (el de los tramos); el

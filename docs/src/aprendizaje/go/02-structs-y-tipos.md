@@ -165,6 +165,10 @@ fmt.Println(a % b) // -1
 En el motor importa en `roundDiv` (`axles.go`): la carga de un apoyo puede ser negativa, y sin corregir el residuo negativo se
 redondearía al kilo equivocado.
 
+A veces se puede evitar el negativo. `Section.centeredZ` (`container.go`) centra una pieza más ancha que el tramo partiendo lo que
+**sobra** (`excess := dzMM - s.WidthMM`, siempre positivo) y restándolo al final. Con positivos, cortar hacia cero y redondear
+hacia abajo es lo mismo, y se lee de qué lado queda el milímetro impar.
+
 **2. `float64` guarda exactos los enteros solo hasta 2⁵³.** `float64` tiene 53 bits para los dígitos, así que
 2⁵³ = 9 007 199 254 740 992 se guarda exacto, pero 2⁵³ + 1 ya no: al convertirlo queda en 2⁵³.
 
@@ -270,7 +274,19 @@ En el proyecto el criterio quedó así:
 | `Door`, `Overhang` | `*Door`, `*Overhang` | Un objeto que puede no venir |
 | `AllowedOrientations` | `[]Orientation` | Un slice ya puede ser `nil` |
 | `DeliverySequence` | `*int64` | El contrato no admite 0, pero un 0 enviado tiene que poder rechazarse; con `int64` se leería igual que «no vino» (sesión 1.1.4) |
+| `Indivisible` | `bool` | «No vino» significa lo mismo que `false` (sesión 2.1.5b, abajo) |
 | `Description` | `string` | Una descripción vacía no se muestra; se acepta y no regresa al volver a JSON (ADR-0023) |
+
+**Cuándo sí basta un `bool`.** `Indivisible` y `Stackable` son los dos opcionales, pero tienen valores por omisión contrarios:
+
+| Campo | Si no viene, vale | Valor cero de `bool` | ¿Se pierde algo con `bool` + `omitempty`? |
+|---|---|---|---|
+| `Stackable` | `true` | `false` | Sí: un `false` escrito se convierte en `true` |
+| `Indivisible` | `false` | `false` | No: un `false` escrito desaparece, y «no vino» también es `false` |
+
+Cuando el valor por omisión del contrato es el valor cero del tipo, el campo normal dice lo mismo que el puntero, se lee
+directo (`if c.Indivisible`) y no puede ser `nil`. El precio es que ya no se sabe si el usuario escribió `false` o no escribió
+nada; aquí no hace falta saberlo.
 
 Por eso el valor por omisión **no se llena al leer el JSON, sino que se calcula con un método**:
 

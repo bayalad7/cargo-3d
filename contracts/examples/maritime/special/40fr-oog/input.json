@@ -48,7 +48,8 @@
       "allowedOrientations": [
         "LWH",
         "WLH"
-      ]
+      ],
+      "indivisible": true
     },
     {
       "id": "tubo",
@@ -72,7 +73,8 @@
       "quantity": 1,
       "allowedOrientations": [
         "LWH"
-      ]
+      ],
+      "indivisible": true
     }
   ]
 }

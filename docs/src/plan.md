@@ -176,6 +176,7 @@ Al terminar, al menos una empresa planea sus cargas reales con Cargo 3D cada sem
 - [x] Apoyo y estabilidad, apilabilidad, orden de descarga por destino.
 - [x] Reparto de peso por eje según la NOM-012 vigente (verifica la versión antes de programarla).
 - [x] Cada restricción es una **interfaz** de Go intercambiable, con pruebas y su sección en conceptos.
+- [x] El margen de sobredimensión es solo para la carga indivisible, y esta va centrada (sesión 2.1.5b).
 - [ ] Equipos con varios tramos: escalonada, doble caída, cama baja y RGN (sesión 2.1.6).
 
 ### Sprint 2.2 — Metaheurística en paralelo

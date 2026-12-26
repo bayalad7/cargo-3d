@@ -3,7 +3,7 @@
 Este capítulo usa el código del motor en `backend/internal/engine/`: los campos opcionales de `cargo_item.go` y
 `container.go`, `load_plan.go` (`LoadPlan.AddPlacement`), `errors.go` (`FieldError`) y `validate.go`. Todo lo que se
 afirma se probó con Go 1.27 con programas aparte antes de escribirlo (ADR-0022), y los tamaños de los tipos se midieron
-con `unsafe.Sizeof`.
+con `unsafe.Sizeof`. La tabla de tamaños de la sección 3 la revisa una prueba (`TestSizesMatchTheGuide`).
 
 ## 1. Un puntero guarda dónde vive un valor
 
@@ -89,10 +89,10 @@ motor** (medidos en Go 1.27, macOS arm64, bytes):
 | Tipo | Bytes | Tipo | Bytes |
 |---|---|---|---|
 | `Point`, `Dimensions`, `OverhangValues` | 24 | `Placement` | 112 |
-| `Box` | 48 | `CargoItem` | 120 |
-| `Candidate` | 64 | `EngineInput` | 120 |
-| `Section` | 72 | `LoadPlan` | 136 |
-| `Container` | 80 | | |
+| `Box` | 48 | `CargoItem` | 128 |
+| `Candidate` | 64 | `EngineInput` | 152 |
+| `Section` | 72 | `LoadPlan` | 160 |
+| `Container` | 104 | | |
 
 Las cuatro preguntas, en orden:
 
@@ -126,7 +126,7 @@ en línea, Go 1.27, macOS arm64). Cada fila cambia una sola cosa:
 Comparando las dos últimas (el mismo ciclo, solo cambia pasar el valor o su dirección), el puntero es unas 2,4 veces
 más rápido, y la diferencia **absoluta** es poco más de 1 ns por llamada. La copia extra del `range` sumó apenas ≈ 0,1 ns:
 el compilador no la duplica. Solo importa si la función hace casi nada y se llama millones de veces.
-`EngineInput.Validate`, por ejemplo, arma textos y recorre listas en cada pieza: copiar 120 bytes es un ruido junto a
+`EngineInput.Validate`, por ejemplo, arma textos y recorre listas en cada pieza: copiar unos 150 bytes es un ruido junto a
 eso. Y un puntero tampoco es gratis: obliga a pensar quién más ve ese valor.
 
 **Cómo usar el dato:** es un orden de magnitud, no una regla. Un micro-benchmark depende del compilador y del equipo, y
@@ -247,11 +247,11 @@ Se revisó cada puntero y cada struct grande que se copia, con las cuatro pregun
 | `LoadPlan.AddPlacement`, `AddUnplaced` | receptor de puntero | **Necesario.** Cambian el plan; con receptor de valor se perdería lo agregado |
 | `FieldError`, `ValidationError` (y `[]*FieldError`) | receptor de puntero | **Correcto.** Sigue la convención de los errores; con receptor de valor serían 48 bytes por copia sin ganar nada |
 | métodos del `validator` | receptor de puntero | **Necesarios.** Agregan a `problems` |
-| `NewLoadPlan` regresa `LoadPlan` (136 bytes) y no `*LoadPlan` | valor | **Correcto.** Se crea una vez; `LoadPlan` solo tiene métodos de puntero y Go toma la dirección solo |
-| `Box` (48), `Section` (72), `Container` (80), `Placement` (112) como receptores y parámetros | valor | **Correcto.** Solo leen; son chicos |
-| `validator.item(path, it CargoItem)` y `for i, item := range in.Items` en `Validate` | copian 120 bytes por pieza | **Sin problema.** La validación hace mucho más trabajo por pieza (textos, rangos, ids); la copia es ruido |
-| `CargoItem.Candidates` y `RotatedDimensions` (receptor de valor, 120 bytes) | copian al llamarse | **Sin problema.** El algoritmo las llama por cada punto extremo y cada pieza, así que se midieron en la 1.4.4 (P-030): por puntero, el plan completo no tarda menos. Cambiar solo uno de los métodos de `CargoItem` a puntero rompería la regla de no mezclar receptores |
-| `EngineInput.Validate` (receptor de valor, 120 bytes) | copia | **Sin problema.** Se llama una vez por petición |
+| `NewLoadPlan` regresa `LoadPlan` (160 bytes) y no `*LoadPlan` | valor | **Correcto.** Se crea una vez; `LoadPlan` solo tiene métodos de puntero y Go toma la dirección solo |
+| `Box` (48), `Section` (72), `Container` (104), `Placement` (112) como receptores y parámetros | valor | **Correcto.** Solo leen; son chicos |
+| `validator.item(path, it CargoItem)` y `for i, item := range in.Items` en `Validate` | copian 128 bytes por pieza | **Sin problema.** La validación hace mucho más trabajo por pieza (textos, rangos, ids); la copia es ruido |
+| `CargoItem.Candidates` y `RotatedDimensions` (receptor de valor, 128 bytes) | copian al llamarse | **Sin problema.** El algoritmo las llama por cada punto extremo y cada pieza, así que se midieron en la 1.4.4 (P-030): por puntero, el plan completo no tarda menos. Cambiar solo uno de los métodos de `CargoItem` a puntero rompería la regla de no mezclar receptores |
+| `EngineInput.Validate` (receptor de valor, 152 bytes) | copia | **Sin problema.** Se llama una vez por petición |
 
 **Resultado:** no se encontró ningún puntero innecesario ni una copia que convenga cambiar hoy. El único lugar que
 conviene volver a mirar con datos es `CargoItem.Candidates` en el sprint 1.3 y 1.4.

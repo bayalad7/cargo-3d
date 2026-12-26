@@ -125,10 +125,9 @@ func TestAddPointsMatchesHandExample(t *testing.T) {
 	}
 }
 
-// TestPassPrefersNominalOverMargin revisa los puntos iniciales con margen
-// (§1) y la preferencia de §2: lo que cabe dentro del tramo no rebasa, aunque
-// la esquina del margen tenga z menor; lo que no cabe usa el margen.
-func TestPassPrefersNominalOverMargin(t *testing.T) {
+// TestWidePieceIsCenteredAndLeavesRoomInFront revisa que la pieza más ancha que
+// el tramo quede centrada y que lo que va delante de ella quede dentro del tramo.
+func TestWidePieceIsCenteredAndLeavesRoomInFront(t *testing.T) {
 	left, right := int64(100), int64(100)
 	c := Container{
 		ID: "plataforma",
@@ -143,14 +142,14 @@ func TestPassPrefersNominalOverMargin(t *testing.T) {
 		Container:     c,
 		Items: []CargoItem{
 			// ancha mide 650 de ancho: solo cabe usando el margen (500 + 200).
-			{ID: "ancha", LengthMM: 400, WidthMM: 650, HeightMM: 300, WeightKG: 10, Quantity: 1, AllowedOrientations: []Orientation{OrientationLWH}},
+			{ID: "ancha", LengthMM: 400, WidthMM: 650, HeightMM: 300, WeightKG: 10, Quantity: 1, AllowedOrientations: []Orientation{OrientationLWH}, Indivisible: true},
 			{ID: "normal", LengthMM: 300, WidthMM: 400, HeightMM: 300, WeightKG: 10, Quantity: 1, AllowedOrientations: []Orientation{OrientationLWH}},
 		},
 	}
 
 	p := newPacker(c, c.Sections[0], nil)
-	if want := []Point{{ZMM: -100}, {}}; !slices.Equal(p.points, want) {
-		t.Errorf("puntos iniciales = %+v, quería la esquina del margen y la del tramo %+v", p.points, want)
+	if want := []Point{{}}; !slices.Equal(p.points, want) {
+		t.Errorf("puntos iniciales = %+v, quería solo la esquina del tramo %+v", p.points, want)
 	}
 
 	plan, err := Optimize(t.Context(), in)
@@ -163,15 +162,41 @@ func TestPassPrefersNominalOverMargin(t *testing.T) {
 	for _, pl := range plan.Placements {
 		switch pl.ItemID {
 		case "ancha":
-			if !pl.OutOfGauge || pl.ZMM != -100 {
-				t.Errorf("ancha = %+v, quería que rebasara desde z = -100", pl)
+			if !pl.OutOfGauge || pl.ZMM != -75 {
+				t.Errorf("ancha = %+v, quería 75 mm de cada lado (z = -75)", pl)
 			}
 		case "normal":
-			// Va delante de la ancha y, gracias al punto gemelo, dentro del
-			// tramo (z = 0), no en z = -100.
+			// Va delante de la ancha, dentro del tramo.
 			if pl.OutOfGauge || pl.ZMM != 0 {
 				t.Errorf("normal = %+v, quería que no rebasara (z = 0)", pl)
 			}
+		}
+	}
+}
+
+// TestWidePieceOnTopLeavesPointsInsideTheSection revisa las esquinas de una pieza
+// que rebasa por la izquierda y va sobre otra: la del frente baja al piso y la de
+// arriba se va hacia el fondo, las dos donde empieza el tramo y no en el margen.
+func TestWidePieceOnTopLeavesPointsInsideTheSection(t *testing.T) {
+	side := int64(100)
+	section := Section{ID: "main", LengthMM: 2000, WidthMM: 500, HeightMM: 1000, Overhang: &Overhang{LeftMM: &side, RightMM: &side}}
+	p := newPacker(Container{ID: "plataforma", Sections: []Section{section}, MaxPayloadKG: 1000}, section, nil)
+
+	base := Box{XMM: 100, DXMM: 400, DYMM: 200, DZMM: 500}
+	wide := Box{XMM: 100, YMM: 200, ZMM: -75, DXMM: 600, DYMM: 300, DZMM: 650}
+	for _, b := range []Box{base, wide} {
+		p.placed = append(p.placed, placedPiece{box: b})
+		p.addPoints(b)
+	}
+
+	for _, want := range []Point{{XMM: 700}, {YMM: 500}} {
+		if !slices.Contains(p.points, want) {
+			t.Errorf("falta el punto %+v en %+v", want, p.points)
+		}
+	}
+	for _, q := range p.points {
+		if q.ZMM < 0 {
+			t.Errorf("el punto %+v quedó en el margen", q)
 		}
 	}
 }

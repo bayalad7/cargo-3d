@@ -35,7 +35,8 @@
         "LWH",
         "WLH"
       ],
-      "stackable": false
+      "stackable": false,
+      "indivisible": true
     },
     {
       "id": "torre",
@@ -49,7 +50,8 @@
         "LWH",
         "WLH"
       ],
-      "stackable": false
+      "stackable": false,
+      "indivisible": true
     }
   ]
 }

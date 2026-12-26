@@ -32,6 +32,8 @@ El algoritmo completo, con ejemplo, está en [Puntos extremos](../conceptos/punt
      sobre los otros dos ejes, hasta una pared o una pieza: hasta 6 puntos nuevos.
    - Puntos iniciales: la esquina del tramo y, si hay margen izquierdo, la esquina del margen.
    - Un punto que cae en el margen izquierdo trae un gemelo dentro del tramo.
+   - Desde la sesión 2.1.5b el margen ya no pone puntos: ni la esquina del margen ni el gemelo
+     se usan ([ADR-0036](0036-margen-solo-para-lo-indivisible.md)).
 2. **Criterio fondo-abajo-izquierda.** Gana la candidata con la menor tupla
    `(sobredimensionada, x, y, z, lugar de la orientación)`.
    - El margen de overhang va como último recurso.

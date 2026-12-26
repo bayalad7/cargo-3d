@@ -8,7 +8,7 @@
  */
 export type Orientation = "LWH" | "WLH" | "LHW" | "HLW" | "WHL" | "HWL";
 /**
- * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo, ni con su margen de overhang, con ninguna orientación permitida); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); DELIVERY_ORDER_BLOCKED (hay hueco válido, pero en todos estorbaría a una entrega o quedaría sin salida; solo si la carga baja en paradas distintas); AXLE_LIMIT_EXCEEDED (hay hueco que no estorba a ninguna entrega, pero en todos un apoyo del equipo pasaría de su maxLoadKg, aun recorriendo la carga; solo si vienen los axleSupports); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (centro de gravedad) se agregan cuando existan.
+ * Por qué no se acomodó una unidad. Es uno solo: el primero que se cumpla, en este orden, y ahí se detiene la revisión: EXCEEDS_DIMENSIONS (no cabe en ningún tramo con ninguna orientación permitida; si es indivisible, ni con el margen de overhang); EXCEEDS_DOOR (cabe adentro, pero ninguna orientación que cabe pasa por la puerta); EXCEEDS_MAX_WEIGHT (una sola unidad pesa más que maxPayloadKg); WEIGHT_LIMIT_REACHED (el peso que queda no alcanza para la unidad); NO_SPACE_AVAILABLE (queda peso, pero no hay hueco válido: con espacio, apoyo suficiente y donde se pueda apilar); DELIVERY_ORDER_BLOCKED (hay hueco válido, pero en todos estorbaría a una entrega o quedaría sin salida; solo si la carga baja en paradas distintas); AXLE_LIMIT_EXCEEDED (hay hueco que no estorba a ninguna entrega, pero en todos un apoyo del equipo pasaría de su maxLoadKg, aun recorriendo la carga; solo si vienen los axleSupports); TIME_LIMIT_REACHED (el motor se detuvo por tiempo). El motivo se decide cuando le toca turno a la unidad: NO_SPACE_AVAILABLE sigue siendo correcto aunque después otras piezas agoten el peso. Los motivos de restricciones futuras (centro de gravedad) se agregan cuando existan.
  */
 export type UnplacedReason =
   | "EXCEEDS_DIMENSIONS"
@@ -135,7 +135,7 @@ export interface Section {
   overhang?: Overhang;
 }
 /**
- * Margen de sobredimensión (carga OOG, out of gauge) de un tramo abierto, como un flat rack o una plataforma: cuánto puede rebasar una pieza el tramo por arriba y a cada lado. No hay margen al frente ni atrás. Si no viene, no se permite rebasar. Solo para tramos abiertos: un equipo con door no lleva margen mayor que cero (lo rechaza la validación del motor). Los límites legales (NOM-012: 4 250 mm de alto total y 2 600 mm de ancho en carretera) los aplica quien llama al motor al fijar estos valores. Ver ADR-0017.
+ * Margen de sobredimensión (carga OOG, out of gauge) de un tramo abierto, como un flat rack o una plataforma: cuánto puede rebasar una pieza el tramo por arriba y a cada lado. Solo lo usan las piezas con indivisible en true que, giradas como van, no caben sin él: el de los lados, la más ancha que el tramo, que se coloca centrada o lo más cerca del centro que dejen los dos márgenes; el de arriba, la más alta. Nada más lo usa, aunque falte lugar. No hay margen al frente ni atrás. Si no viene, no se permite rebasar. Solo para tramos abiertos: un equipo con door no lleva margen mayor que cero (lo rechaza la validación del motor). Los límites legales (NOM-012: 4 250 mm de alto total y 2 600 mm de ancho en carretera) los aplica quien llama al motor al fijar estos valores. Ver ADR-0017 y ADR-0036.
  */
 export interface Overhang {
   /**
@@ -232,6 +232,10 @@ export interface CargoItem {
    * Parada en que baja la pieza: 1 es la primera. Cuando llega su parada, sale sin mover la carga de las siguientes. Si unas piezas lo traen y otras no, las que no lo traen bajan después de todas. Con puerta se descarga por ella; sin puerta, por cualquiera de los dos lados. Ver docs/src/conceptos/restricciones.md.
    */
   deliverySequence?: number;
+  /**
+   * true si la pieza no se puede dividir en otras más chicas. Solo entonces puede usar el margen (overhang) del tramo, y solo si así girada es más ancha o más alta que él. Si no viene, la pieza tiene que caber dentro del tramo. Ver ADR-0036.
+   */
+  indivisible?: boolean;
 }
 /**
  * Lo que devuelve el motor: dónde quedó cada unidad, qué no cupo y por qué, y las métricas.

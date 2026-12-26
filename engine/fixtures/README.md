@@ -27,7 +27,8 @@ entradas y revisa que:
 - pasen `DecodeInput` (contrato y validación de la entrada, ADR-0023);
 - tengan su `.expect.json`;
 - las cuentas del caso cuadren: colocadas + no colocadas = unidades de la entrada; peso cargado = peso total − peso de
-  las no colocadas; el peso cargado no pasa de `maxPayloadKg`; solo hay sobredimensionadas si algún tramo tiene margen.
+  las no colocadas; el peso cargado no pasa de `maxPayloadKg`; solo hay sobredimensionadas si algún tramo tiene margen y la
+  pieza es `indivisible`.
 
 Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 

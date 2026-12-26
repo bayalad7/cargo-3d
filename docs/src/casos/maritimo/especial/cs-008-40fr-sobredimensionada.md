@@ -23,10 +23,10 @@ Un proyecto de energía embarca un transformador y una sección de torre en un f
 
 ## Piezas
 
-| Id | Descripción | L × A × H (mm) | Peso (kg) | Cantidad | Orientaciones | Apilable | Entrega |
-|---|---|---|---|---|---|---|---|
-| `transformador` | Transformador | 2 500 × 2 100 × 2 100 | 6 000 | 1 | "este lado arriba" (LWH, WLH) | no | — |
-| `torre` | Sección de torre | 1 500 × 1 500 × 2 500 | 1 000 | 1 | "este lado arriba" (LWH, WLH) | no | — |
+| Id | Descripción | L × A × H (mm) | Peso (kg) | Cantidad | Orientaciones | Apilable | Entrega | Indivisible |
+|---|---|---|---|---|---|---|---|---|
+| `transformador` | Transformador | 2 500 × 2 100 × 2 100 | 6 000 | 1 | "este lado arriba" (LWH, WLH) | no | — | sí |
+| `torre` | Sección de torre | 1 500 × 1 500 × 2 500 | 1 000 | 1 | "este lado arriba" (LWH, WLH) | no | — | sí |
 
 ## Resultado esperado
 
@@ -35,6 +35,8 @@ Un proyecto de energía embarca un transformador y una sección de torre en un f
 
 ## Por qué
 
+- Las dos piezas van marcadas `indivisible`: sin eso no podrían usar el margen (ADR-0036).
+- El transformador no se centra: mide 2 100 mm de ancho y cabe en los 2 208 del piso. Solo rebasa hacia arriba.
 - El margen de 400 mm es un límite interno de Cargo 3D, no de la naviera (ADR-0017 y auditoría G1).
 
 ## Qué validar con datos reales
@@ -46,3 +48,4 @@ Un proyecto de energía embarca un transformador y una sección de torre en un f
 | Fecha | Estado | Nota |
 |---|---|---|
 | 2026-11-25 | Simulado | Caso creado con datos simulados y fichas públicas del catálogo. |
+| 2026-12-25 | Simulado | Las piezas llevan `indivisible`; el resultado no cambia (sesión 2.1.5b). |

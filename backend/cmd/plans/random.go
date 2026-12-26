@@ -16,7 +16,8 @@ import (
 // equipos con puerta, plataformas con margen, tramos que no empiezan en el
 // origen, piezas que no caben, que no pasan por la puerta o que agotan el peso,
 // giros limitados, piezas que no aceptan nada encima o solo cierto peso,
-// varios mínimos de apoyo, varias paradas y límites de peso por eje.
+// varios mínimos de apoyo, varias paradas, límites de peso por eje y piezas
+// indivisibles.
 // TestRandomBankCoversTheHardSituations comprueba que de verdad aparecen.
 //
 // # Por qué así
@@ -77,6 +78,10 @@ func randomInput(seed uint64, n int) engine.EngineInput {
 			{ID: "front", XMM: section.XMM + between(rng, -1500, 1500), MaxLoadKG: limit()},
 			{ID: "rear", XMM: section.XMM + section.LengthMM*between(rng, 55, 100)/100, MaxLoadKG: limit()},
 		}
+	}
+	// Y las indivisibles, una de cada dos piezas: sin eso, nada usaría el margen.
+	for i := range in.Items {
+		in.Items[i].Indivisible = oneIn(rng, 2)
 	}
 	return in
 }

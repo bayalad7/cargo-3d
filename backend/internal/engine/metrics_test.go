@@ -122,7 +122,7 @@ func TestOptimizeFillsMetricsInEdgeCases(t *testing.T) {
 			Sections:     []Section{{ID: "main", LengthMM: 1000, WidthMM: 500, HeightMM: 500, Overhang: &Overhang{LeftMM: &side, RightMM: &side}}},
 			MaxPayloadKG: 1000,
 		},
-		Items: []CargoItem{{ID: "ancha", LengthMM: 1000, WidthMM: 700, HeightMM: 500, WeightKG: 500, Quantity: 1, AllowedOrientations: []Orientation{OrientationLWH}}},
+		Items: []CargoItem{{ID: "ancha", LengthMM: 1000, WidthMM: 700, HeightMM: 500, WeightKG: 500, Quantity: 1, AllowedOrientations: []Orientation{OrientationLWH}, Indivisible: true}},
 	}
 
 	tests := []struct {

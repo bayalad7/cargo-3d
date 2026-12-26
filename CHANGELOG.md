@@ -23,12 +23,17 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
   (contrato del motor 0.3.0, API 0.4.0). El validador lo revisa con `INSUFFICIENT_SUPPORT`.
 
 ### Cambiado
+- Una carga con `overhang` que no marque sus piezas como `indivisible` ya no usa el margen: las que no caben salen con
+  `EXCEEDS_DIMENSIONS`.
 - Una entrada con `schemaVersion` 0.2.0 ya no se acepta: ahora es 0.3.0.
 - Con el apoyo mínimo, la ocupación media de las cargas académicas BR baja de 79,83 a 76,96 %.
 - La web explica «no queda un hueco donde se pueda apoyar o apilar» donde decía «ya no hay espacio».
 - Las pruebas de Go se corren con `-count=1`: sin él se podía repetir un resultado guardado aunque cambiaran los fixtures
   o los contratos.
 - Los comandos para publicar una versión van unidos con `&&`: si un paso falla, no se etiqueta ni se sube nada más.
+
+### Corregido
+- Una pieza angosta podía quedar completa dentro del margen de sobredimensión, en el aire, a un lado de la plataforma.
 
 ## [0.1.0] - 2026-12-25
 

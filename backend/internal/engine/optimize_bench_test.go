@@ -76,7 +76,7 @@ func BenchmarkOptimize(b *testing.B) {
 // por cada punto y cada unidad (P-030). La pieza cúbica da la misma caja en
 // las seis orientaciones, así que casi todo su trabajo es quitar repetidas.
 func BenchmarkCandidates(b *testing.B) {
-	space := Box{DXMM: 5900, DYMM: 2395, DZMM: 2352}
+	section := Section{LengthMM: 5900, WidthMM: 2352, HeightMM: 2395}
 	items := []struct {
 		name string
 		item CargoItem
@@ -88,7 +88,7 @@ func BenchmarkCandidates(b *testing.B) {
 	for _, tt := range items {
 		b.Run(tt.name, func(b *testing.B) {
 			for b.Loop() {
-				tt.item.Candidates(Point{}, space)
+				tt.item.Candidates(Point{}, section)
 			}
 		})
 	}
