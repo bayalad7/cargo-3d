@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "0.3.0",
+  "container": {
+    "id": "c-48dd",
+    "description": "Plataforma de doble caída 48', 11' + 26' + 11', camas a 60, 22 y 42 pulg., medidas simuladas",
+    "sections": [
+      {
+        "id": "frente",
+        "xMm": 0,
+        "yMm": 965,
+        "zMm": 0,
+        "lengthMm": 3352,
+        "widthMm": 2590,
+        "heightMm": 2726
+      },
+      {
+        "id": "pozo",
+        "xMm": 3353,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 7924,
+        "widthMm": 2590,
+        "heightMm": 3691
+      },
+      {
+        "id": "trasera",
+        "xMm": 11278,
+        "yMm": 508,
+        "zMm": 0,
+        "lengthMm": 3352,
+        "widthMm": 2590,
+        "heightMm": 3183
+      }
+    ],
+    "maxPayloadKg": 20000
+  },
+  "items": [
+    {
+      "id": "tanque",
+      "description": "Tanque vertical en su base, solo cabe en el pozo",
+      "lengthMm": 6500,
+      "widthMm": 2500,
+      "heightMm": 3500,
+      "weightKg": 9000,
+      "quantity": 1,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ],
+      "stackable": false
+    },
+    {
+      "id": "motor",
+      "description": "Motor en su base, no aguanta nada encima",
+      "lengthMm": 2500,
+      "widthMm": 2000,
+      "heightMm": 1800,
+      "weightKg": 3000,
+      "quantity": 2,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ],
+      "stackable": false
+    },
+    {
+      "id": "tubo",
+      "description": "Tubo más largo que cualquiera de los tres tramos",
+      "lengthMm": 9000,
+      "widthMm": 300,
+      "heightMm": 300,
+      "weightKg": 400,
+      "quantity": 2,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ]
+    }
+  ]
+}

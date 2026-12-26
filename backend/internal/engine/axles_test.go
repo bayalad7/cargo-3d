@@ -11,6 +11,11 @@ func axles(frontXMM, rearXMM int64) []AxleSupport {
 	return []AxleSupport{{ID: "frente", XMM: frontXMM, MaxLoadKG: 200000}, {ID: "atras", XMM: rearXMM, MaxLoadKG: 200000}}
 }
 
+// oneEnd es dónde termina el único tramo de un equipo.
+func oneEnd(xMM int64) [maxSections]int64 {
+	return [maxSections]int64{xMM}
+}
+
 // weightAt regresa una pieza de ese peso que ocupa de x a x + length.
 func weightAt(weightKG, x, length int64) placedPiece {
 	return placedPiece{box: Box{XMM: x, DXMM: length, DYMM: 100, DZMM: 100}, weightKG: weightKG, maxOnTopKG: noTopLimit, stop: noStop}
@@ -30,13 +35,13 @@ func weightAt(weightKG, x, length int64) placedPiece {
 func TestAxlesMatchCS023ByHand(t *testing.T) {
 	in := fixtureInput(t, "cs-023/input.json")
 	supports := in.Container.AxleSupports
-	rule := axleLimits{front: supports[0], rear: supports[1], endXMM: 16003}
+	rule := axleLimits{front: supports[0], rear: supports[1], endsXMM: oneEnd(16003)}
 	load := []placedPiece{weightAt(8000, 0, 1500), weightAt(8000, 1500, 1500), weightAt(8000, 3000, 1500)}
 
 	if got := rule.Check(load[:2], load[2]); got != "" {
 		t.Errorf("Check = %q, quería que cupiera", got)
 	}
-	if got := rule.Shift(load); got != 2704 {
+	if got := rule.Shift(load)[0]; got != 2704 {
 		t.Errorf("Shift = %d mm, quería 2704", got)
 	}
 
@@ -82,13 +87,13 @@ func TestAxleLimitIsExact(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rule := axleLimits{front: AxleSupport{XMM: 1000, MaxLoadKG: tt.frontMax}, rear: AxleSupport{XMM: 9000, MaxLoadKG: tt.rearMax}, endXMM: tt.endXMM}
+			rule := axleLimits{front: AxleSupport{XMM: 1000, MaxLoadKG: tt.frontMax}, rear: AxleSupport{XMM: 9000, MaxLoadKG: tt.rearMax}, endsXMM: oneEnd(tt.endXMM)}
 			piece := weightAt(1000, tt.x, 1000)
 			got := rule.Check(nil, piece)
 			if got != tt.want {
 				t.Fatalf("Check = %q, quería %q", got, tt.want)
 			}
-			if shift := rule.Shift([]placedPiece{piece}); got == "" && shift != tt.wantShift {
+			if shift := rule.Shift([]placedPiece{piece})[0]; got == "" && shift != tt.wantShift {
 				t.Errorf("Shift = %d, quería %d", shift, tt.wantShift)
 			}
 		})
@@ -99,8 +104,8 @@ func TestAxleLimitIsExact(t *testing.T) {
 // kilos con el centro a medio milímetro del apoyo delantero le dejan 1,5 kg, y si
 // admite 1 hay que recorrerlos; con el excedente más chico posible, también.
 func TestAnyExcessMovesTheLoad(t *testing.T) {
-	rule := axleLimits{front: AxleSupport{XMM: 0, MaxLoadKG: 1}, rear: AxleSupport{XMM: 1, MaxLoadKG: 5}, endXMM: 10}
-	if got := rule.Shift([]placedPiece{weightAt(3, 0, 1)}); got != 1 {
+	rule := axleLimits{front: AxleSupport{XMM: 0, MaxLoadKG: 1}, rear: AxleSupport{XMM: 1, MaxLoadKG: 5}, endsXMM: oneEnd(10)}
+	if got := rule.Shift([]placedPiece{weightAt(3, 0, 1)})[0]; got != 1 {
 		t.Errorf("Shift = %d, quería 1", got)
 	}
 }
@@ -113,9 +118,9 @@ func TestShiftMatchesTryingEveryMillimeter(t *testing.T) {
 	for seed := range uint64(3000) {
 		rng := rand.New(rand.NewPCG(3, seed))
 		rule := axleLimits{
-			front:  AxleSupport{XMM: rng.Int64N(400) - 200, MaxLoadKG: 1 + rng.Int64N(300)},
-			rear:   AxleSupport{XMM: 500 + rng.Int64N(500), MaxLoadKG: 1 + rng.Int64N(300)},
-			endXMM: 1000,
+			front:   AxleSupport{XMM: rng.Int64N(400) - 200, MaxLoadKG: 1 + rng.Int64N(300)},
+			rear:    AxleSupport{XMM: 500 + rng.Int64N(500), MaxLoadKG: 1 + rng.Int64N(300)},
+			endsXMM: oneEnd(1000),
 		}
 		var load []placedPiece
 		var end int64
@@ -126,7 +131,7 @@ func TestShiftMatchesTryingEveryMillimeter(t *testing.T) {
 		}
 
 		want := int64(-1) // el primer corrimiento que cumple, o −1 si no hay
-		for shift := int64(0); end+shift <= rule.endXMM && want < 0; shift++ {
+		for shift := int64(0); end+shift <= rule.endsXMM[0] && want < 0; shift++ {
 			var front, rear int64 // al doble y por la distancia entre apoyos
 			for _, p := range load {
 				center := 2*(p.box.XMM+shift) + p.box.DXMM
@@ -153,7 +158,7 @@ func TestShiftMatchesTryingEveryMillimeter(t *testing.T) {
 		default:
 			shifted++
 		}
-		if got := rule.Shift(load); got != want {
+		if got := rule.Shift(load)[0]; got != want {
 			t.Fatalf("semilla %d: Shift = %d, probando todos es %d", seed, got, want)
 		}
 	}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "0.3.0",
+  "containerId": "c-48dd",
+  "placements": [
+    { "itemId": "tanque", "instance": 0, "sectionId": "pozo", "xMm": 3353, "yMm": 0, "zMm": 0, "dxMm": 6500, "dyMm": 3500, "dzMm": 2500, "orientation": "LWH" },
+    { "itemId": "motor", "instance": 0, "sectionId": "frente", "xMm": 0, "yMm": 965, "zMm": 0, "dxMm": 2500, "dyMm": 1800, "dzMm": 2000, "orientation": "LWH" },
+    { "itemId": "motor", "instance": 1, "sectionId": "trasera", "xMm": 11278, "yMm": 508, "zMm": 0, "dxMm": 2500, "dyMm": 1800, "dzMm": 2000, "orientation": "LWH" }
+  ],
+  "unplaced": [
+    { "itemId": "tubo", "quantity": 2, "reason": "EXCEEDS_DIMENSIONS" }
+  ],
+  "metrics": {
+    "placedCount": 3,
+    "unplacedCount": 2,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 15000,
+    "loadedVolumeMm3": 74875000000,
+    "volumeUtilization": 0.5893,
+    "weightUtilization": 0.75
+  }
+}

@@ -4,28 +4,42 @@
     "id": "c-min",
     "sections": [
       {
-        "id": "main",
+        "id": "uno",
         "xMm": 0,
         "yMm": 0,
         "zMm": 0,
-        "lengthMm": 5898,
+        "lengthMm": 1400,
         "widthMm": 2352,
         "heightMm": 2393
       },
       {
-        "id": "second",
-        "xMm": 5898,
+        "id": "dos",
+        "xMm": 1400,
         "yMm": 0,
         "zMm": 0,
-        "lengthMm": 5898,
+        "lengthMm": 1400,
+        "widthMm": 2352,
+        "heightMm": 2393
+      },
+      {
+        "id": "tres",
+        "xMm": 2800,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 1400,
+        "widthMm": 2352,
+        "heightMm": 2393
+      },
+      {
+        "id": "cuatro",
+        "xMm": 4200,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 1400,
         "widthMm": 2352,
         "heightMm": 2393
       }
     ],
-    "door": {
-      "widthMm": 2340,
-      "heightMm": 2280
-    },
     "maxPayloadKg": 28200
   },
   "items": [

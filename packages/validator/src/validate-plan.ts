@@ -44,7 +44,7 @@ type Report = (code: IssueCode, path: string, message: string, relatedPath?: str
  * 1. La entrada y el plan se comprueban contra el contrato. Si algo falla, se regresan esos problemas y no se
  *    sigue: con datos mal formados, la geometría daría resultados sin sentido. La excepción son las métricas,
  *    que ninguna otra regla usa.
- * 2. En la entrada se revisa lo que el esquema no puede expresar (ids repetidos, puerta con margen).
+ * 2. En la entrada se revisa lo que el esquema no puede expresar (ids repetidos, tramos encimados, puerta con margen).
  * 3. En el plan se revisan referencias, geometría, peso, cuentas, motivos y métricas.
  *
  * **Por qué así:** los parámetros son `unknown` porque el validador no confía en nadie: puede recibir un JSON de
@@ -93,8 +93,29 @@ function checkInput({ container, items }: EngineInput): Issue[] {
     seen.add(id);
   });
 
+  // Los tramos van uno detrás de otro y cada uno tiene su nombre (ADR-0037). Cada par se compara una vez, y el
+  // problema se anota en el segundo.
+  const { sections } = container;
+  sections.forEach((section, index) => {
+    const path = `/container/sections/${index}`;
+    const before = sections.slice(0, index);
+    if (before.some(({ id }) => id === section.id)) {
+      const message = `el id de tramo ${section.id} está repetido`;
+      issues.push({ code: "DUPLICATE_SECTION_ID", source: "input", path: `${path}/id`, message });
+    }
+    const sharesLength = before.find((s) => s.xMm < section.xMm + section.lengthMm && section.xMm < s.xMm + s.lengthMm);
+    if (sharesLength) {
+      const message = `el tramo ${section.id} comparte largo con el tramo ${sharesLength.id}`;
+      issues.push({ code: "SECTIONS_OVERLAP", source: "input", path, message });
+    }
+  });
+  if (container.door && sections.length > 1) {
+    const message = "un equipo con puerta lleva un solo tramo";
+    issues.push({ code: "SECTIONS_WITH_DOOR", source: "input", path: "/container/door", message });
+  }
+
   // Un equipo cerrado no puede rebasar su techo ni sus paredes (ADR-0017).
-  container.sections.forEach(({ overhang = {} }, index) => {
+  sections.forEach(({ overhang = {} }, index) => {
     if (container.door && Object.values(overhang).some((mm) => mm > 0)) {
       issues.push({
         code: "OVERHANG_WITH_DOOR",

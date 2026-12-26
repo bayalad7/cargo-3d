@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "0.3.0",
+  "container": {
+    "id": "c-53sd",
+    "description": "Plataforma escalonada 53', 11' de cama alta (60 pulg.) y 42' de cama baja (40 pulg.), medidas simuladas",
+    "sections": [
+      {
+        "id": "alto",
+        "xMm": 0,
+        "yMm": 508,
+        "zMm": 0,
+        "lengthMm": 3352,
+        "widthMm": 2590,
+        "heightMm": 2726
+      },
+      {
+        "id": "bajo",
+        "xMm": 3353,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 12801,
+        "widthMm": 2590,
+        "heightMm": 3234
+      }
+    ],
+    "maxPayloadKg": 22000
+  },
+  "items": [
+    {
+      "id": "prensa",
+      "description": "Prensa, solo cabe parada en la cama baja",
+      "lengthMm": 4000,
+      "widthMm": 2400,
+      "heightMm": 3100,
+      "weightKg": 12000,
+      "quantity": 1,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ],
+      "stackable": false
+    },
+    {
+      "id": "caja",
+      "description": "Caja de refacciones",
+      "lengthMm": 1200,
+      "widthMm": 1000,
+      "heightMm": 1200,
+      "weightKg": 500,
+      "quantity": 8,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ]
+    },
+    {
+      "id": "torre",
+      "description": "Más alta que las dos camas",
+      "lengthMm": 1500,
+      "widthMm": 1500,
+      "heightMm": 3300,
+      "weightKg": 900,
+      "quantity": 1,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ]
+    }
+  ]
+}

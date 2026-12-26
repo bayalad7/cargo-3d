@@ -266,9 +266,10 @@ y sale con `return`.
 func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate, oog bool, reason UnplacedReason) {
 	…
 	for _, pt := range p.points {
-		for _, c := range it.candidatesIn(pt, p.section, orientations) {
+		n := p.sectionAt(pt.XMM) // en qué tramo cae el punto
+		for _, c := range it.candidatesIn(pt, p.sections[n], orientations) {
 			…
-			if c.Box.ContainedIn(p.nominal) {
+			if c.Box.ContainedIn(p.sections[n].Box()) {
 				return c, false, "" // sale de los dos ciclos
 			}
 		}

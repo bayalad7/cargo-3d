@@ -247,12 +247,11 @@ func TestMaxOnTopResolvesStackableAndLimit(t *testing.T) {
 // restricción de apilado.
 func TestStackingIsOnlyActiveWithLimits(t *testing.T) {
 	in := syntheticInput(3, 1)
-	section := in.Container.Sections[0]
-	if got := activeConstraints(in, section); len(got) != 1 {
+	if got := activeConstraints(in); len(got) != 1 {
 		t.Errorf("sin límites hay %d restricciones, quería solo el apoyo", len(got))
 	}
 	in.Items[2].MaxLoadOnTopKG = new(int64(100))
-	got := activeConstraints(in, section)
+	got := activeConstraints(in)
 	if len(got) != 2 {
 		t.Fatalf("con un límite hay %d restricciones, quería 2", len(got))
 	}

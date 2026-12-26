@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "0.3.0",
+  "container": {
+    "id": "c-24lb",
+    "description": "Cama baja de cuello fijo, pozo de 23' 6\" libres a 22 pulg. y cubierta trasera a 36 pulg., medidas simuladas",
+    "sections": [
+      {
+        "id": "pozo",
+        "xMm": 0,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 7162,
+        "widthMm": 2590,
+        "heightMm": 3691
+      },
+      {
+        "id": "trasera",
+        "xMm": 7163,
+        "yMm": 356,
+        "zMm": 0,
+        "lengthMm": 2438,
+        "widthMm": 2590,
+        "heightMm": 3335
+      }
+    ],
+    "maxPayloadKg": 25000
+  },
+  "items": [
+    {
+      "id": "excavadora",
+      "description": "Excavadora",
+      "lengthMm": 6500,
+      "widthMm": 2500,
+      "heightMm": 3400,
+      "weightKg": 21000,
+      "quantity": 1,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ]
+    },
+    {
+      "id": "cucharon",
+      "description": "Cucharón de la excavadora",
+      "lengthMm": 1500,
+      "widthMm": 1300,
+      "heightMm": 1200,
+      "weightKg": 900,
+      "quantity": 2,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ]
+    }
+  ]
+}

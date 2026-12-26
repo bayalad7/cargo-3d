@@ -21,7 +21,7 @@ package engine
 // exacto se cumple y un kilo de más no.
 type axleLimits struct {
 	front, rear AxleSupport
-	endXMM      int64 // hasta dónde llega el tramo: la carga no se recorre más allá
+	endsXMM     [maxSections]int64 // dónde termina cada tramo: su carga no se recorre más allá
 }
 
 // Además de constraint, axleLimits cumple la interfaz opcional loadShifter.
@@ -35,14 +35,24 @@ var (
 type axleTotals struct {
 	weightKG int64
 	moment   int64 // suma de momentAt
-	maxXMM   int64 // dónde termina la pieza más cercana a la puerta
+
+	// sections es lo que hace falta de cada tramo para recorrer su carga.
+	sections [maxSections]struct {
+		weightKG int64
+		maxXMM   int64 // dónde termina su pieza más cercana a la puerta
+	}
 }
 
 // add suma una pieza.
 func (t *axleTotals) add(p *placedPiece, frontXMM int64) {
 	t.weightKG += p.weightKG
 	t.moment += momentAt(p.box, p.weightKG, frontXMM)
-	t.maxXMM = max(t.maxXMM, p.box.maxX())
+
+	// Go: &t.sections[…] da la dirección del elemento. Sin &, s sería una copia y
+	// las sumas se perderían (capítulo 06).
+	s := &t.sections[p.section]
+	s.weightKG += p.weightKG
+	s.maxXMM = max(s.maxXMM, p.box.maxX())
 }
 
 // momentAt regresa el peso por el DOBLE de la distancia del apoyo delantero al
@@ -56,7 +66,7 @@ func momentAt(b Box, weightKG, frontXMM int64) int64 {
 }
 
 // Check regresa AXLE_LIMIT_EXCEEDED si, con next, no hay forma de recorrer la
-// carga completa hacia la puerta para que los dos apoyos cumplan.
+// carga hacia la puerta para que los dos apoyos cumplan.
 func (a axleLimits) Check(load []placedPiece, next placedPiece) UnplacedReason {
 	totals := a.totalsOf(load)
 	totals.add(&next, a.front.XMM)
@@ -66,11 +76,11 @@ func (a axleLimits) Check(load []placedPiece, next placedPiece) UnplacedReason {
 	return ""
 }
 
-// Shift regresa el corrimiento más chico con el que load cumple. Es para una carga
-// que Check ya aceptó.
-func (a axleLimits) Shift(load []placedPiece) int64 {
-	shift, _ := a.shiftFor(a.totalsOf(load)) // Check ya la aceptó: ok es true
-	return shift
+// Shift regresa cuánto recorrer la carga de cada tramo para que load cumpla. Es para
+// una carga que Check ya aceptó.
+func (a axleLimits) Shift(load []placedPiece) [maxSections]int64 {
+	shifts, _ := a.shiftFor(a.totalsOf(load)) // Check ya la aceptó: ok es true
+	return shifts
 }
 
 // totalsOf suma las piezas de load para este par de apoyos.
@@ -82,26 +92,44 @@ func (a axleLimits) totalsOf(load []placedPiece) axleTotals {
 	return totals
 }
 
-// shiftFor busca el corrimiento más chico que deja a los dos apoyos dentro de su
-// límite; ok es false si no existe.
+// shiftFor busca cuánto recorrer la carga de cada tramo para dejar a los dos apoyos
+// dentro de su límite; ok es false si no se puede.
 //
 // # Cómo funciona
 //
-// Al recorrer la carga, su peso pasa del apoyo delantero al trasero, siempre al
-// mismo ritmo. Así que el corrimiento que apenas alivia al delantero es también el
-// que menos carga al trasero: si con ese el trasero se pasa, o la carga ya no
-// cabe, ningún otro sirve. Por eso basta una cuenta, sin probar milímetro por
-// milímetro.
-func (a axleLimits) shiftFor(t axleTotals) (shift int64, ok bool) {
+// Al recorrer la carga, su peso pasa del apoyo delantero al trasero, siempre al mismo
+// ritmo. Se empieza por el último tramo y se recorre solo lo que falta para aliviar al
+// delantero; si no alcanza el espacio, sigue el tramo anterior. Con un tramo, ese
+// corrimiento es también el que menos carga al trasero: si con ese se pasa, ningún
+// otro sirve. Por eso basta una cuenta, sin probar milímetro por milímetro.
+//
+// # Por qué así
+//
+// Recorrer todos los tramos lo mismo dejaría que uno lleno detuviera a los demás. Y
+// el de adelante casi siempre está lleno, porque es el primero que se ocupa
+// (ADR-0037).
+//
+// Con varios tramos la cuenta puede rechazar una carga que sí tenía solución. Se
+// avanza de milímetro en milímetro y el último casi siempre alivia un poco de más: a
+// lo más, lo que cambia un tramo al avanzar 1 mm, unos kilos. Otra combinación podría
+// quedar más justa; no vale la pena buscarla.
+func (a axleLimits) shiftFor(t axleTotals) (shifts [maxSections]int64, ok bool) {
 	span := 2 * (a.rear.XMM - a.front.XMM) // al doble, igual que momentAt
 
-	// Lo que le sobra al apoyo delantero, multiplicado por span.
-	if excess := (t.weightKG-a.front.MaxLoadKG)*span - t.moment; excess > 0 {
-		shift = ceilDiv(excess, 2*t.weightKG)
+	// excess es lo que le sobra al apoyo delantero, multiplicado por span.
+	excess := (t.weightKG-a.front.MaxLoadKG)*span - t.moment
+	moment := t.moment
+	for i := maxSections - 1; i >= 0 && excess > 0; i-- {
+		s := t.sections[i]
+		if s.weightKG == 0 {
+			continue // sin carga no hay nada que recorrer
+		}
+		perMM := 2 * s.weightKG // lo que pasa de un apoyo al otro por milímetro
+		shifts[i] = min(ceilDiv(excess, perMM), a.endsXMM[i]-s.maxXMM)
+		excess -= shifts[i] * perMM
+		moment += shifts[i] * perMM
 	}
-	fits := t.maxXMM+shift <= a.endXMM
-	rearHolds := t.moment+2*t.weightKG*shift <= a.rear.MaxLoadKG*span
-	return shift, fits && rearHolds
+	return shifts, excess <= 0 && moment <= a.rear.MaxLoadKG*span
 }
 
 // axleLoads calcula cuánta carga recibe cada apoyo con las colocaciones del plan,

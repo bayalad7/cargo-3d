@@ -5,7 +5,7 @@
 | **Estado** | Simulado (2026-11-25) |
 | **Categoría** | Carretera › Plataforma |
 | **Equipo** | Plataforma escalonada (*step deck*) 53' — equipo de la empresa (**simulado**) |
-| **Fase en que aplica** | 2.1.6 (varios tramos, P-012); el contrato todavía acepta un solo tramo |
+| **Fase en que aplica** | 2.1 (varios tramos, sesión 2.1.6) |
 | **Motivos esperados** | `EXCEEDS_DIMENSIONS` (si se modela con un solo tramo) |
 
 ## Situación
@@ -36,11 +36,10 @@ x = 16 155 (ADR-0015).
 
 ## Resultado esperado
 
-- **Con dos tramos** (sesión 2.1.6): la prensa queda en el tramo `bajo` (3 100 ≤ 3 234) y las 4 cajas caben en el
-  tramo `alto` en un solo nivel (2 a lo largo: 2 400 ≤ 3 353; 2 a lo ancho: 2 000 ≤ 2 590), o en el bajo si conviene
-  al peso por eje. Todo colocado:
+- **Con dos tramos** (sesión 2.1.6): la prensa queda en el tramo `bajo` (3 100 ≤ 3 234) y las 4 cajas van en
+  el tramo `alto`, que se llena primero: dos a lo ancho (2 000 ≤ 2 590) y dos niveles (2 400 ≤ 2 726). Todo colocado:
   17 000 kg.
-- **Modelada como un solo tramo** con el alto menor (2 726), como obliga hoy el contrato: la prensa queda con
+- **Modelada como un solo tramo** con el alto menor (2 726): la prensa queda con
   `EXCEEDS_DIMENSIONS`. Con el alto mayor (3 234) en un solo tramo, el plan sería imposible: una caja podría quedar
   sobre el cuello con más alto del permitido.
 - Ninguna pieza puede quedar encima del escalón (cruzando los dos tramos).
@@ -61,3 +60,4 @@ x = 16 155 (ADR-0015).
 | Fecha | Estado | Nota |
 |---|---|---|
 | 2026-11-25 | Simulado | Caso creado para la sesión 2.1.6 (varios tramos). |
+| 2026-12-26 | Simulado | El motor da el resultado esperado con dos tramos y con uno (fixtures `cs-029/`). |

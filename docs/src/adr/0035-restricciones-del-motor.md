@@ -2,6 +2,7 @@
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-12-25
+- **Nota (2026-12-26):** con varios tramos, cada uno recorre su propia carga ([ADR-0037](0037-varios-tramos-uno-detras-de-otro.md)).
 
 ## Contexto
 

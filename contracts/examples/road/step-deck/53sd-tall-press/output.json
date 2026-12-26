@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "0.3.0",
+  "containerId": "c-53sd",
+  "placements": [
+    { "itemId": "caja", "instance": 0, "sectionId": "alto", "xMm": 0, "yMm": 508, "zMm": 0, "dxMm": 1200, "dyMm": 1200, "dzMm": 1000, "orientation": "LWH" },
+    { "itemId": "caja", "instance": 1, "sectionId": "alto", "xMm": 0, "yMm": 508, "zMm": 1000, "dxMm": 1200, "dyMm": 1200, "dzMm": 1000, "orientation": "LWH" },
+    { "itemId": "caja", "instance": 2, "sectionId": "alto", "xMm": 0, "yMm": 1708, "zMm": 0, "dxMm": 1200, "dyMm": 1200, "dzMm": 1000, "orientation": "LWH" },
+    { "itemId": "caja", "instance": 3, "sectionId": "alto", "xMm": 0, "yMm": 1708, "zMm": 1000, "dxMm": 1200, "dyMm": 1200, "dzMm": 1000, "orientation": "LWH" },
+    { "itemId": "caja", "instance": 4, "sectionId": "alto", "xMm": 1200, "yMm": 508, "zMm": 0, "dxMm": 1200, "dyMm": 1200, "dzMm": 1000, "orientation": "LWH" },
+    { "itemId": "caja", "instance": 5, "sectionId": "alto", "xMm": 1200, "yMm": 508, "zMm": 1000, "dxMm": 1200, "dyMm": 1200, "dzMm": 1000, "orientation": "LWH" },
+    { "itemId": "caja", "instance": 6, "sectionId": "alto", "xMm": 1200, "yMm": 1708, "zMm": 0, "dxMm": 1200, "dyMm": 1200, "dzMm": 1000, "orientation": "LWH" },
+    { "itemId": "caja", "instance": 7, "sectionId": "alto", "xMm": 1200, "yMm": 1708, "zMm": 1000, "dxMm": 1200, "dyMm": 1200, "dzMm": 1000, "orientation": "LWH" },
+    { "itemId": "prensa", "instance": 0, "sectionId": "bajo", "xMm": 3353, "yMm": 0, "zMm": 0, "dxMm": 4000, "dyMm": 3100, "dzMm": 2400, "orientation": "LWH" }
+  ],
+  "unplaced": [
+    { "itemId": "torre", "quantity": 1, "reason": "EXCEEDS_DIMENSIONS" }
+  ],
+  "metrics": {
+    "placedCount": 9,
+    "unplacedCount": 1,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 16000,
+    "loadedVolumeMm3": 41280000000,
+    "volumeUtilization": 0.3154,
+    "weightUtilization": 0.7273
+  }
+}

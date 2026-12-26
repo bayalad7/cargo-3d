@@ -38,6 +38,7 @@ type placedPiece struct {
 	weightKG   int64
 	maxOnTopKG int64 // cuánto aguanta encima; noTopLimit si no tiene límite
 	stop       int64 // en qué parada baja; noStop si no lo dice
+	section    int   // en qué tramo del equipo está
 }
 
 // constraint es una regla que la carga debe cumplir.
@@ -54,8 +55,8 @@ type constraint interface {
 
 Una regla nueva es un tipo con ese método, agregado a la lista de `activeConstraints`. El algoritmo no cambia.
 
-`placedPiece` crece con cada regla que lo necesite: la 2.1.3 cambió `stackable` por el peso y lo que aguanta encima, y la
-2.1.4 agregó la parada.
+`placedPiece` crece con cada regla que lo necesite: la 2.1.3 cambió `stackable` por el peso y lo que aguanta encima, la
+2.1.4 agregó la parada y la 2.1.6, el tramo.
 
 ### Dos interfaces opcionales
 
@@ -75,9 +76,9 @@ type unitSorter interface {
 	Compare(a, b unit) int
 }
 
-// loadShifter lo cumple una restricción que recorre la carga completa hacia la puerta.
+// loadShifter lo cumple una restricción que recorre la carga hacia la puerta.
 type loadShifter interface {
-	Shift(load []placedPiece) int64 // milímetros
+	Shift(load []placedPiece) [maxSections]int64 // milímetros, por tramo
 }
 ```
 
@@ -309,7 +310,25 @@ ningún otro sirve. Una prueba compara la cuenta con probar todos los corrimient
   `axleLoads` lo muestra tal cual y el motor lo acepta, porque no encontramos una fuente que fije un mínimo.
 - **El tracto cuenta como un solo apoyo.** El perno rey reparte su carga entre el eje direccional y los motrices según dónde va
   la quinta rueda. El motor compara con la suma de los dos, así que no nota si uno se pasa y el otro no.
-- **Con varios tramos** (sesión 2.1.6) una pieza no puede cruzar el escalón: ahí hay que decidir cómo se recorre.
+- **Con varios tramos, la cuenta puede ser un poco estricta** (ver abajo).
+
+**Con varios tramos** ([ADR-0037](../adr/0037-varios-tramos-uno-detras-de-otro.md)) cada tramo recorre su propia carga, porque
+una pieza no puede cruzar el escalón. Dos piezas de tramos distintos nunca comparten largo, así que ninguna choca con la otra,
+la sostiene ni le tapa un lado, aunque se muevan distinto.
+
+Se empieza por el tramo de atrás y se recorre solo lo que falta para aliviar al apoyo A; si no alcanza el espacio, sigue el
+anterior. Ejemplo, con apoyos en 0 y 8 000 mm y un máximo de 1 200 kg en A:
+
+| | `arriba`, 1 000 kg en el tramo alto, que llena | `abajo`, 1 000 kg en el tramo bajo | Apoyo A |
+|---|---|---|---|
+| Sin recorrer | centro en 1 500 | centro en 4 000 | **1 312,5 kg** (se pasa) |
+| Recorrida solo la de abajo, 900 mm | 1 500 | 4 900 | 1 200 kg |
+
+Si todo se recorriera lo mismo, la pieza de arriba, que no tiene hacia dónde moverse, detendría a la de abajo.
+
+Se avanza de milímetro en milímetro, y el último casi siempre alivia un poco de más. Si los dos apoyos quedan casi en su
+límite, otra combinación de tramos podría cumplir y ésta no. La diferencia es a lo más lo que pasa de un apoyo a otro al
+avanzar 1 mm un tramo, unos kilos. `TestSectionShiftMatchesTryingAll` lo comprueba contra todas las combinaciones.
 
 ## Qué motivo lleva la pieza que no se coloca
 

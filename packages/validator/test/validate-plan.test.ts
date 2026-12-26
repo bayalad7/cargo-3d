@@ -38,6 +38,19 @@ function heightenTop(plan: LoadPlan, input: EngineInput): void {
   setMetrics(plan, { outOfGaugeCount: 1, loadedVolumeMm3: 322_000_000, volumeUtilization: 0.322 });
 }
 
+/** Parte el tramo en dos de 500 de largo: `a`, con el piso 100 más alto, lleva la primera `base` y `top`; `b`, la segunda. */
+function splitSection(plan: LoadPlan, input: EngineInput): void {
+  const { heightMm, ...main } = section(input);
+  input.container.sections = [
+    { ...main, id: "a", yMm: 100, lengthMm: 500, heightMm: heightMm - 100 },
+    { ...main, id: "b", xMm: 500, lengthMm: 500, heightMm },
+  ];
+  Object.assign(first(plan), { sectionId: "a", yMm: 100 });
+  Object.assign(second(plan), { sectionId: "b" });
+  Object.assign(top(plan), { sectionId: "a", yMm: 400 });
+  setMetrics(plan, { volumeUtilization: 0.1684 }); // 160 de 950 millones
+}
+
 test("un plan correcto no tiene problemas", () => {
   expect(validatePlan(sampleInput(), samplePlan())).toEqual([]);
 });
@@ -323,6 +336,62 @@ const brokenCases: BrokenCase[] = [
     },
     want: ["OVERHANG_WITH_DOOR /container/sections/0/overhang"],
   },
+  {
+    name: "dos tramos: pieza dentro del equipo, pero no del tramo que dice",
+    breakIt: (plan, input) => {
+      splitSection(plan, input);
+      second(plan).sectionId = "a";
+    },
+    want: ["OUT_OF_BOUNDS /placements/1"],
+  },
+  {
+    name: "dos tramos: pieza que cruza el escalón 1 mm",
+    breakIt: (plan, input) => {
+      splitSection(plan, input);
+      top(plan).xMm = 1;
+    },
+    want: ["OUT_OF_BOUNDS /placements/2"],
+  },
+  {
+    name: "dos tramos: pieza del bajo a la altura del piso del alto",
+    breakIt: (plan, input) => {
+      splitSection(plan, input);
+      second(plan).yMm = 100;
+    },
+    want: ["FLOATING /placements/1"],
+  },
+  {
+    name: "entrada con dos tramos del mismo nombre",
+    breakIt: (plan, input) => {
+      splitSection(plan, input);
+      input.container.sections[1]!.id = "a";
+    },
+    want: ["DUPLICATE_SECTION_ID /container/sections/1/id"],
+  },
+  {
+    name: "entrada con dos tramos que comparten 1 mm de largo",
+    breakIt: (plan, input) => {
+      splitSection(plan, input);
+      input.container.sections[1]!.xMm = 499;
+    },
+    want: ["SECTIONS_OVERLAP /container/sections/1"],
+  },
+  {
+    name: "entrada con dos tramos, uno arriba del otro",
+    breakIt: (plan, input) => {
+      splitSection(plan, input);
+      Object.assign(input.container.sections[1]!, { xMm: 0, yMm: 1000 });
+    },
+    want: ["SECTIONS_OVERLAP /container/sections/1"],
+  },
+  {
+    name: "entrada con puerta y dos tramos",
+    breakIt: (plan, input) => {
+      splitSection(plan, input);
+      input.container.door = { widthMm: 1000, heightMm: 1000 };
+    },
+    want: ["SECTIONS_WITH_DOOR /container/door"],
+  },
 ];
 
 test.each(brokenCases)("detecta: $name", ({ breakIt, want }) => {
@@ -331,6 +400,10 @@ test.each(brokenCases)("detecta: $name", ({ breakIt, want }) => {
 
 // Lo que está justo en el límite es válido: si una regla se pasa de estricta, estas pruebas fallan.
 const validCases: Pick<BrokenCase, "name" | "breakIt">[] = [
+  {
+    name: "dos tramos con el piso a distinta altura",
+    breakIt: splitSection,
+  },
   {
     name: "una indivisible más ancha que el tramo, que usa todo el margen de los lados",
     breakIt: widenTop,

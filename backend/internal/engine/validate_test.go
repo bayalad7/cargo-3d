@@ -59,9 +59,19 @@ func TestValidateReportsEachProblem(t *testing.T) {
 			in.Container.AxleSupports[1].ID = in.Container.AxleSupports[0].ID
 		}, ErrDuplicateID, "container.axleSupports[1].id"},
 		{"sin tramos", func(in *EngineInput) { in.Container.Sections = nil }, ErrSectionCount, "container.sections"},
-		{"dos tramos", func(in *EngineInput) {
-			in.Container.Sections = append(in.Container.Sections, Section{ID: "b", XMM: 6000, LengthMM: 100, WidthMM: 100, HeightMM: 100})
+		{"cuatro tramos", func(in *EngineInput) {
+			in.Container.Door = nil
+			for i, id := range []string{"b", "c", "d"} {
+				in.Container.Sections = append(in.Container.Sections, Section{ID: id, XMM: 6000 + 100*int64(i), LengthMM: 100, WidthMM: 100, HeightMM: 100})
+			}
 		}, ErrSectionCount, "container.sections"},
+		{"dos tramos con puerta", func(in *EngineInput) {
+			in.Container.Sections = append(in.Container.Sections, Section{ID: "b", XMM: 6000, LengthMM: 100, WidthMM: 100, HeightMM: 100})
+		}, ErrDoorWithSections, "container.door"},
+		{"dos tramos con el mismo id", func(in *EngineInput) {
+			in.Container.Door = nil
+			in.Container.Sections = append(in.Container.Sections, Section{ID: in.Container.Sections[0].ID, XMM: 6000, LengthMM: 100, WidthMM: 100, HeightMM: 100})
+		}, ErrDuplicateID, "container.sections[1].id"},
 		{"tramo de largo cero", func(in *EngineInput) { in.Container.Sections[0].LengthMM = 0 }, ErrOutOfRange, "container.sections[0].lengthMm"},
 		{"tramo de ancho negativo", func(in *EngineInput) { in.Container.Sections[0].WidthMM = -1 }, ErrOutOfRange, "container.sections[0].widthMm"},
 		{"tramo más alto que la NOM", func(in *EngineInput) { in.Container.Sections[0].HeightMM = 4251 }, ErrOutOfRange, "container.sections[0].heightMm"},
@@ -183,7 +193,8 @@ func TestValidateReportsAllProblemsTogether(t *testing.T) {
 }
 
 // TestSectionsOverlapTouchingIsNotOverlap revisa la regla de los tramos: dos
-// que se tocan no se enciman; dos que comparten espacio sí.
+// que se tocan no se enciman; dos que comparten largo sí, aunque estén a distinta
+// altura, como los niveles de una nodriza.
 func TestSectionsOverlapTouchingIsNotOverlap(t *testing.T) {
 	a := Section{LengthMM: 3000, WidthMM: 2500, HeightMM: 2600}
 	tests := []struct {
@@ -192,7 +203,8 @@ func TestSectionsOverlapTouchingIsNotOverlap(t *testing.T) {
 		want bool
 	}{
 		{"se tocan en x", Section{XMM: 3000, LengthMM: 1000, WidthMM: 2500, HeightMM: 2600}, false},
-		{"separados en y", Section{YMM: 2600, LengthMM: 3000, WidthMM: 2500, HeightMM: 100}, false},
+		{"uno arriba del otro", Section{YMM: 2600, LengthMM: 3000, WidthMM: 2500, HeightMM: 100}, true},
+		{"con un hueco en medio", Section{XMM: 3500, LengthMM: 1000, WidthMM: 2500, HeightMM: 2600}, false},
 		{"comparten 1 mm", Section{XMM: 2999, LengthMM: 1000, WidthMM: 2500, HeightMM: 2600}, true},
 		{"uno dentro de otro", Section{XMM: 100, YMM: 100, ZMM: 100, LengthMM: 10, WidthMM: 10, HeightMM: 10}, true},
 	}
@@ -210,15 +222,15 @@ func TestSectionsOverlapTouchingIsNotOverlap(t *testing.T) {
 }
 
 // TestValidateReportsOverlappingSections revisa que dos tramos encimados se
-// reporten (además de que hoy solo se admite uno).
+// reporten.
 func TestValidateReportsOverlappingSections(t *testing.T) {
 	in := validInput()
 	in.Container.Door = nil
 	in.Container.Sections = append(in.Container.Sections, Section{ID: "b", XMM: 5000, LengthMM: 2000, WidthMM: 2352, HeightMM: 2393})
 
 	err := in.Validate()
-	if !errors.Is(err, ErrSectionsOverlap) || !errors.Is(err, ErrSectionCount) {
-		t.Errorf("se esperaban ErrSectionsOverlap y ErrSectionCount: %v", err)
+	if !errors.Is(err, ErrSectionsOverlap) || errors.Is(err, ErrSectionCount) {
+		t.Errorf("se esperaba solo ErrSectionsOverlap: %v", err)
 	}
 }
 

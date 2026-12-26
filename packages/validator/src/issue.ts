@@ -7,6 +7,9 @@ export type IssueCode =
   | "SCHEMA_VIOLATION"
   // Entrada: lo que el esquema no puede expresar.
   | "DUPLICATE_ITEM_ID"
+  | "DUPLICATE_SECTION_ID"
+  | "SECTIONS_OVERLAP"
+  | "SECTIONS_WITH_DOOR"
   | "OVERHANG_WITH_DOOR"
   | "INVALID_AXLE_SUPPORTS"
   // Plan: a qué se refiere cada colocación.

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -95,7 +96,7 @@ func variantsFor(items []CargoItem, constraints []constraint) []variant {
 //     primera variante.
 //  5. Revisa que el plan cuadre con la entrada (cada unidad exactamente una
 //     vez, colocada o sin colocar); si no, regresa ErrPlanAccounting.
-//  6. Recorre la carga completa hacia la puerta si los ejes lo piden (loadShifter).
+//  6. Recorre la carga de cada tramo hacia la puerta si los ejes lo piden (loadShifter).
 //  7. Calcula las métricas del plan (computeMetrics).
 //
 // # Por qué así
@@ -129,9 +130,11 @@ func Optimize(ctx context.Context, in EngineInput) (LoadPlan, error) {
 		return LoadPlan{}, err
 	}
 
-	// Hoy el contrato acepta exactamente un tramo (Validate lo revisa con
-	// ErrSectionCount), así que Sections[0] siempre existe.
-	section := in.Container.Sections[0]
+	// Los tramos pueden venir en cualquier orden y el algoritmo los usa del frente
+	// hacia la puerta. Go: in es una copia, pero in.Container.Sections apunta a los
+	// tramos de quien llamó; por eso se ordena un clon (capítulo 05).
+	in.Container.Sections = slices.Clone(in.Container.Sections)
+	slices.SortFunc(in.Container.Sections, func(a, b Section) int { return cmp.Compare(a.XMM, b.XMM) })
 
 	// 2. La revisión previa, una vez por pieza. checks se consulta por id; un
 	// mapa aquí no afecta el orden del resultado porque solo se lee por llave,
@@ -143,7 +146,7 @@ func Optimize(ctx context.Context, in EngineInput) (LoadPlan, error) {
 
 	// Las restricciones no guardan nada entre consultas, así que todas las
 	// variantes usan la misma lista.
-	constraints := activeConstraints(in, section)
+	constraints := activeConstraints(in)
 
 	// units se expande una sola vez; cada variante ordena su propia copia.
 	units := expandUnits(in.Items)
@@ -157,7 +160,7 @@ func Optimize(ctx context.Context, in EngineInput) (LoadPlan, error) {
 		ordered := slices.Clone(units)
 		sortUnits(ordered, v.order)
 
-		result, err := runPass(ctx, in.Container, section, constraints, ordered, checks, v.reverseOrientations)
+		result, err := runPass(ctx, in.Container, constraints, ordered, checks, v.reverseOrientations)
 		if err != nil {
 			return LoadPlan{}, err
 		}
@@ -186,9 +189,8 @@ func Optimize(ctx context.Context, in EngineInput) (LoadPlan, error) {
 	return plan, nil
 }
 
-// runPass corre una pasada voraz: coloca units en ese orden en el tramo
-// section del equipo c, respetando constraints, y regresa el packer con el plan y
-// sus sumas.
+// runPass corre una pasada voraz: coloca units en ese orden en el equipo c,
+// respetando constraints, y regresa el packer con el plan y sus sumas.
 //
 // checks es la revisión previa de cada pieza (por id); si reverse es true,
 // las orientaciones útiles se prueban en orden inverso.
@@ -196,8 +198,8 @@ func Optimize(ctx context.Context, in EngineInput) (LoadPlan, error) {
 // Antes de cada unidad revisa ctx, y si ya se canceló regresa su error. No basta
 // con revisarlo entre variantes: una sola pasada puede tardar decenas de
 // segundos. Preguntar cuesta unos nanosegundos y colocar una unidad, miles.
-func runPass(ctx context.Context, c Container, section Section, constraints []constraint, units []unit, checks map[string]itemCheck, reverse bool) (*packer, error) {
-	p := newPacker(c, section, constraints)
+func runPass(ctx context.Context, c Container, constraints []constraint, units []unit, checks map[string]itemCheck, reverse bool) (*packer, error) {
+	p := newPacker(c, constraints)
 
 	// orientations guarda, por pieza, las orientaciones útiles en el orden de
 	// esta variante. Se calcula una vez por pieza, no por unidad.

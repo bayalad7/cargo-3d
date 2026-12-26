@@ -21,12 +21,10 @@ import (
 // que tienen receptor de puntero (*packer): con receptor por valor cambiarían
 // una copia y el cambio se perdería (capítulo 06 de la guía).
 type packer struct {
-	// section es el tramo donde se acomoda (uno solo por ahora).
-	section Section
-
-	// nominal es la caja del tramo sin margen: ahí viven los puntos extremos. Una
-	// pieza colocada que se sale de ella rebasa (outOfGauge).
-	nominal Box
+	// sections son los tramos del equipo, del frente hacia la puerta. No comparten
+	// largo (Validate), así que la x de un punto o de una pieza dice en cuál está
+	// (sectionAt).
+	sections []Section
 
 	// maxPayloadKG es el peso máximo de la carga (maxPayloadKg del equipo) y
 	// loadedKG, lo que ya se cargó en esta pasada.
@@ -60,27 +58,38 @@ type packer struct {
 	noFitReason UnplacedReason
 }
 
-// newPacker prepara una pasada vacía en el tramo section del equipo c, con las
-// restricciones que se van a respetar.
+// newPacker prepara una pasada vacía en el equipo c, con las restricciones que se van a respetar.
 //
-// El único punto inicial es la esquina mínima del tramo (§1, «Punto inicial»). El
+// Los puntos iniciales son la esquina mínima de cada tramo (§1, «Punto inicial»). El
 // margen no necesita el suyo: la pieza más ancha que el tramo se centra sola
 // (Section.centeredZ), sin importar la z del punto.
-func newPacker(c Container, section Section, constraints []constraint) *packer {
+func newPacker(c Container, constraints []constraint) *packer {
 	p := &packer{
-		section:      section,
-		nominal:      section.Box(),
+		sections:     c.Sections,
 		maxPayloadKG: c.MaxPayloadKG,
 		constraints:  constraints,
 		plan:         NewLoadPlan(c.ID),
 	}
 
-	p.points = []Point{{XMM: section.XMM, YMM: section.YMM, ZMM: section.ZMM}}
+	for _, s := range c.Sections {
+		p.points = append(p.points, Point{XMM: s.XMM, YMM: s.YMM, ZMM: s.ZMM})
+	}
+	p.points = sortPoints(p.points)
 
 	// Go: &packer{...} crea el struct y regresa su dirección. Go lo guarda en
 	// un lugar que sigue vivo después de que newPacker termina, así que
 	// regresar la dirección es seguro (capítulo 06).
 	return p
+}
+
+// sectionAt regresa el número del tramo donde cae xMM: el último que empieza ahí o
+// antes. Los puntos y las piezas siempre están dentro de alguno.
+func (p *packer) sectionAt(xMM int64) int {
+	i := len(p.sections) - 1
+	for i > 0 && xMM < p.sections[i].XMM {
+		i--
+	}
+	return i
 }
 
 // pack intenta colocar una unidad. orientations son las orientaciones útiles
@@ -136,7 +145,7 @@ func (p *packer) pack(u unit, orientations []Orientation, reason UnplacedReason)
 }
 
 // best busca la mejor candidata para la pieza it (§2): la primera candidata
-// válida dentro del tramo nominal, recorriendo los puntos en orden (x, y, z) y
+// válida dentro de su tramo nominal, recorriendo los puntos en orden (x, y, z) y
 // las orientaciones en el orden dado. Si no hay ninguna normal, la primera
 // válida que rebasa. Regresa la candidata y si rebasa (oog); o, si no hay
 // ninguna, el motivo (reason), que está vacío cuando sí hay.
@@ -155,6 +164,10 @@ func (p *packer) pack(u unit, orientations []Orientation, reason UnplacedReason)
 // orden de las orientaciones, la primera candidata normal válida es la menor
 // de todas: no hace falta evaluar las demás.
 //
+// Con varios tramos no cambia nada: los puntos del de adelante tienen una x menor,
+// así que se llena primero, y candidatesIn no deja que una pieza se salga de su
+// tramo (ADR-0037).
+//
 // Que sea una función aparte permite salir de los dos ciclos (puntos y
 // candidatas) con un return en cuanto aparece la ganadora, sin etiquetas ni
 // variables de control.
@@ -171,8 +184,9 @@ func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate,
 	reason = ReasonNoSpaceAvailable
 
 	for _, pt := range p.points {
-		for _, c := range it.candidatesIn(pt, p.section, orientations) {
-			next := it.placedAt(c.Box)
+		n := p.sectionAt(pt.XMM)
+		for _, c := range it.candidatesIn(pt, p.sections[n], orientations) {
+			next := it.placedAt(c.Box, n)
 			if p.overlaps(next) {
 				continue
 			}
@@ -182,7 +196,7 @@ func (p *packer) best(it CargoItem, orientations []Orientation) (cand Candidate,
 				}
 				continue
 			}
-			if c.Box.ContainedIn(p.nominal) {
+			if c.Box.ContainedIn(p.sections[n].Box()) {
 				return c, false, ""
 			}
 			if !haveFallback {
@@ -225,11 +239,12 @@ func (p *packer) overlaps(next placedPiece) bool {
 // cajas colocadas, suma su peso y volumen, y actualiza los puntos extremos.
 func (p *packer) place(u unit, cand Candidate, oog bool) {
 	b := cand.Box
+	n := p.sectionAt(b.XMM)
 
 	p.plan.AddPlacement(Placement{
 		ItemID:      u.item.ID,
 		Instance:    u.number,
-		SectionID:   p.section.ID,
+		SectionID:   p.sections[n].ID,
 		XMM:         b.XMM,
 		YMM:         b.YMM,
 		ZMM:         b.ZMM,
@@ -239,7 +254,7 @@ func (p *packer) place(u unit, cand Candidate, oog bool) {
 		Orientation: cand.Orientation,
 		OutOfGauge:  oog,
 	})
-	p.placed = append(p.placed, u.item.placedAt(b))
+	p.placed = append(p.placed, u.item.placedAt(b, n))
 	p.noFit = "" // cambió lo colocado: lo que no cabía puede caber ahora
 	p.loadedKG += u.item.WeightKG
 	p.loadedVolumeMM3 += b.DXMM * b.DYMM * b.DZMM
@@ -250,7 +265,7 @@ func (p *packer) place(u unit, cand Candidate, oog bool) {
 	p.addPoints(b)
 }
 
-// shiftLoad recorre la carga completa hacia la puerta lo que pida una restricción
+// shiftLoad recorre la carga de cada tramo hacia la puerta lo que pida una restricción
 // (loadShifter). Se llama una vez, con la pasada terminada: los puntos extremos no
 // se recorren, así que después ya no se puede colocar nada.
 func (p *packer) shiftLoad() {
@@ -259,8 +274,9 @@ func (p *packer) shiftLoad() {
 		if !ok {
 			continue
 		}
-		shift := shifter.Shift(p.placed)
+		shifts := shifter.Shift(p.placed)
 		for i := range p.placed {
+			shift := shifts[p.placed[i].section]
 			p.placed[i].box.XMM += shift
 			p.plan.Placements[i].XMM += shift
 		}
@@ -277,7 +293,7 @@ func (p *packer) shiftLoad() {
 //  2. Cada esquina se proyecta sobre los otros dos ejes, en sentido negativo:
 //     F hacia abajo y hacia la izquierda, A hacia el fondo y hacia la
 //     izquierda, L hacia el fondo y hacia abajo. Salen hasta 6 puntos.
-//  3. Se descartan los que quedan fuera del tramo o dentro de una caja, y se
+//  3. Se descartan los que quedan fuera del tramo de b o dentro de una caja, y se
 //     quitan los puntos viejos que b tapó.
 //  4. Se ordena la lista y se quitan los repetidos.
 //
@@ -285,16 +301,18 @@ func (p *packer) shiftLoad() {
 // se toman donde empieza el tramo. Si no, sus proyecciones hacia abajo y hacia el
 // fondo caerían en el margen y se perderían.
 func (p *packer) addPoints(b Box) {
-	left := max(b.ZMM, p.nominal.ZMM)
+	// nominal es la caja de su tramo sin margen: ahí viven los puntos extremos.
+	nominal := p.sections[p.sectionAt(b.XMM)].Box()
+	left := max(b.ZMM, nominal.ZMM)
 	front := Point{XMM: b.maxX(), YMM: b.YMM, ZMM: left}
 	above := Point{XMM: b.XMM, YMM: b.maxY(), ZMM: left}
 	side := Point{XMM: b.XMM, YMM: b.YMM, ZMM: b.maxZ()}
 
 	// Go: una lista literal de structs; cada elemento es un Point.
 	fresh := []Point{
-		p.projectDown(front), p.projectLeft(front),
-		p.projectBack(above), p.projectLeft(above),
-		p.projectBack(side), p.projectDown(side),
+		p.projectDown(front, nominal), p.projectLeft(front, nominal),
+		p.projectBack(above, nominal), p.projectLeft(above, nominal),
+		p.projectBack(side, nominal), p.projectDown(side, nominal),
 	}
 
 	// Primero se quitan los puntos viejos que b tapó. Go:
@@ -307,7 +325,7 @@ func (p *packer) addPoints(b Box) {
 	p.points = slices.DeleteFunc(p.points, b.containsPoint)
 
 	for _, q := range fresh {
-		if p.usable(q) {
+		if p.usable(q, nominal) {
 			p.points = append(p.points, q)
 		}
 	}
@@ -315,11 +333,11 @@ func (p *packer) addPoints(b Box) {
 	p.points = sortPoints(p.points)
 }
 
-// usable dice si el punto q sirve: dentro del tramo sin su margen (con rango
+// usable dice si el punto q sirve: dentro de nominal, el tramo sin su margen (con rango
 // semiabierto, así que un punto justo en la pared de enfrente, arriba o a la
 // derecha no sirve) y fuera de todas las cajas colocadas.
-func (p *packer) usable(q Point) bool {
-	if !p.nominal.containsPoint(q) {
+func (p *packer) usable(q Point, nominal Box) bool {
+	if !nominal.containsPoint(q) {
 		return false
 	}
 	for _, c := range p.placed {
@@ -330,13 +348,13 @@ func (p *packer) usable(q Point) bool {
 	return true
 }
 
-// projectDown baja el punto q (en −y) hasta el piso del tramo o hasta la
+// projectDown baja el punto q (en −y) hasta el piso del tramo nominal o hasta la
 // cara de arriba de la caja más alta que tenga debajo (§1, «Proyección»).
 //
 // Una caja está «debajo» si su cara de arriba no pasa de q (maxY ≤ q.y) y su
 // rango en x y en z contiene a q, con rango semiabierto.
-func (p *packer) projectDown(q Point) Point {
-	floor := p.nominal.YMM
+func (p *packer) projectDown(q Point, nominal Box) Point {
+	floor := nominal.YMM
 	for _, c := range p.placed {
 		b := c.box
 		if b.maxY() <= q.YMM &&
@@ -353,8 +371,8 @@ func (p *packer) projectDown(q Point) Point {
 
 // projectBack lleva el punto q hacia el fondo (en −x) hasta la pared del
 // fondo o hasta la cara de enfrente de la caja más cercana que tenga detrás.
-func (p *packer) projectBack(q Point) Point {
-	wall := p.nominal.XMM
+func (p *packer) projectBack(q Point, nominal Box) Point {
+	wall := nominal.XMM
 	for _, c := range p.placed {
 		b := c.box
 		if b.maxX() <= q.XMM &&
@@ -370,8 +388,8 @@ func (p *packer) projectBack(q Point) Point {
 // projectLeft lleva el punto q hacia la izquierda (en −z) hasta la pared
 // izquierda del tramo o hasta la cara derecha de la caja más cercana que tenga a
 // su izquierda.
-func (p *packer) projectLeft(q Point) Point {
-	wall := p.nominal.ZMM
+func (p *packer) projectLeft(q Point, nominal Box) Point {
+	wall := nominal.ZMM
 	for _, c := range p.placed {
 		b := c.box
 		if b.maxZ() <= q.ZMM &&

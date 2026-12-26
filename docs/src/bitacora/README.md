@@ -9,6 +9,7 @@ con su título, la sesión de `prompts.md` (o «Fuera del plan») y el área, y 
 
 | Fecha | Tema | Sesión | Área | Pendientes |
 |---|---|---|---|---|
+| 2026-12-26 | [Equipos con varios tramos](2026-12-26-equipos-con-varios-tramos.md) | 2.1.6 | motor, contratos, web, docs | P-012, P-028, P-073, P-089, P-090, P-091 |
 | 2026-12-25 | [Carga indivisible y centrada](2026-12-25-carga-indivisible.md) | 2.1.5b | motor, contratos, web, docs | P-023, P-032, P-054, P-087, P-088 |
 | 2026-12-25 | [Peso por eje](2026-12-25-peso-por-eje.md) | 2.1.5 | motor, contratos, web, docs | P-023, P-028, P-032, P-041, P-072, P-073, P-082 a P-086 |
 | 2026-12-25 | [Orden de descarga por destino](2026-12-25-orden-de-descarga.md) | 2.1.4 | motor, contratos, web, docs | P-028, P-041, P-075, P-077 a P-081 |

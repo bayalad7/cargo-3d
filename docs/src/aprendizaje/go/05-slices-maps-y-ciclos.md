@@ -1,7 +1,7 @@
 # 05 — Slices, mapas y ciclos
 
 Este capítulo usa las candidatas de la sesión 1.2.2, en `backend/internal/engine/candidates.go`
-(`CargoItem.Candidates`), y `CargoItem.Orientations` de `orientation.go`. Todo lo que se afirma se probó con Go 1.27
+(`CargoItem.Candidates`), y `CargoItem.Orientations` de `orientation.go`. La §5, los arreglos, es de la 2.1.6. Todo lo que se afirma se probó con Go 1.27
 con un programa aparte antes de escribirlo.
 
 `Candidates` responde: «si pongo esta pieza con su esquina en este punto, ¿en qué orientaciones cabe?». Para eso
@@ -240,6 +240,50 @@ d := slices.DeleteFunc(s, func(v int) bool { return v%2 == 0 })
 Los lugares que sobran al final se llenan con el valor cero (desde Go 1.22). En el motor no importa, porque el
 resultado se guarda en el mismo campo (`p.points = …`) y el slice viejo ya no se usa.
 
+## 5. Arreglos: cuando el tamaño se sabe de antemano
+
+Un **arreglo** es `[3]int64`: tres enteros seguidos, ni más ni menos. Un slice es `[]int64`, sin número, y puede crecer. El
+motor usa un arreglo para lo que guarda por tramo, porque el contrato nunca admite más de tres
+([ADR-0037](../../adr/0037-varios-tramos-uno-detras-de-otro.md)):
+
+```go
+type axleLimits struct { // axles.go
+	front, rear AxleSupport
+	endsXMM     [maxSections]int64 // maxSections es 3
+}
+```
+
+- **El tamaño es parte del tipo.** `[3]int64` y `[4]int64` son tipos distintos: no se puede asignar uno al otro. Por eso el
+  tamaño tiene que ser una constante.
+- **No hay arreglo `nil`.** `var ends [maxSections]int64` ya tiene sus tres lugares, en cero.
+- **Se compara con `==`,** elemento por elemento, si sus elementos se pueden comparar. Un slice no.
+- **Un índice constante fuera de rango no compila.** `ends[3]` da error al compilar; con una variable, el programa se
+  detiene al correr, igual que con un slice.
+
+### Trampa: asignar un arreglo copia todos sus elementos
+
+```go
+var ends [3]int64
+other := ends // copia los tres
+other[1] = 5
+// ends sigue en [0 0 0]
+```
+
+Con un slice, los dos verían el 5, porque comparten el arreglo de fondo (§1). Lo mismo pasa al pasarlo a una función: recibe
+una copia y no puede cambiar el original.
+
+También al sacar un elemento. En `axleTotals.add`, cada tramo tiene su propio struct con sumas:
+
+```go
+s := &t.sections[p.section] // con &, s apunta al elemento
+s.weightKG += p.weightKG    // y la suma queda en t
+```
+
+Sin el `&`, `s` sería una copia, y las sumas se perderían sin ningún error.
+
+**Por qué aquí sí un arreglo:** `Check` se llama millones de veces por plan. Un slice podría pedir memoria en cada
+una; el arreglo va dentro de `axleTotals`, sin nada aparte.
+
 ## Dónde verlo en el código
 
 | Idea | Lugar |
@@ -252,5 +296,6 @@ resultado se guarda en el mismo campo (`p.points = …`) y el slice viejo ya no 
 | Parámetro variádico y `s...` | `withOrientations` en `candidates_test.go` |
 | `slices.Equal` para comparar slices (no se puede con `==`) | `TestCandidatesKeepAllowedOrientationsThatFit` |
 | `slices.Compact` después de ordenar | `sortPoints` en `extreme_points.go` |
+| Arreglo de tamaño fijo | `axleLimits.endsXMM` y `axleTotals.sections` en `axles.go`; `minSupport.floorsYMM` en `support.go` |
 | `slices.DeleteFunc` | `packer.addPoints` en `extreme_points.go` |
 | Struct como llave de mapa | `unitKey` en `checkAccounting` (`optimize.go`) |

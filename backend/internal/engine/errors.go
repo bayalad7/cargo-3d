@@ -37,10 +37,15 @@ var (
 	ErrTextTooLong = errors.New("texto demasiado largo")
 	// ErrNoItems: la lista de piezas está vacía.
 	ErrNoItems = errors.New("no hay piezas")
-	// ErrSectionCount: el equipo no trae exactamente un tramo.
+	// ErrSectionCount: el equipo no trae tramos, o trae más de los que admite el
+	// contrato.
 	ErrSectionCount = errors.New("número de tramos inválido")
-	// ErrSectionsOverlap: dos tramos ocupan el mismo espacio.
+	// ErrSectionsOverlap: dos tramos comparten largo; van uno detrás de otro
+	// (ADR-0037).
 	ErrSectionsOverlap = errors.New("tramos encimados")
+	// ErrDoorWithSections: un equipo con puerta trae más de un tramo; los de
+	// varios tramos son abiertos (ADR-0037).
+	ErrDoorWithSections = errors.New("puerta con varios tramos")
 	// ErrDoorWithOverhang: un equipo con puerta trae margen de
 	// sobredimensión mayor que cero; el margen es solo para tramos abiertos
 	// (ADR-0017).

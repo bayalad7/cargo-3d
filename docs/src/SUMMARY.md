@@ -112,6 +112,7 @@
 - [0034 — El validador corre en la web y no esconde el plan](adr/0034-validador-en-la-web.md)
 - [0035 — Restricciones del patio en el motor](adr/0035-restricciones-del-motor.md)
 - [0036 — El margen de sobredimensión es solo para la pieza indivisible](adr/0036-margen-solo-para-lo-indivisible.md)
+- [0037 — Hasta tres tramos, uno detrás de otro, y cada pieza en uno solo](adr/0037-varios-tramos-uno-detras-de-otro.md)
 
 # Experiencia de usuario
 
@@ -141,6 +142,7 @@
 
 - [Índice](bitacora/README.md)
   - [Diciembre 2026]()
+    - [26 dic · Equipos con varios tramos (2.1.6)](bitacora/2026-12-26-equipos-con-varios-tramos.md)
     - [25 dic · Carga indivisible y centrada (2.1.5b)](bitacora/2026-12-25-carga-indivisible.md)
     - [25 dic · Peso por eje (2.1.5)](bitacora/2026-12-25-peso-por-eje.md)
     - [25 dic · Orden de descarga por destino (2.1.4)](bitacora/2026-12-25-orden-de-descarga.md)

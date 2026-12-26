@@ -77,10 +77,10 @@ export interface Container {
    */
   description?: string;
   /**
-   * Espacios de carga del equipo, cada uno como una caja alineada a los ejes. Un contenedor o una caja seca tienen un solo tramo; una plataforma escalonada o de doble caída tendrá varios. Hoy solo se acepta un tramo; subir el límite después es compatible.
+   * Espacios de carga del equipo, cada uno como una caja alineada a los ejes. Un contenedor o una caja seca tienen un solo tramo; una plataforma escalonada, dos; una de doble caída, una cama baja o un RGN, hasta tres. Van uno detrás de otro a lo largo: dos tramos no pueden compartir largo, aunque estén a distinta altura, y puede quedar un hueco entre ellos. Un equipo con door lleva un solo tramo. Las dos reglas las revisa la validación del motor. Cada pieza queda completa en un tramo: no cruza el escalón ni se apoya en dos. Ver ADR-0037.
    *
    * @minItems 1
-   * @maxItems 1
+   * @maxItems 3
    */
   sections: Section[];
   door?: Door;
@@ -93,7 +93,7 @@ export interface Container {
    */
   tareKg?: number;
   /**
-   * Los dos puntos donde el equipo descansa sobre los ejes, del frente hacia la puerta: en un semirremolque, el perno rey y el centro de los ejes traseros. El primero lleva un xMm menor que el segundo y sus ids son distintos (lo revisa la validación del motor). Si vienen, ningún apoyo carga más que su maxLoadKg, y el motor puede recorrer la carga completa hacia la puerta, dejando un hueco al frente que se calza en el patio. Si no vienen, no se revisa el peso por eje. Ver ADR-0035.
+   * Los dos puntos donde el equipo descansa sobre los ejes, del frente hacia la puerta: en un semirremolque, el perno rey y el centro de los ejes traseros. El primero lleva un xMm menor que el segundo y sus ids son distintos (lo revisa la validación del motor). Si vienen, ningún apoyo carga más que su maxLoadKg, y el motor puede recorrer la carga hacia la puerta, toda la de un tramo lo mismo, dejando un hueco al frente que se calza en el patio. Si no vienen, no se revisa el peso por eje. Ver ADR-0035.
    *
    * @minItems 2
    * @maxItems 2

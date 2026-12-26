@@ -1,0 +1,20 @@
+{
+  "case": "CS-029",
+  "doc": "docs/src/casos/carretera/plataforma/cs-029-escalonada-dos-tramos.md",
+  "variant": "Un solo tramo con el alto menor",
+  "phase": "2.1",
+  "validInput": true,
+  "expected": {
+    "placedCount": 4,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 2000,
+    "unplaced": [
+      {
+        "itemId": "prensa",
+        "quantity": 1,
+        "reason": "EXCEEDS_DIMENSIONS"
+      }
+    ]
+  },
+  "rules": []
+}

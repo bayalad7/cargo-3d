@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 600" width="760" height="600" role="img" aria-label="Cama baja (lowboy)">
+  <title>Cama baja (lowboy)</title>
+  <style>
+    .bg{fill:#efefea}.card{fill:#ffffff;stroke:#deded7}
+    .top{fill:#ffffff}.side{fill:#deded7}.front{fill:#c9c9c1}.white{fill:#f7f7f3}
+    .top,.side,.front,.white,.tarp,.opening,.post,.frame,.unit,.wheel,.hub,.door{stroke:#111111;stroke-width:1.2;stroke-linejoin:round}
+    .tarp{fill:#fff6d6}.opening{fill:#ffc400}.post{fill:#5c5c57}.frame{fill:#5c5c57}.unit{fill:#5c5c57}
+    .wheel{fill:#111111}.hub{fill:#a6a69e}.door{fill:#ffc400}
+    .rib,.bow,.fold{fill:none;stroke:#5c5c57;stroke-width:.8}
+    .door-line,.door-bar{fill:none;stroke:#111111;stroke-width:1}.leg{fill:none;stroke:#111111;stroke-width:3}
+    .env{fill:none;stroke:#8a6500;stroke-width:1.2;stroke-dasharray:5 4}
+    .title{font:600 20px 'Inter Tight',system-ui,sans-serif;fill:#111111}
+    .sub{font:400 13px 'Inter Tight',system-ui,sans-serif;fill:#5c5c57}
+    .data{font:400 12px 'IBM Plex Mono',ui-monospace,monospace;fill:#111111}
+    .scale{stroke:#111111;stroke-width:2}
+    @media (prefers-color-scheme: dark){
+      .bg{fill:#0f0f0e}.card{fill:#1a1a18;stroke:#2e2e2b}
+      .top{fill:#3a3a36}.side{fill:#2e2e2b}.front{fill:#242421}.white{fill:#4a4a45}
+      .top,.side,.front,.white,.tarp,.opening,.post,.frame,.unit,.wheel,.hub,.door{stroke:#f4f4ef}
+      .tarp{fill:#433914}.post,.frame,.unit{fill:#a6a69e}.wheel{fill:#0f0f0e}.hub{fill:#5c5c57}
+      .rib,.bow,.fold{stroke:#a6a69e}.door-line,.door-bar,.leg,.scale{stroke:#111111}.leg,.scale{stroke:#f4f4ef}
+      .env{stroke:#ffc400}.title,.data{fill:#f4f4ef}.sub{fill:#a6a69e}
+    }
+  </style>
+  <rect class="bg" width="760" height="600"/>
+  <rect class="card" x="12" y="12" width="736" height="576" rx="12"/>
+  <text class="title" x="36" y="52">Cama baja (lowboy)</text>
+  <text class="sub" x="36" y="74">Ejemplo road/lowboy/24lb-excavator</text>
+  <text class="data" x="36" y="98">pozo: 7 162 × 2 590 × 3 691 mm, piso a 0</text>
+  <text class="data" x="36" y="116">trasera: 2 438 × 2 590 × 3 335 mm, piso a 356</text>
+  <g>
+    <polygon class="top" points="295.0,320.0 468.7,420.3 405.9,456.5 232.2,356.2"/>
+    <polygon class="side" points="232.2,360.7 405.9,461.0 405.9,456.5 232.2,356.2"/>
+    <polygon class="front" points="468.7,424.7 468.7,420.3 405.9,456.5 405.9,461.0"/>
+    <polygon class="frame" points="466.7,409.2 468.7,410.3 405.9,446.6 403.9,445.4"/>
+    <polygon class="frame" points="403.9,459.9 405.9,461.0 405.9,446.6 403.9,445.4"/>
+    <polygon class="frame" points="468.7,424.7 468.7,410.3 405.9,446.6 405.9,461.0"/>
+    <polygon class="wheel" points="459.1,490.1 458.7,486.6 457.6,482.8 455.9,479.2 453.6,475.8 450.9,473.0 448.0,470.9 445.2,469.7 442.5,469.4 440.2,470.1 438.4,471.8 437.3,474.2 436.9,477.3 437.3,480.8 438.4,484.6 440.2,488.2 442.5,491.6 445.2,494.4 448.0,496.5 450.9,497.7 453.6,498.0 455.9,497.3 457.6,495.7 458.7,493.2"/>
+    <polygon class="hub" points="453.0,486.6 452.9,485.0 452.4,483.3 451.6,481.7 450.5,480.2 449.3,478.9 448.0,477.9 446.7,477.4 445.5,477.3 444.5,477.6 443.7,478.3 443.2,479.4 443.0,480.8 443.2,482.4 443.7,484.1 444.5,485.7 445.5,487.3 446.7,488.5 448.0,489.5 449.3,490.0 450.5,490.1 451.6,489.8 452.4,489.1 452.9,488.0"/>
+    <polygon class="wheel" points="430.0,473.3 429.6,469.8 428.5,466.0 426.8,462.4 424.5,459.0 421.8,456.2 418.9,454.1 416.1,452.9 413.4,452.6 411.1,453.3 409.3,455.0 408.2,457.4 407.8,460.5 408.2,464.0 409.3,467.8 411.1,471.4 413.4,474.8 416.1,477.6 418.9,479.7 421.8,480.9 424.5,481.2 426.8,480.5 428.5,478.9 429.6,476.4"/>
+    <polygon class="hub" points="423.9,469.8 423.8,468.2 423.3,466.5 422.5,464.9 421.4,463.4 420.2,462.1 418.9,461.1 417.6,460.6 416.4,460.5 415.4,460.8 414.6,461.5 414.1,462.6 413.9,464.0 414.1,465.6 414.6,467.3 415.4,468.9 416.4,470.5 417.6,471.7 418.9,472.7 420.2,473.2 421.4,473.3 422.5,473.0 423.3,472.3 423.8,471.2"/>
+    <polygon class="top" points="468.7,410.3 527.8,444.4 465.0,480.7 405.9,446.6"/>
+    <polygon class="side" points="405.9,451.0 465.0,485.2 465.0,480.7 405.9,446.6"/>
+    <polygon class="front" points="527.8,448.9 527.8,444.4 465.0,480.7 465.0,485.2"/>
+    <polyline class="env" points="295.0,216.6 468.7,316.9 405.9,353.2 232.2,252.9 295.0,216.6"/>
+    <polyline class="env" points="468.7,420.3 468.7,316.9"/>
+    <polyline class="env" points="405.9,456.5 405.9,353.2"/>
+    <polyline class="env" points="232.2,356.2 232.2,252.9"/>
+    <polyline class="env" points="405.9,456.5 232.2,356.2"/>
+    <polyline class="env" points="468.7,420.3 405.9,456.5"/>
+    <polyline class="env" points="468.7,316.9 527.8,351.1 465.0,387.3 405.9,353.2 468.7,316.9"/>
+    <polyline class="env" points="527.8,444.4 527.8,351.1"/>
+    <polyline class="env" points="465.0,480.7 465.0,387.3"/>
+    <polyline class="env" points="405.9,446.6 405.9,353.2"/>
+    <polyline class="env" points="465.0,480.7 405.9,446.6"/>
+    <polyline class="env" points="527.8,444.4 465.0,480.7"/>
+  </g>
+  <line class="scale" x1="36" y1="532" x2="60.2" y2="532"/>
+  <text class="sub" x="66.2" y="536">1 m · misma escala en todos los ejemplos</text>
+  <text class="data" x="36" y="568">Carga útil 25 000 kg</text>
+</svg>

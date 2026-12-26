@@ -60,15 +60,15 @@ package engine
 //
 // # Cómo funciona
 //
-// El espacio útil son sus Sections (hoy, exactamente una). La puerta,
+// El espacio útil son sus Sections, una detrás de otra (ADR-0037). La puerta,
 // si existe, limita qué orientaciones pueden entrar. MaxPayloadKG es el único
 // límite de peso que el motor conoce.
 //
 // # Por qué así
 //
 // Separar geometría (Sections) de categoría deja que el mismo motor acomode
-// un contenedor de 20', una caja de 53' o una plataforma escalonada (varios
-// tramos, sprint 2.1) sin saber qué son.
+// un contenedor de 20', una caja de 53' o una plataforma escalonada (dos
+// tramos) sin saber qué son.
 type Container struct {
 	// ID identifica el equipo dentro de este cálculo; no es el número ISO 6346.
 	// Go: por convención, las siglas van completas en mayúscula (ID, no Id).

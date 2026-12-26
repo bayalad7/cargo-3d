@@ -177,11 +177,12 @@ var n int64 = 1<<53 + 1
 fmt.Println(int64(float64(n)) == n) // false
 ```
 
-Las colocaciones no se traslapan y caben en el tramo con su margen, así que el volumen cargado es a lo más el de ese
-espacio. Un contenedor de 40' anda en 7,6 × 10¹⁰ mm³. El tramo más grande que acepta el contrato mide
-30 000 × 3 000 × 4 250 mm; con el margen máximo (1 000 mm a cada lado y 2 000 arriba) queda en
-30 000 × 5 000 × 6 250 ≈ 9,4 × 10¹¹ mm³. Las dos cifras están muy lejos de 9 × 10¹⁵: la conversión no pierde nada. Es otra razón para guardar las medidas en
-`int64` y convertir solo al final, en una sola división.
+Las colocaciones no se traslapan y cada una cabe en su tramo con su margen, así que el volumen cargado es a lo más la
+suma de los tramos, que son tres cuando mucho. Un contenedor de 40' anda en 7,6 × 10¹⁰ mm³. El tramo más grande que
+acepta el contrato mide 30 000 × 3 000 × 4 250 mm; con el margen máximo (1 000 mm a cada lado y 2 000 arriba) queda en
+30 000 × 5 000 × 6 250 ≈ 9,4 × 10¹¹ mm³, y tres así, en 2,8 × 10¹². Todas esas cifras están muy lejos de 9 × 10¹⁵: la
+conversión no pierde nada. Es otra razón para guardar las medidas en `int64` y convertir solo al final, en una sola
+división.
 
 **3. Entre 0, un entero detiene el programa y un `float64` da un valor raro.** Con enteros, dividir entre una
 variable que vale 0 detiene el programa con `panic: runtime error: integer divide by zero`. Si el 0 está escrito tal

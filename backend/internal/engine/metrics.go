@@ -49,8 +49,8 @@ func computeMetrics(c Container, items []CargoItem, plan LoadPlan) Metrics {
 	for _, pl := range plan.Placements {
 		m.LoadedWeightKG += weightOf[pl.ItemID]
 		// Placement.Volume es dx·dy·dz. Las colocaciones no se traslapan y
-		// caben en el tramo con su margen, así que la suma es a lo más el
-		// volumen de ese espacio. El tramo más grande del contrato mide
+		// caben en su tramo con su margen, así que la suma es a lo más el
+		// volumen de los tres tramos. El más grande del contrato mide
 		// 30 000 × 3 000 × 4 250 mm; con el margen máximo (1 000 a cada lado y
 		// 2 000 arriba), 30 000 × 5 000 × 6 250 ≈ 9,4 × 10¹¹ mm³: lejos del
 		// máximo de int64 (9,2 × 10¹⁸) y de 2⁵³ (≈ 9 × 10¹⁵).

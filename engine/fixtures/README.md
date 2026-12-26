@@ -72,7 +72,8 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
   - **Puerta del `40rf`**: no está publicada; la variante de CS-007 va sin puerta (P-013). No cambia el resultado: la
     tarima no cabe en el interior.
   - **Carga útil del `45pw`**: 29 000 kg, simulada.
-- Equipos de la empresa **simulados** (ADR-0020): camionetas, rabón, tortón y la caja forrada de CS-026.
+- Equipos de la empresa **simulados** (ADR-0020): camionetas, rabón, tortón, la caja forrada de CS-026 y la
+  escalonada de CS-029.
 - **Open top por el techo** (CS-009): el tramo es la abertura de 5 338 × 2 230 en `xMm = 278`, `zMm = 60`. Centrada
   daría 278,5; queda medio milímetro descentrada, toda dentro del interior.
 
@@ -117,6 +118,8 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 | [CS-027](../../docs/src/casos/operacion/cambios-en-patio/cs-027-tarima-mas-alta-de-lo-declarado.md) | `cs-027/input.json` | Plan original (declarado) | 2.4 | 40 | — |
 | [CS-028](../../docs/src/casos/carretera/sobredimensionada/cs-028-plataforma-carga-ancha-con-permiso.md) | `cs-028/input-con-permiso.json` | Con permiso tipo 2 (margen 355 mm por lado) | 1 | 3 | — |
 | [CS-028](../../docs/src/casos/carretera/sobredimensionada/cs-028-plataforma-carga-ancha-con-permiso.md) | `cs-028/input.json` | Sin permiso (margen 5 mm por lado) | 1 | 2 | 1 EXCEEDS_DIMENSIONS |
+| [CS-029](../../docs/src/casos/carretera/plataforma/cs-029-escalonada-dos-tramos.md) | `cs-029/input-un-tramo.json` | Un solo tramo con el alto menor | 2.1 | 4 | 1 EXCEEDS_DIMENSIONS |
+| [CS-029](../../docs/src/casos/carretera/plataforma/cs-029-escalonada-dos-tramos.md) | `cs-029/input.json` | Dos tramos | 2.1 | 5 | — |
 | [CS-030](../../docs/src/casos/restricciones/apoyo/cs-030-perfiles-que-vuelan-sobre-su-base.md) | `cs-030/input-minimo-60.json` | Apoyo mínimo de 60 % | 2.1 | 2 | — |
 | [CS-030](../../docs/src/casos/restricciones/apoyo/cs-030-perfiles-que-vuelan-sobre-su-base.md) | `cs-030/input.json` | Apoyo mínimo por omisión (70 %) | 2.1 | 1 | 1 NO_SPACE_AVAILABLE |
 | [CS-031](../../docs/src/casos/restricciones/apilado/cs-031-el-peso-se-acumula-hacia-abajo.md) | `cs-031/input-aguanta-1000.json` | Cada caja aguanta 1 000 kg | 2.1 | 30 | — |
@@ -129,7 +132,6 @@ Desde el sprint 1.3, el algoritmo se compara contra `expected`.
 | Caso | Por qué | Cuándo |
 |---|---|---|
 | [CS-016](../../docs/src/casos/carretera/plataforma/cs-016-40fb-sin-altura-de-cama.md) | La entrada no se puede armar: falta la altura de cama del `40fb` | 2.3 (equipos de la empresa) |
-| [CS-029](../../docs/src/casos/carretera/plataforma/cs-029-escalonada-dos-tramos.md) | Necesita dos tramos y el contrato acepta uno (P-012) | 2.1.6 |
 
 ## `br/`
 

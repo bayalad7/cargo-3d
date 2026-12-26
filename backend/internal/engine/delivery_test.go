@@ -187,7 +187,7 @@ func TestDeliveryIsOnlyActiveWithSeveralStops(t *testing.T) {
 			for i, stop := range tt.stops {
 				in.Items[i].DeliverySequence = stop
 			}
-			constraints := activeConstraints(in, in.Container.Sections[0])
+			constraints := activeConstraints(in)
 			if got := sorterOf(constraints) != nil; got != tt.want {
 				t.Errorf("la entrega está activa = %v, quería %v", got, tt.want)
 			}
@@ -247,7 +247,7 @@ func TestBothFragileOrdersAreNeeded(t *testing.T) {
 					in.Items[i].Quantity = max(1, in.Items[i].Quantity*percent/100)
 				}
 				var best [2]int64 // el mejor volumen de cada mitad de las variantes
-				for i, v := range variantsFor(in.Items, activeConstraints(in, in.Container.Sections[0])) {
+				for i, v := range variantsFor(in.Items, activeConstraints(in)) {
 					half := i / len(variants)
 					best[half] = max(best[half], runVariant(t, in, v).loadedVolumeMM3)
 				}

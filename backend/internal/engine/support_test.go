@@ -55,7 +55,7 @@ func TestMinSupportAcceptsOnlyEnoughBase(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rule := minSupport{percent: tt.percent, floorYMM: tt.floor}
+			rule := minSupport{percent: tt.percent, floorsYMM: [maxSections]int64{tt.floor}}
 			if got := rule.Check(tt.load, tt.next); got != tt.want {
 				t.Errorf("Check = %q, quería %q", got, tt.want)
 			}

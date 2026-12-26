@@ -15,4 +15,4 @@ Cajas, plataformas y camiones del autotransporte mexicano (NOM-012).
 | [CS-019](rigidos/cs-019-rabon-tipo-de-camino.md) | Rabón (C2): la ruta baja la carga permitida | Camiones rígidos y camionetas | 1 (el límite legal lo calcula la API) | `WEIGHT_LIMIT_REACHED` (camino D) |
 | [CS-020](rigidos/cs-020-torton-cemento-llantas.md) | Tortón (C3): 8 o 10 llantas cambian la carga | Camiones rígidos y camionetas | 1 (el límite legal lo calcula la API) | `WEIGHT_LIMIT_REACHED` |
 | [CS-028](sobredimensionada/cs-028-plataforma-carga-ancha-con-permiso.md) | Plataforma 48': intercambiador de 3,2 m de ancho con permiso de la NOM-040 | Carga sobredimensionada | 1 (el permiso lo arma la API) | `EXCEEDS_DIMENSIONS` (sin permiso) |
-| [CS-029](plataforma/cs-029-escalonada-dos-tramos.md) | Plataforma escalonada 53': la máquina alta solo cabe en el tramo bajo | Plataforma | 2.1.6 (varios tramos) | `EXCEEDS_DIMENSIONS` (con un solo tramo) |
+| [CS-029](plataforma/cs-029-escalonada-dos-tramos.md) | Plataforma escalonada 53': la máquina alta solo cabe en el tramo bajo | Plataforma | 2.1 (varios tramos) | `EXCEEDS_DIMENSIONS` (con un solo tramo) |

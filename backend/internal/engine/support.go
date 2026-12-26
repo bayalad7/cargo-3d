@@ -3,8 +3,8 @@ package engine
 // minSupport es la restricción de apoyo: una pieza que no va en el piso tiene
 // apoyada al menos percent de su base.
 type minSupport struct {
-	percent  int64 // de 1 a 100
-	floorYMM int64 // altura del piso del tramo
+	percent   int64              // de 1 a 100
+	floorsYMM [maxSections]int64 // altura del piso de cada tramo
 }
 
 // Go: esta línea no crea nada útil al correr. Hace que el compilador revise que
@@ -29,11 +29,13 @@ var _ constraint = minSupport{}
 //
 //   - En el piso siempre hay apoyo completo, aunque una pieza sobredimensionada
 //     rebase el tramo por los lados: cuánto puede rebasar lo dice el margen.
+//   - El piso es el de su tramo. A la altura del tramo alto, una pieza del bajo
+//     está en el aire.
 //   - Solo se revisa a next: agregar una pieza nunca le quita apoyo a otra.
 //   - percent es al menos 1 (Validate), así que una pieza sin nada debajo nunca
 //     pasa. Con eso, «nada flota» queda incluido en esta regla.
 func (m minSupport) Check(load []placedPiece, next placedPiece) UnplacedReason {
-	if next.box.YMM == m.floorYMM {
+	if next.box.YMM == m.floorsYMM[next.section] {
 		return ""
 	}
 

@@ -26,7 +26,7 @@ Equipo estándar  ──►  Plantilla por clase  ──►  Equipo de la empres
 | Tortón | C3 | Interior, puerta, tara, PBV, **número de llantas (8 o 10)** |
 | Caja seca / refrigerada | T3-S2, T3-S3 | Interior, puerta, tara de la caja; equipo de frío en refrigeradas |
 | Plataforma | T3-S2, T3-S3 | Largo y ancho de la cama, **altura de la cama**, tara |
-| Varios tramos | Escalonada, doble caída | Un tramo por piso (`sections[]`, sesión 2.1.6) |
+| Varios tramos | Escalonada, doble caída, cama baja, RGN | Un tramo por piso, hasta tres (`sections[]`, [ADR-0037](../adr/0037-varios-tramos-uno-detras-de-otro.md)) |
 
 Las medidas simuladas de los casos [CS-017](../casos/carretera/rigidos/cs-017-camioneta-1-5t-paqueteria.md) a
 [CS-020](../casos/carretera/rigidos/cs-020-torton-cemento-llantas.md) sirven de ejemplo para estas plantillas.

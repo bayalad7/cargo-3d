@@ -7,6 +7,8 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
 ## [Sin publicar]
 
 ### Agregado
+- Equipos con varios tramos: escalonada, doble caída, cama baja y RGN, con hasta tres pisos a distinta altura, uno detrás de
+  otro, y un ejemplo de cada uno. Cada pieza queda completa en un tramo. La web todavía no permite elegirlos.
 - Peso por eje: con los dos apoyos del equipo (`axleSupports`), ninguno carga más que su máximo; si hace falta, el motor recorre
   la carga completa hacia la puerta. El plan dice cuánto carga cada apoyo (`axleLoads`) y la pieza que no puede ir queda fuera con
   `AXLE_LIMIT_EXCEEDED` (contrato del motor 0.3.0). El validador lo revisa con `AXLE_OVERLOADED`. La web todavía no captura los
@@ -23,6 +25,7 @@ Cada versión liberada en `main` lleva su etiqueta de git (ADR-0012).
   (contrato del motor 0.3.0, API 0.4.0). El validador lo revisa con `INSUFFICIENT_SUPPORT`.
 
 ### Cambiado
+- Un equipo con puerta y más de un tramo se rechaza.
 - Una carga con `overhang` que no marque sus piezas como `indivisible` ya no usa el margen: las que no caben salen con
   `EXCEEDS_DIMENSIONS`.
 - Una entrada con `schemaVersion` 0.2.0 ya no se acepta: ahora es 0.3.0.

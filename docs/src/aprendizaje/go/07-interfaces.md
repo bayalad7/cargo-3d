@@ -268,8 +268,8 @@ type constraint interface { // constraint.go
 }
 
 type minSupport struct { // support.go
-	percent  int64
-	floorYMM int64
+	percent   int64
+	floorsYMM [maxSections]int64
 }
 
 func (m minSupport) Check(load []placedPiece, next placedPiece) UnplacedReason { … }
@@ -277,7 +277,7 @@ func (m minSupport) Check(load []placedPiece, next placedPiece) UnplacedReason {
 
 **Por qué aquí sí,** con la tabla de la §4:
 
-- **Lleva datos, y cada regla los suyos.** El apoyo necesita un porcentaje y la altura del piso; el peso por eje
+- **Lleva datos, y cada regla los suyos.** El apoyo necesita un porcentaje y la altura del piso de cada tramo; el peso por eje
   necesitará dónde está cada apoyo. Van en los campos del struct, a la vista.
 - **Habrá más de una.** Son cuatro reglas planeadas y el algoritmo no tiene que saber cuáles son: recorre una
   `[]constraint` y llama a `Check`.
@@ -365,12 +365,12 @@ Con `constraint` esa línea era una comodidad. Con una interfaz opcional es la �
 
 ### La segunda: `loadShifter`
 
-Los ejes piden otra ayuda: recorrer la carga completa hacia la puerta. Es otro método, así que es **otra** interfaz, y no uno
+Los ejes piden otra ayuda: recorrer la carga hacia la puerta. Es otro método, así que es **otra** interfaz, y no uno
 más de `unitSorter`:
 
 ```go
 type loadShifter interface { // constraint.go
-	Shift(load []placedPiece) int64
+	Shift(load []placedPiece) [maxSections]int64 // cuánto, por tramo
 }
 ```
 

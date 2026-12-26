@@ -101,9 +101,14 @@ prueba falla.
 ## Los tramos
 
 El espacio de carga es una lista de **tramos** (`sections`), cada uno una caja con su esquina mínima y sus medidas.
-Por ahora hay uno solo, casi siempre en `(0, 0, 0)`. Sus coordenadas y las de las piezas usan el **mismo
-origen**, el del equipo. Por eso, en un open top cargado por el techo, el tramo empieza en `xMm = 109`,
+La mayoría de los equipos tiene uno solo, casi siempre en `(0, 0, 0)`. Sus coordenadas y las de las piezas usan el
+**mismo origen**, el del equipo. Por eso, en un open top cargado por el techo, el tramo empieza en `xMm = 109`,
 `zMm = 49`: es la abertura del techo, centrada en el interior.
+
+Una escalonada, una de doble caída, una cama baja o un RGN tienen **dos o tres tramos**, uno detrás de otro a lo largo:
+nunca comparten largo, aunque puede quedar un hueco entre ellos. El `yMm` de cada tramo se mide desde la cama **más
+baja**, que está en 0. Cada pieza queda completa en un solo tramo, y `sectionId` dice en cuál
+([ADR-0037](../adr/0037-varios-tramos-uno-detras-de-otro.md)).
 
 ## Coordenadas negativas
 

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "0.3.0",
+  "containerId": "c-24lb",
+  "placements": [
+    { "itemId": "excavadora", "instance": 0, "sectionId": "pozo", "xMm": 0, "yMm": 0, "zMm": 0, "dxMm": 6500, "dyMm": 3400, "dzMm": 2500, "orientation": "LWH" },
+    { "itemId": "cucharon", "instance": 0, "sectionId": "trasera", "xMm": 7163, "yMm": 356, "zMm": 0, "dxMm": 1500, "dyMm": 1200, "dzMm": 1300, "orientation": "LWH" },
+    { "itemId": "cucharon", "instance": 1, "sectionId": "trasera", "xMm": 7163, "yMm": 1556, "zMm": 0, "dxMm": 1500, "dyMm": 1200, "dzMm": 1300, "orientation": "LWH" }
+  ],
+  "unplaced": [],
+  "metrics": {
+    "placedCount": 3,
+    "unplacedCount": 0,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 22800,
+    "loadedVolumeMm3": 59930000000,
+    "volumeUtilization": 0.6694,
+    "weightUtilization": 0.912
+  }
+}

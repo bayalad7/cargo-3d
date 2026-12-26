@@ -1,0 +1,19 @@
+{
+  "case": "CS-029",
+  "doc": "docs/src/casos/carretera/plataforma/cs-029-escalonada-dos-tramos.md",
+  "variant": "Dos tramos",
+  "phase": "2.1",
+  "validInput": true,
+  "expected": {
+    "placedCount": 5,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 17000,
+    "unplaced": []
+  },
+  "rules": [
+    {
+      "from": "2.1",
+      "text": "La prensa queda en el tramo bajo y las cuatro cajas en el alto; ninguna pieza cruza el escalón"
+    }
+  ]
+}

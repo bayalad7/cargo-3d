@@ -41,8 +41,10 @@ piso, pared izquierda). El **margen** de un tramo abierto (`overhang`,
 [ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md)) no pone puntos: la única pieza que se sale por los lados es la
 más ancha que el tramo, y esa se centra sola (§2).
 
-Por ahora el equipo tiene un solo tramo. Los equipos de varios tramos (escalonada, doble
-caída) llegan en la sesión 2.1.6, y cada tramo pondrá su propio punto inicial.
+Un equipo con **varios tramos** (escalonada, doble caída, cama baja, RGN) pone un punto por tramo. Los tramos van uno detrás
+de otro ([ADR-0037](../adr/0037-varios-tramos-uno-detras-de-otro.md)), así que la `x` de un punto dice de cuál es. Las esquinas
+de una pieza solo dan puntos en su tramo, y una candidata que se sale de él se descarta: ninguna pieza cruza el escalón. Como
+los puntos se recorren por `x`, el tramo de adelante se llena primero.
 
 ### Las tres esquinas de una pieza colocada
 
@@ -516,7 +518,6 @@ el motor: apoyo mínimo, apilado, orden de descarga y peso por eje.
 | Regla | Qué falta | Dónde llega |
 |---|---|---|
 | Centro de gravedad | Límites y reparto a lo ancho y a lo alto | Fase 3 |
-| Varios tramos | Puntos iniciales por tramo y piezas que cruzan tramos | Sesión 2.1.6 |
 | Búsqueda de verdad | Metaheurística en paralelo con tiempo límite | Sprint 2.2 |
 
 ## Dónde está en el código
@@ -527,7 +528,7 @@ aquí.
 | Sección | Pieza | Archivo |
 |---|---|---|
 | Entrada | `Optimize(ctx context.Context, in EngineInput) (LoadPlan, error)`: valida, revisa, corre las variantes y elige | `optimize.go` |
-| §1 | `newPacker` (punto inicial), `packer.addPoints`, `projectDown`, `projectBack`, `projectLeft`, `sortPoints` | `extreme_points.go` |
+| §1 | `newPacker` (un punto inicial por tramo), `packer.sectionAt` (en qué tramo cae una `x`), `packer.addPoints`, `projectDown`, `projectBack`, `projectLeft`, `sortPoints` | `extreme_points.go` |
 | §1 | `Box.containsPoint` (punto dentro de una caja, semiabierto) | `box.go` |
 | §2 | `Section.spaceFor` (el tramo, con su margen si le toca a la pieza) y `Section.centeredZ` | `container.go` |
 | §2 | `packer.best` (la primera candidata normal válida gana) y `packer.overlaps` (regla 3) | `extreme_points.go` |
@@ -537,7 +538,7 @@ aquí.
 | §4 | `variants`, `variantsFor`, `runPass` y `packer.betterThan` | `optimize.go` |
 | §5 | `precheckItem` (revisión previa por pieza) y `packer.pack` (peso restante y espacio) | `precheck.go`, `extreme_points.go` |
 | §5 | `checkAccounting`: cada unidad exactamente una vez; si no, `ErrPlanAccounting` (P-026) | `optimize.go` |
-| Salida | `packer.shiftLoad`: recorre la carga completa si los ejes lo piden | `extreme_points.go` |
+| Salida | `packer.shiftLoad`: recorre la carga de cada tramo si los ejes lo piden | `extreme_points.go` |
 | Salida | `computeMetrics`: el resumen del plan (colocadas, no colocadas, peso, volumen y las dos ocupaciones como fracciones) y `fraction` | `metrics.go` |
 | §7 | `TestOptimizeHandExampleMatchesDocument` y `TestAddPointsMatchesHandExample` | `optimize_test.go`, `extreme_points_test.go` |
 
@@ -547,13 +548,13 @@ que dan la misma caja (una pieza de 1 000 × 1 000 × 500, con `LWH` y `WLH`), s
 así que en la variante 2 sale `WLH`. `Candidates` sigue igual por fuera y llama a `candidatesIn` con
 `c.Orientations()`.
 
-**Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 43 fixtures de
+**Pruebas que amarran el diseño:** `TestOptimizeMatchesCaseFixtures` corre los 45 fixtures de
 `engine/fixtures/casos/`, todos dan su `.expect.json` y cada plan pasa revisiones físicas escritas aparte del
 algoritmo. `TestOptimizeCS006SecondVariantWins` deja escrito por qué se prueban las
 orientaciones al revés, y `TestBaseAreaVariantWinsWhenVolumeOrderLosesSpace`, por qué se ordena también por área.
 
 Las métricas del plan (`LoadPlan.Metrics`) las calcula `computeMetrics` al final de `Optimize`, a partir del plan
-elegido y no de las sumas del algoritmo: la misma función revisa los 29 ejemplos de salida del contrato
+elegido y no de las sumas del algoritmo: la misma función revisa los 33 ejemplos de salida del contrato
 (`TestComputeMetricsMatchesContractExamples`). `volumeUtilization` divide entre el volumen **nominal** de los tramos,
 sin el margen, así que pasa de 1 cuando hay piezas `outOfGauge`; `weightUtilization` divide entre `maxPayloadKg`.
 `TestOptimizeMetricsMatchCS001ByHand` compara CS-001 con la cuenta a mano.

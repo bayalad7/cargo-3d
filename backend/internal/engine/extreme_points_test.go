@@ -13,7 +13,7 @@ import (
 // la pasada por separado. No trae restricciones: cada prueba pone las suyas.
 func testPacker(placed ...placedPiece) *packer {
 	c := Container{ID: "mini", Sections: []Section{{ID: "main", LengthMM: 1000, WidthMM: 500, HeightMM: 500}}, MaxPayloadKG: 1000}
-	p := newPacker(c, c.Sections[0], nil)
+	p := newPacker(c, nil)
 	p.placed = placed
 	return p
 }
@@ -28,7 +28,7 @@ func TestProjectPointStopsAtWallOrBox(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		project func(Point) Point
+		project func(Point, Box) Point
 		from    Point
 		want    Point
 	}{
@@ -72,7 +72,7 @@ func TestProjectPointStopsAtWallOrBox(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			// tt.project es un valor método: la proyección ya trae a p
 			// adentro (capítulo 05b).
-			if got := tt.project(tt.from); got != tt.want {
+			if got := tt.project(tt.from, p.sections[0].Box()); got != tt.want {
 				t.Errorf("proyección de %+v = %+v, quería %+v", tt.from, got, tt.want)
 			}
 		})
@@ -147,7 +147,7 @@ func TestWidePieceIsCenteredAndLeavesRoomInFront(t *testing.T) {
 		},
 	}
 
-	p := newPacker(c, c.Sections[0], nil)
+	p := newPacker(c, nil)
 	if want := []Point{{}}; !slices.Equal(p.points, want) {
 		t.Errorf("puntos iniciales = %+v, quería solo la esquina del tramo %+v", p.points, want)
 	}
@@ -180,7 +180,7 @@ func TestWidePieceIsCenteredAndLeavesRoomInFront(t *testing.T) {
 func TestWidePieceOnTopLeavesPointsInsideTheSection(t *testing.T) {
 	side := int64(100)
 	section := Section{ID: "main", LengthMM: 2000, WidthMM: 500, HeightMM: 1000, Overhang: &Overhang{LeftMM: &side, RightMM: &side}}
-	p := newPacker(Container{ID: "plataforma", Sections: []Section{section}, MaxPayloadKG: 1000}, section, nil)
+	p := newPacker(Container{ID: "plataforma", Sections: []Section{section}, MaxPayloadKG: 1000}, nil)
 
 	base := Box{XMM: 100, DXMM: 400, DYMM: 200, DZMM: 500}
 	wide := Box{XMM: 100, YMM: 200, ZMM: -75, DXMM: 600, DYMM: 300, DZMM: 650}
@@ -292,14 +292,13 @@ func TestRememberingWhatDidNotFitNeverChangesThePlan(t *testing.T) {
 					rng.Shuffle(len(units), func(i, j int) { units[i], units[j] = units[j], units[i] })
 				}
 
-				section := in.Container.Sections[0]
-				constraints := activeConstraints(in, section)
-				got, err := runPass(t.Context(), in.Container, section, constraints, units, checks, false)
+				constraints := activeConstraints(in)
+				got, err := runPass(t.Context(), in.Container, constraints, units, checks, false)
 				if err != nil {
 					t.Fatal(err)
 				}
 
-				want := newPacker(in.Container, section, constraints)
+				want := newPacker(in.Container, constraints)
 				for _, u := range units {
 					want.noFit = ""
 					want.pack(u, checks[u.item.ID].useful, checks[u.item.ID].reason)

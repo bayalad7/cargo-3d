@@ -35,7 +35,7 @@ func TestDecodeInputRejectsEachInvalidExample(t *testing.T) {
 		"schema/missing-container.json":            ErrMissingField,
 		"schema/negative-overhang.json":            ErrOutOfRange,
 		"schema/negative-weight.json":              ErrOutOfRange,
-		"schema/two-sections.json":                 ErrSectionCount,
+		"schema/too-many-sections.json":            ErrSectionCount,
 		"schema/one-axle-support.json":             ErrAxleSupports,
 		"schema/unknown-field.json":                ErrMalformedJSON,
 		"schema/unknown-orientation.json":          ErrUnknownOrientation,
@@ -45,6 +45,8 @@ func TestDecodeInputRejectsEachInvalidExample(t *testing.T) {
 		"schema/zero-quantity.json":                ErrOutOfRange,
 		"schema/zero-support.json":                 ErrOutOfRange,
 		"semantic/axle-supports-out-of-order.json": ErrAxleSupports,
+		"semantic/door-with-sections.json":         ErrDoorWithSections,
+		"semantic/overlapping-sections.json":       ErrSectionsOverlap,
 		"semantic/door-with-overhang.json":         ErrDoorWithOverhang,
 		"semantic/duplicate-item-id.json":          ErrDuplicateID,
 	}

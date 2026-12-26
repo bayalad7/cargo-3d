@@ -23,7 +23,8 @@ test.each(exampleDirs.map((dir) => [relative(examplesDir, dir), dir]))("%s es v�
   const plan = readJson(join(dir, "output.json"));
 
   expect(validatePlan(input, plan)).toEqual([]);
-  // Los ejemplos se escriben a mano y son más estrictos que el validador: la base va apoyada completa.
+  // Los ejemplos son más estrictos que el validador: la base va apoyada completa. Casi todos se escribieron a mano; los
+  // de varios tramos los calculó el motor, y esta prueba es la que los comprueba aparte.
   expect(partiallySupported(plan as LoadPlan, input as EngineInput)).toEqual([]);
 });
 
@@ -34,6 +35,8 @@ const anyPlan = readJson(join(exampleDirs[0] ?? "", "output.json"));
 const semanticCodes: Record<string, IssueCode> = {
   "axle-supports-out-of-order.json": "INVALID_AXLE_SUPPORTS",
   "door-with-overhang.json": "OVERHANG_WITH_DOOR",
+  "door-with-sections.json": "SECTIONS_WITH_DOOR",
+  "overlapping-sections.json": "SECTIONS_OVERLAP",
   "duplicate-item-id.json": "DUPLICATE_ITEM_ID",
 };
 

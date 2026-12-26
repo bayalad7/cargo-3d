@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"          // armar los ids
 	"math/rand/v2" // números al azar (v2: la versión actual del paquete)
+	"slices"       // voltear el orden de los tramos
 
 	"github.com/bayalad7/cargo-3d/backend/internal/engine"
 )
@@ -83,7 +84,36 @@ func randomInput(seed uint64, n int) engine.EngineInput {
 	for i := range in.Items {
 		in.Items[i].Indivisible = oneIn(rng, 2)
 	}
+	// Y los tramos: de los equipos sin puerta que miden 6 m o más, la mitad tiene dos
+	// o tres. En uno más corto casi ninguna pieza grande cabría en su parte.
+	if whole := in.Container.Sections[0]; in.Container.Door == nil && whole.LengthMM >= 6000 && oneIn(rng, 2) {
+		in.Container.Sections = splitSection(rng, whole, between(rng, 2, 3))
+	}
 	return in
+}
+
+// splitSection parte un tramo a lo largo en count partes iguales, como las de una
+// plataforma escalonada: cada una con el piso a su altura y todas hasta el mismo alto.
+// A veces queda un hueco entre dos, y a veces vienen de atrás hacia adelante.
+func splitSection(rng *rand.Rand, whole engine.Section, count int64) []engine.Section {
+	sections := make([]engine.Section, count)
+	for i := range sections {
+		s := whole // copia del tramo; las partes comparten su margen, que no cambia
+		step := between(rng, 0, 900)
+		s.ID = fmt.Sprintf("part-%d", i+1)
+		s.LengthMM = whole.LengthMM / count
+		s.XMM += s.LengthMM * int64(i)
+		s.YMM += step
+		s.HeightMM -= step
+		if oneIn(rng, 3) {
+			s.LengthMM -= between(rng, 1, 300)
+		}
+		sections[i] = s
+	}
+	if oneIn(rng, 4) {
+		slices.Reverse(sections)
+	}
+	return sections
 }
 
 // randomContainer elige un equipo: contenedor con puerta, plataforma con margen

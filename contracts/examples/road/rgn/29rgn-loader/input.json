@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "0.3.0",
+  "container": {
+    "id": "c-29rgn",
+    "description": "RGN (cuello desmontable), pozo de 29' a 24 pulg., cuello y cubierta trasera a 60 y 36 pulg., medidas y apoyos simulados",
+    "sections": [
+      {
+        "id": "cuello",
+        "xMm": 0,
+        "yMm": 914,
+        "zMm": 0,
+        "lengthMm": 3048,
+        "widthMm": 2590,
+        "heightMm": 2726
+      },
+      {
+        "id": "pozo",
+        "xMm": 3049,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 8839,
+        "widthMm": 2590,
+        "heightMm": 3640
+      },
+      {
+        "id": "trasera",
+        "xMm": 11889,
+        "yMm": 305,
+        "zMm": 0,
+        "lengthMm": 3352,
+        "widthMm": 2590,
+        "heightMm": 3335
+      }
+    ],
+    "maxPayloadKg": 27000,
+    "axleSupports": [
+      {
+        "id": "perno-rey",
+        "xMm": 700,
+        "maxLoadKg": 13500
+      },
+      {
+        "id": "ejes-traseros",
+        "xMm": 13500,
+        "maxLoadKg": 16500
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "cargador",
+      "description": "Cargador frontal",
+      "lengthMm": 7000,
+      "widthMm": 2550,
+      "heightMm": 3500,
+      "weightKg": 18000,
+      "quantity": 1,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ],
+      "stackable": false
+    },
+    {
+      "id": "llanta",
+      "description": "Juego de llantas en tarima",
+      "lengthMm": 1500,
+      "widthMm": 1200,
+      "heightMm": 1300,
+      "weightKg": 700,
+      "quantity": 4,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ]
+    },
+    {
+      "id": "contrapeso",
+      "description": "Contrapeso",
+      "lengthMm": 1200,
+      "widthMm": 1000,
+      "heightMm": 800,
+      "weightKg": 2500,
+      "quantity": 1,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ]
+    }
+  ]
+}

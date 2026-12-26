@@ -13,6 +13,12 @@ type placedPiece struct {
 	weightKG   int64
 	maxOnTopKG int64 // cuánto aguanta encima; noTopLimit si no tiene límite
 	stop       int64 // en qué parada baja; noStop si no lo dice
+
+	// section es el número del tramo donde está, en Container.Sections.
+	//
+	// Es un número y no un puntero al tramo: con él, cada restricción guarda por
+	// tramo solo el dato que usa (su piso, dónde termina).
+	section int
 }
 
 // constraint es una regla del patio que la carga debe cumplir
@@ -67,34 +73,47 @@ func sorterOf(constraints []constraint) unitSorter {
 }
 
 // loadShifter es otra interfaz OPCIONAL: la cumple una restricción que acepta un
-// plan a condición de recorrer la carga completa hacia la puerta.
+// plan a condición de recorrer la carga hacia la puerta.
 //
 // # Por qué así
 //
 // Los ejes la necesitan: el algoritmo acomoda desde la nariz, y ahí una carga
-// corta y pesada recarga el apoyo delantero (CS-023: 2 rollos de 3). Si todas las
-// piezas avanzan lo mismo, no cambia el apoyo, ni el apilado, ni la entrega.
+// corta y pesada recarga el apoyo delantero (CS-023: 2 rollos de 3).
+//
+// Si todas las piezas de un tramo avanzan lo mismo, no cambia el apoyo, ni el
+// apilado, ni la entrega. Y cada tramo puede avanzar distinto, porque dos piezas de
+// tramos distintos nunca comparten largo: ninguna sostiene a la otra ni le tapa un
+// lado (ADR-0037).
 type loadShifter interface {
-	// Shift dice cuántos milímetros hay que recorrer load hacia la puerta para que
-	// cumpla. Cero si ya cumple donde está.
-	Shift(load []placedPiece) int64
+	// Shift dice cuántos milímetros hay que recorrer hacia la puerta la carga de
+	// cada tramo para que load cumpla. Ceros si ya cumple donde está.
+	Shift(load []placedPiece) [maxSections]int64
 }
 
-// placedAt arma la placedPiece de una unidad de la pieza c puesta en box.
-func (c CargoItem) placedAt(box Box) placedPiece {
-	return placedPiece{box: box, weightKG: c.WeightKG, maxOnTopKG: c.maxOnTopKG(), stop: c.stop()}
+// placedAt arma la placedPiece de una unidad de la pieza c puesta en box, en el
+// tramo número section.
+func (c CargoItem) placedAt(box Box, section int) placedPiece {
+	return placedPiece{box: box, weightKG: c.WeightKG, maxOnTopKG: c.maxOnTopKG(), stop: c.stop(), section: section}
 }
 
-// activeConstraints regresa las restricciones que aplican a la entrada in al
-// acomodar en el tramo section, en el orden en que se consultan. El orden
-// importa: decide el motivo de una pieza que no se coloca (packer.best).
+// activeConstraints regresa las restricciones que aplican a la entrada in, en el
+// orden en que se consultan. El orden importa: decide el motivo de una pieza que no se coloca (packer.best).
 //
 // El apilado solo entra si alguna pieza tiene límite, y la entrega, si hay más de
 // una parada: si no, nunca rechazarían nada, y preguntar cuesta tiempo. Los ejes,
 // si el equipo trae sus apoyos.
-func activeConstraints(in EngineInput, section Section) []constraint {
+func activeConstraints(in EngineInput) []constraint {
+	// Lo que las restricciones usan de cada tramo, por su número. Go: son arreglos
+	// ([maxSections]int64), no slices: el tamaño es parte del tipo y se copian
+	// completos al asignarlos, así que nadie comparte memoria. Los tramos que el
+	// equipo no tiene se quedan en 0.
+	var floorsYMM, endsXMM [maxSections]int64
+	for i, s := range in.Container.Sections {
+		floorsYMM[i], endsXMM[i] = s.YMM, s.Box().maxX()
+	}
+
 	active := []constraint{
-		minSupport{percent: in.supportPercent(), floorYMM: section.YMM},
+		minSupport{percent: in.supportPercent(), floorsYMM: floorsYMM},
 	}
 	// Go: ContainsFunc pregunta si algún elemento cumple la función.
 	if slices.ContainsFunc(in.Items, func(it CargoItem) bool { return it.maxOnTopKG() != noTopLimit }) {
@@ -105,7 +124,7 @@ func activeConstraints(in EngineInput, section Section) []constraint {
 	}
 	// Validate ya revisó que sean dos y que el del frente vaya primero.
 	if supports := in.Container.AxleSupports; len(supports) == 2 {
-		active = append(active, axleLimits{front: supports[0], rear: supports[1], endXMM: section.Box().maxX()})
+		active = append(active, axleLimits{front: supports[0], rear: supports[1], endsXMM: endsXMM})
 	}
 	return active
 }

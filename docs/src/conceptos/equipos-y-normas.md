@@ -196,7 +196,20 @@ de 2008, pero **sigue vigente**: así lo dice
 ## Plataformas con varios tramos
 
 La escalonada, la doble caída, la cama baja y el RGN tienen pisos a distinta altura: cada tramo lleva su propia altura
-útil. El contrato todavía solo acepta un tramo; los demás llegan en la sesión 2.1.6.
+útil, 4 250 mm menos la altura de su cama ([ADR-0037](../adr/0037-varios-tramos-uno-detras-de-otro.md)).
+
+| Equipo | Tramos | Ejemplo del contrato |
+|---|---|---|
+| Escalonada (*step deck*) | Cama alta y cama baja | `road/step-deck/53sd-tall-press` |
+| Doble caída (*double drop*) | Frente, pozo y cubierta trasera | `road/double-drop/48dd-tank` |
+| Cama baja (*lowboy*) de cuello fijo | Pozo y cubierta trasera; sobre el cuello no se carga | `road/lowboy/24lb-excavator` |
+| RGN (cuello desmontable) | Cuello, pozo y cubierta trasera | `road/rgn/29rgn-loader` |
+
+- **`yMm` se mide desde la cama más baja.** En la escalonada de camas a 1 524 y 1 016 mm, el tramo alto va en `yMm` 508.
+- **La rampa del cuello no es tramo:** se deja como hueco entre dos tramos.
+- **Las medidas de los ejemplos son simuladas.** Salen de anuncios y guías de EE. UU.: no encontramos una ficha mexicana
+  completa. Largos y alturas cambian con el fabricante, así que en un viaje real se mide la unidad.
+- **La nodriza no entra:** sus niveles van uno sobre otro, y algunos inclinados.
 
 ## Pallets
 

@@ -47,13 +47,16 @@ entrada y plan ──► 1. contrato ──► 2. entrada ──► 3. plan ─�
 |---|---|
 | `SCHEMA_VIOLATION` | La entrada o el plan no cumplen el contrato |
 | `DUPLICATE_ITEM_ID` | Dos piezas de la entrada con el mismo id |
+| `DUPLICATE_SECTION_ID` | Dos tramos del equipo con el mismo id |
+| `SECTIONS_OVERLAP` | Dos tramos comparten largo, aunque estén a distinta altura ([ADR-0037](../adr/0037-varios-tramos-uno-detras-de-otro.md)) |
+| `SECTIONS_WITH_DOOR` | Un equipo con puerta trae más de un tramo (ADR-0037) |
 | `OVERHANG_WITH_DOOR` | Un equipo con puerta trae margen de sobredimensión ([ADR-0017](../adr/0017-carga-sobredimensionada-y-open-top.md)) |
 | `INVALID_AXLE_SUPPORTS` | Los dos apoyos del equipo tienen el mismo id o no van del frente hacia la puerta |
 | `CONTAINER_MISMATCH` | El plan es de otro equipo |
 | `UNKNOWN_ITEM`, `UNKNOWN_SECTION` | El plan menciona una pieza o un tramo que no existe |
 | `ORIENTATION_NOT_ALLOWED` | La pieza no permite ese giro |
 | `DIMENSIONS_MISMATCH` | Las medidas del plan no son las de la pieza con ese giro |
-| `OUT_OF_BOUNDS` | Se sale del tramo y de su margen |
+| `OUT_OF_BOUNDS` | Se sale de su tramo y de su margen; con varios tramos, también la que cruza el escalón |
 | `OVERHANG_NOT_ALLOWED` | Usa el margen del tramo sin ser `indivisible`, o lo usa en un sentido en el que cabe sin él ([ADR-0036](../adr/0036-margen-solo-para-lo-indivisible.md)) |
 | `WRONG_OUT_OF_GAUGE` | Rebasa el tramo y no lo dice, o lo dice sin rebasar |
 | `DOOR_TOO_SMALL` | Así girada no pasa por la puerta |
@@ -147,7 +150,3 @@ versión del motor.
 
 3. **Conviértela en una prueba.** Antes de copiarla a `engine/fixtures/`, cambia ids y descripciones por otros inventados;
    solo se quedan medidas, pesos, cantidades y restricciones.
-
-## Lo que llega después
-
-Los equipos de varios tramos, en la 2.1.6: ahí se agregan los tramos encimados o repetidos.

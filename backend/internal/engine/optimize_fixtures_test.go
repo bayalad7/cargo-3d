@@ -19,9 +19,9 @@ import (
 //  2. que el plan sea físicamente posible (checkPlanPhysics), con revisiones
 //     escritas aparte, sin usar el código del algoritmo.
 //
-// Corre los 43 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
+// Corre los 45 fixtures, no solo los de fase 1: en la sesión 1.3.1 se comprobó
 // que los de fases posteriores también dan su resultado esperado. Las reglas
-// de texto que ya se cumplen y no se ven en los números (CS-021 a CS-024) se
+// de texto que ya se cumplen y no se ven en los números (CS-021 a CS-024 y CS-029) se
 // revisan en checkCaseRules; las demás esperan a la sesión que dice su "from".
 func TestOptimizeMatchesCaseFixtures(t *testing.T) {
 	inputs, err := filepath.Glob(filepath.Join(fixturesDir, "cs-*", "input*.json"))
@@ -179,6 +179,18 @@ func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 		}
 	}
 
+	// CS-029: «La prensa queda en el tramo bajo y las cuatro cajas en el alto». Que
+	// ninguna cruce el escalón lo revisa checkPlanPhysics.
+	if caseID == "CS-029" {
+		want := map[string]string{"prensa": "bajo", "caja": "alto"}
+		for _, pl := range plan.Placements {
+			// El fixture de un solo tramo, «main», no tiene escalón.
+			if pl.SectionID != "main" && pl.SectionID != want[pl.ItemID] {
+				t.Errorf("CS-029: %s #%d quedó en el tramo %s", pl.ItemID, pl.Instance, pl.SectionID)
+			}
+		}
+	}
+
 	// CS-024: «El refrigerador queda acostado: su alto de 2450 no va sobre y».
 	if caseID == "CS-024" {
 		for _, pl := range plan.Placements {
@@ -196,7 +208,7 @@ func checkCaseRules(t *testing.T, caseID string, plan LoadPlan) {
 //   - cada colocación es de una pieza de la entrada, con una orientación
 //     permitida, sus medidas corresponden a esa orientación y pasa por la
 //     puerta;
-//   - queda dentro del tramo, o de su margen si es indivisible y no cabe sin él;
+//   - queda completa dentro de su tramo, o de su margen si es indivisible y no cabe sin él;
 //     con los márgenes iguales, centrada; y outOfGauge es true solo si rebasa;
 //   - ningún par de cajas se encima;
 //   - lo que no va en el piso tiene apoyada la parte mínima de su base, y nada
@@ -213,7 +225,6 @@ func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
 	for _, it := range in.Items {
 		items[it.ID] = it
 	}
-	section := in.Container.Sections[0]
 	door := in.Container.Door
 
 	// El 70 se escribe aquí otra vez, en lugar de usar el valor del motor: si
@@ -244,9 +255,14 @@ func checkPlanPhysics(t *testing.T, in EngineInput, plan LoadPlan) {
 		if door != nil && (pl.DZMM > door.WidthMM || pl.DYMM > door.HeightMM) {
 			t.Errorf("%s#%d: no pasa por la puerta", pl.ItemID, pl.Instance)
 		}
-		if pl.SectionID != section.ID {
-			t.Errorf("%s#%d: tramo %q, quería %q", pl.ItemID, pl.Instance, pl.SectionID, section.ID)
+		// Todo lo que sigue se revisa con SU tramo: así, una pieza que cruza el
+		// escalón se sale del suyo.
+		n := slices.IndexFunc(in.Container.Sections, func(s Section) bool { return s.ID == pl.SectionID })
+		if n < 0 {
+			t.Errorf("%s#%d: el tramo %q no existe", pl.ItemID, pl.Instance, pl.SectionID)
+			continue
 		}
+		section := in.Container.Sections[n]
 
 		box := pl.Box()
 		// El margen se vuelve a escribir aquí, sin usar spaceFor ni centeredZ: si

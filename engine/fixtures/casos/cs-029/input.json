@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "0.3.0",
+  "container": {
+    "id": "c-escalonada",
+    "description": "Plataforma escalonada 53', dos tramos (simulado)",
+    "sections": [
+      {
+        "id": "alto",
+        "xMm": 0,
+        "yMm": 508,
+        "zMm": 0,
+        "lengthMm": 3353,
+        "widthMm": 2590,
+        "heightMm": 2726
+      },
+      {
+        "id": "bajo",
+        "xMm": 3353,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 12802,
+        "widthMm": 2590,
+        "heightMm": 3234
+      }
+    ],
+    "maxPayloadKg": 22000
+  },
+  "items": [
+    {
+      "id": "prensa",
+      "description": "Prensa hidráulica",
+      "lengthMm": 4000,
+      "widthMm": 2400,
+      "heightMm": 3100,
+      "weightKg": 15000,
+      "quantity": 1,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ],
+      "stackable": false
+    },
+    {
+      "id": "caja",
+      "description": "Caja de refacciones",
+      "lengthMm": 1200,
+      "widthMm": 1000,
+      "heightMm": 1200,
+      "weightKg": 500,
+      "quantity": 4,
+      "allowedOrientations": [
+        "LWH",
+        "WLH"
+      ]
+    }
+  ]
+}

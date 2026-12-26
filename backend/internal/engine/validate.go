@@ -10,7 +10,7 @@ import (
 const (
 	maxIDLength          = 64
 	maxDescriptionLength = 200 // en caracteres
-	maxSections          = 1   // uno solo por ahora (P-012 lo sube)
+	maxSections          = 3   // cuello, pozo y cubierta trasera (ADR-0037)
 	maxReviewedSections  = 10  // cuántos tramos se revisan a lo más, aunque vengan más
 )
 
@@ -21,8 +21,8 @@ const (
 // # Cómo funciona
 //
 // Revisa, en este orden: la versión del contrato, el equipo (id, descripción,
-// tramos, puerta, carga útil, tara, que no haya puerta con margen y que los
-// tramos no se encimen) y cada pieza (id, descripción, medidas, peso, cantidad,
+// tramos, puerta, carga útil, tara, que no haya puerta con margen ni con varios
+// tramos, y que los tramos no compartan largo) y cada pieza (id, descripción, medidas, peso, cantidad,
 // orientaciones y campos reservados); al final, el apoyo mínimo. Cada regla
 // agrega un FieldError y sigue.
 //
@@ -213,12 +213,16 @@ func (v *validator) container(c Container) {
 		// Cada par de tramos se compara una sola vez: j empieza después de i.
 		for j := i + 1; j < len(sections); j++ {
 			if sectionsOverlap(s, sections[j]) {
-				v.add(path, ErrSectionsOverlap, "se encima con container.sections[%d]", j)
+				v.add(path, ErrSectionsOverlap, "comparte largo con container.sections[%d]: los tramos van uno detrás de otro (ADR-0037)", j)
 			}
 		}
 	}
 
 	if c.Door != nil {
+		if len(c.Sections) > 1 {
+			v.add("container.door", ErrDoorWithSections, "un equipo con puerta lleva un solo tramo (ADR-0037)")
+		}
+
 		// Una puerta más grande que el interior NO es error (ADR-0016): solo
 		// se revisan los límites del contrato.
 		v.rangeCheck("container.door.widthMm", c.Door.WidthMM, 1, 3000)
@@ -274,16 +278,17 @@ func (v *validator) section(path string, s Section) {
 	}
 }
 
-// sectionsOverlap dice si dos tramos ocupan espacio en común. Que solo se
-// toquen (el final de uno es el inicio del otro) no es encimarse: la
-// comparación es estricta (<), como en docs/src/conceptos/sistema-coordenadas.md.
+// sectionsOverlap dice si dos tramos comparten largo. Que solo se toquen (el final
+// de uno es el inicio del otro) no es compartir: la comparación es estricta (<), como
+// en docs/src/conceptos/sistema-coordenadas.md.
 //
-// Es una versión mínima para la validación; la geometría completa llega en el
-// sprint 1.2.
+// # Por qué así
+//
+// No importa a qué altura estén: con los tramos uno detrás de otro, la x dice en cuál
+// está cada pieza, y ninguna puede estorbar ni sostener a una de otro tramo. Los
+// equipos de varios niveles, como la nodriza, quedan fuera (ADR-0037).
 func sectionsOverlap(a, b Section) bool {
-	return a.XMM < b.XMM+b.LengthMM && b.XMM < a.XMM+a.LengthMM &&
-		a.YMM < b.YMM+b.HeightMM && b.YMM < a.YMM+a.HeightMM &&
-		a.ZMM < b.ZMM+b.WidthMM && b.ZMM < a.ZMM+a.WidthMM
+	return a.XMM < b.XMM+b.LengthMM && b.XMM < a.XMM+a.LengthMM
 }
 
 // item revisa una pieza.

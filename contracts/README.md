@@ -72,8 +72,9 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
         z  (ancho)
   ```
 
-- **El equipo es una lista de tramos** (`sections`), cada uno una caja. Por ahora solo se acepta uno;
-  varios llegan en la sesión 2.1.6.
+- **El equipo es una lista de tramos** (`sections`), cada uno una caja, y van uno detrás de otro a lo
+  largo, hasta tres (ADR-0037). Un equipo con `door` lleva uno solo. Cada pieza queda completa en un tramo, y `sectionId` dice
+  en cuál.
 - **Orientaciones:** 6 permutaciones (`LWH`, `WLH`, `LHW`, `HLW`, `WHL`, `HWL`); la 1.ª letra va sobre `x`,
   la 2.ª sobre `z` y la 3.ª sobre `y`.
 - **Apoyo mínimo** (ADR-0035): `minSupportPercent` es el porcentaje de su base que cada pieza debe tener apoyado, de 1 a
@@ -86,23 +87,25 @@ JSON Schema 2020-12. Las dos raíces están en `$defs`: `EngineInput` (lo que re
 - **Peso por eje** (ADR-0035): `container.axleSupports` son los dos puntos donde descansa el equipo, del frente hacia la puerta,
   cada uno con su posición (`xMm`) y la **carga** que admite (`maxLoadKg`). Los calcula quien llama, igual que `maxPayloadKg`
   ([de dónde salen](../docs/src/conceptos/equipos-y-normas.md#de-la-norma-a-axlesupports)). El motor puede recorrer la
-  carga completa hacia la puerta y dejar un hueco en la nariz. La pieza que no cabe sin pasar un límite sale en `unplaced`
+  carga de cada tramo hacia la puerta y dejar un hueco al frente. La pieza que no cabe sin pasar un límite sale en `unplaced`
   con `AXLE_LIMIT_EXCEEDED`, y `metrics.axleLoads` dice cuánto carga cada apoyo. Sin `axleSupports`, no se revisa nada de esto.
 - **Lo que no cupo no es un error:** sale en `unplaced` con su motivo (ADR-0016). Cada unidad lleva **un solo** motivo,
   el primero que se cumpla en el orden de `UnplacedReason`. Los errores de validación son
   solo para entradas mal formadas.
 - **Carga sobredimensionada (OOG)** (ADR-0017): un tramo abierto (flat rack, plataforma) puede traer
   `overhang: { topMm, leftMm, rightMm }`, el margen que una pieza puede rebasar por arriba y a cada lado (nunca al
-  frente ni atrás). Solo lo usa la pieza con `indivisible: true` que no cabe sin él, y la más ancha que el tramo va centrada
-  ([ADR-0036](../docs/src/adr/0036-margen-solo-para-lo-indivisible.md)). La pieza que lo usa lleva `outOfGauge: true` y se cuenta en `metrics.outOfGaugeCount`. Con margen
-  a la izquierda, `zMm` puede ser negativo, y `volumeUtilization` puede pasar de 1. Solo para tramos abiertos: un
-  equipo con `door` no lleva margen. Los límites legales los fija quien llama al motor.
+  frente ni atrás). Solo lo usa la pieza con `indivisible: true` que no cabe sin él, y la más ancha que el tramo va
+  centrada ([ADR-0036](../docs/src/adr/0036-margen-solo-para-lo-indivisible.md)). La pieza que lo usa lleva
+  `outOfGauge: true` y se cuenta en `metrics.outOfGaugeCount`. Con margen a la izquierda, `zMm` puede ser negativo, y
+  `volumeUtilization` puede pasar de 1. Solo para tramos abiertos: un equipo con `door` no lleva margen. Los límites
+  legales los fija quien llama al motor.
 - **Límites de tamaño:** el esquema solo pone rangos físicos. Cuántas unidades, cuántos bytes y cuánto tiempo de
   cálculo acepta una petición los pone la API (`openapi.yaml`, respuestas 413 y 504); el esquema no es la única barrera.
-- **Lo que el esquema no puede revisar:** en la entrada, ids repetidos, tramos encimados y apoyos en desorden (validación del motor,
-  sesión 1.1.4); en la salida, que cada pieza quede dentro de su tramo y de su margen, por ejemplo que un `zMm`
-  negativo no pase de `−overhang.leftMm` (`packages/validator`, sprint 1.4). Una puerta más grande que el interior es válida (pasa en el reefer, con la línea de carga por
-  debajo de la puerta): simplemente no limita.
+- **Lo que el esquema no puede revisar:** en la entrada, ids repetidos, tramos que comparten largo, puerta con
+  varios tramos y apoyos en desorden (validación del motor, sesión 1.1.4); en la salida, que cada pieza quede dentro de
+  su tramo y de su margen, por ejemplo que un `zMm` negativo no pase de `−overhang.leftMm` (`packages/validator`,
+  sprint 1.4). Una puerta más grande que el interior es válida (pasa en el reefer, con la línea de carga por debajo de
+  la puerta): simplemente no limita.
 
 ### Versiones
 
@@ -127,8 +130,9 @@ Cada caso es una carpeta con `input.json` (un `EngineInput`) y `output.json` (un
 la misma jerarquía que el catálogo de equipos (la categoría vive en el catálogo, no en el motor; ADR-0015):
 `<modo>/<tipo de equipo>/<caso>/`. Todos son **sintéticos**, con medidas de fichas públicas, y cumplen las reglas
 físicas: sin traslapes, todo dentro del equipo y por la puerta, nada flotando, peso respetado y métricas
-correctas (y el margen OOG cuando lo hay). Las salidas son un plan válido escrito a mano, no lo que devolverá el
-motor.
+correctas (y el margen OOG cuando lo hay). Casi todas las salidas son un plan válido escrito a mano, no
+lo que devuelve el motor. La excepción son las cuatro de varios tramos (`step-deck`, `double-drop`, `lowboy` y `rgn`):
+las calculó el motor y las comprobó el validador, así que no sirven como referencia independiente del motor.
 
 ```
 examples/
@@ -169,9 +173,17 @@ examples/
    ├─ reefer-van/            caja refrigerada
    │  ├─ 48rv-pallets/
    │  └─ 53rv-pallets/
-   └─ flatbed/               plataforma abierta
-      ├─ 48fb-steel/
-      └─ 53fb-long-pipes/
+   ├─ flatbed/               plataforma abierta
+   │  ├─ 48fb-steel/
+   │  └─ 53fb-long-pipes/
+   ├─ step-deck/             escalonada: dos tramos
+   │  └─ 53sd-tall-press/
+   ├─ double-drop/           doble caída: tres tramos
+   │  └─ 48dd-tank/
+   ├─ lowboy/                cama baja de cuello fijo: dos tramos
+   │  └─ 24lb-excavator/
+   └─ rgn/                   cuello desmontable: tres tramos, con peso por eje
+      └─ 29rgn-loader/
 ```
 
 | Caso | Equipo | Qué muestra | Motivos de `unplaced` |

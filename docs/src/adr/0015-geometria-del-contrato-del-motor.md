@@ -2,6 +2,8 @@
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-21
+- **Nota (2026-12-26):** el [ADR-0037](0037-varios-tramos-uno-detras-de-otro.md) sube el límite a tres tramos y dice cómo se
+  combinan.
 
 ## Contexto
 

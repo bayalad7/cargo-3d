@@ -25,6 +25,9 @@ export function checkPlan(input: EngineInput, plan: unknown): PlanCheck {
 const TITLES: Readonly<Record<IssueCode, string>> = {
   SCHEMA_VIOLATION: "Datos incompletos o fuera de rango",
   DUPLICATE_ITEM_ID: "Nombre de pieza repetido",
+  DUPLICATE_SECTION_ID: "Nombre de tramo repetido",
+  SECTIONS_OVERLAP: "Tramos del equipo encimados",
+  SECTIONS_WITH_DOOR: "Equipo con puerta y varios tramos",
   OVERHANG_WITH_DOOR: "Equipo con puerta y margen de sobredimensión",
   INVALID_AXLE_SUPPORTS: "Apoyos de los ejes mal capturados",
   CONTAINER_MISMATCH: "El plan es de otro equipo",

@@ -87,8 +87,7 @@ func runVariant(t *testing.T, in EngineInput, v variant) *packer {
 	}
 	units := expandUnits(in.Items)
 	sortUnits(units, v.order)
-	section := in.Container.Sections[0]
-	p, err := runPass(t.Context(), in.Container, section, activeConstraints(in, section), units, checks, v.reverseOrientations)
+	p, err := runPass(t.Context(), in.Container, activeConstraints(in), units, checks, v.reverseOrientations)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +202,7 @@ func TestStoppingEarlyNeverChangesThePlan(t *testing.T) {
 	stopped := 0 // en cuántas cargas bastó la primera variante
 	for name, in := range loads {
 		units := len(expandUnits(in.Items))
-		list := variantsFor(in.Items, activeConstraints(in, in.Container.Sections[0]))
+		list := variantsFor(in.Items, activeConstraints(in))
 		first := runVariant(t, in, list[0])
 		if first.isUnbeatable(units) {
 			stopped++

@@ -133,7 +133,7 @@ func changesWithout(t *testing.T, in engine.EngineInput, plan engine.LoadPlan, c
 	return !slices.Equal(free.Placements, plan.Placements)
 }
 
-// TestRandomBankCoversTheHardSituations: las primeras 300 entradas de "pnpm
+// TestRandomBankCoversTheHardSituations: las primeras 500 entradas de "pnpm
 // bank" (bastan para contar, y la prueba es rápida) son válidas y sus planes
 // pasan por todo lo que el banco dice probar. Si alguien cambia un rango y las
 // piezas no apilables dejan de salir, el banco seguiría en verde sin revisar
@@ -151,8 +151,11 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 		string(engine.ReasonExceedsMaxWeight): 0, string(engine.ReasonWeightLimitReached): 0,
 		string(engine.ReasonNoSpaceAvailable): 0, string(engine.ReasonDeliveryOrderBlocked): 0,
 		string(engine.ReasonAxleLimitExceeded): 0, "los ejes recorren la carga": 0,
+		"equipo con dos tramos": 0, "equipo con tres tramos": 0, "tramos de atrás hacia adelante": 0,
+		"carga en varios tramos": 0, "pieza sobre otra, fuera del primer tramo": 0,
+		"los ejes recorren distinto cada tramo": 0,
 	}
-	for n := 1; n <= 300; n++ {
+	for n := 1; n <= 500; n++ {
 		in := randomInput(1, n)
 		plan, err := engine.Optimize(t.Context(), in) // Optimize valida la entrada
 		if err != nil {
@@ -172,6 +175,44 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 		if section.XMM > 0 {
 			counts["tramo fuera del origen"]++
 		}
+		switch sections := in.Container.Sections; len(sections) {
+		case 2:
+			counts["equipo con dos tramos"]++
+		case 3:
+			counts["equipo con tres tramos"]++
+		}
+		if n := len(in.Container.Sections); in.Container.Sections[n-1].XMM < section.XMM {
+			counts["tramos de atrás hacia adelante"]++
+		}
+		// Por tramo, dónde empieza su primera pieza, contando desde donde empieza él.
+		// Sin recorrer es 0: el algoritmo siempre empieza pegado al frente.
+		sectionOf := make(map[string]engine.Section, len(in.Container.Sections))
+		for _, s := range in.Container.Sections {
+			sectionOf[s.ID] = s
+		}
+		shifts := make(map[string]int64)
+		for _, p := range plan.Placements {
+			x := p.XMM - sectionOf[p.SectionID].XMM
+			if first, ok := shifts[p.SectionID]; !ok || x < first {
+				shifts[p.SectionID] = x
+			}
+		}
+		if len(shifts) > 1 {
+			counts["carga en varios tramos"]++
+		}
+		var moved, different bool
+		for _, shift := range shifts {
+			moved = moved || shift > 0
+			for _, other := range shifts {
+				different = different || shift != other
+			}
+		}
+		if moved {
+			counts["los ejes recorren la carga"]++
+		}
+		if different {
+			counts["los ejes recorren distinto cada tramo"]++
+		}
 		stackable := make(map[string]bool, len(in.Items))
 		limited := make(map[string]bool, len(in.Items))
 		for _, item := range in.Items {
@@ -185,8 +226,11 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 			if !stackable[p.ItemID] {
 				counts["pieza no apilable colocada"]++
 			}
-			if p.YMM > section.YMM {
+			if own := sectionOf[p.SectionID]; p.YMM > own.YMM {
 				counts["pieza sobre otra"]++
+				if own.ID != section.ID {
+					counts["pieza sobre otra, fuera del primer tramo"]++
+				}
 				var supported int64
 				for _, below := range plan.Placements {
 					supported += p.Box().Contact(below.Box())
@@ -224,17 +268,12 @@ func TestRandomBankCoversTheHardSituations(t *testing.T) {
 		}) {
 			counts["indivisible que cabe, sin lugar en un equipo con margen"]++
 		}
-		// El algoritmo siempre empieza pegado al frente: si nada quedó ahí, la carga
-		// se recorrió.
-		if len(plan.Placements) > 0 && !slices.ContainsFunc(plan.Placements, func(p engine.Placement) bool { return p.XMM == section.XMM }) {
-			counts["los ejes recorren la carga"]++
-		}
 		for _, u := range plan.Unplaced {
 			counts[string(u.Reason)]++
 		}
 	}
 	for situation, count := range counts {
-		// 10 de 300 es poco pero no casualidad.
+		// 10 de 500 es poco pero no casualidad.
 		if count < 10 {
 			t.Errorf("%s: aparece %d veces; se esperaban al menos 10", situation, count)
 		}

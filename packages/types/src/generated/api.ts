@@ -78,7 +78,7 @@ export interface components {
         InputProblem: {
             /** @description Campo, con los nombres del contrato e índices desde 0, por ejemplo items[2].weightKg. Texto vacío si el problema es del documento completo o no se sabe en qué campo está. */
             path: string;
-            /** @description Categoría del problema. Hoy: MALFORMED_JSON, MISSING_FIELD, SCHEMA_VERSION_MISMATCH, INVALID_ID, DUPLICATE_ID, OUT_OF_RANGE, TEXT_TOO_LONG, NO_ITEMS, INVALID_SECTION_COUNT, SECTIONS_OVERLAP, DOOR_WITH_OVERHANG, INVALID_AXLE_SUPPORTS, NO_ORIENTATIONS, UNKNOWN_ORIENTATION y DUPLICATE_ORIENTATION. Puede haber más en el futuro: el cliente debe aceptar un código que no conoce y mostrar message. */
+            /** @description Categoría del problema. Hoy: MALFORMED_JSON, MISSING_FIELD, SCHEMA_VERSION_MISMATCH, INVALID_ID, DUPLICATE_ID, OUT_OF_RANGE, TEXT_TOO_LONG, NO_ITEMS, INVALID_SECTION_COUNT, SECTIONS_OVERLAP, DOOR_WITH_SECTIONS, DOOR_WITH_OVERHANG, INVALID_AXLE_SUPPORTS, NO_ORIENTATIONS, UNKNOWN_ORIENTATION y DUPLICATE_ORIENTATION. Puede haber más en el futuro: el cliente debe aceptar un código que no conoce y mostrar message. */
             code: string;
             /** @description Qué pasa, en español, para mostrar junto al campo. */
             message: string;

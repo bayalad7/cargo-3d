@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "0.3.0",
+  "container": {
+    "id": "c-min",
+    "sections": [
+      {
+        "id": "alto",
+        "xMm": 0,
+        "yMm": 500,
+        "zMm": 0,
+        "lengthMm": 2000,
+        "widthMm": 2352,
+        "heightMm": 1893
+      },
+      {
+        "id": "bajo",
+        "xMm": 1999,
+        "yMm": 0,
+        "zMm": 0,
+        "lengthMm": 3899,
+        "widthMm": 2352,
+        "heightMm": 2393
+      }
+    ],
+    "maxPayloadKg": 28200
+  },
+  "items": [
+    {
+      "id": "caja",
+      "lengthMm": 1200,
+      "widthMm": 1000,
+      "heightMm": 1000,
+      "weightKg": 500,
+      "quantity": 2
+    }
+  ]
+}

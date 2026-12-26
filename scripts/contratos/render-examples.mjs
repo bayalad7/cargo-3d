@@ -2,7 +2,7 @@
 /**
  * Dibuja una imagen de cada equipo de `contracts/examples/` y la guarda como `equipo.svg` en la carpeta del ejemplo.
  *
- * Cómo funciona: lee el `input.json` de cada ejemplo, toma su tramo, su puerta y su margen (overhang), y dibuja el
+ * Cómo funciona: lee el `input.json` de cada ejemplo, toma sus tramos, su puerta y su margen (overhang), y dibuja el
  * equipo en proyección isométrica con la MISMA escala, el mismo ángulo y la misma paleta (Voxa) para todos. Así un
  * 20' se ve más chico que una caja de 53', y la puerta queda siempre del mismo lado (x = largo, ADR-0015).
  *
@@ -36,7 +36,11 @@ const EQUIPMENT_ID = {
   "40fr-collapsible-steel": "40fr-collapsible", "20bk-coffee-sacks": "20bk",
 };
 /** Nombres de los equipos que no están en el catálogo o que el catálogo agrupa. */
-const NAME_OVERRIDE = { "48cn-coils": "Caja Conestoga 48'", "53fb-long-pipes": "Plataforma flatbed 53'", "48fb-steel": "Plataforma flatbed 48'" };
+const NAME_OVERRIDE = {
+  "48cn-coils": "Caja Conestoga 48'", "53fb-long-pipes": "Plataforma flatbed 53'", "48fb-steel": "Plataforma flatbed 48'",
+  "53sd-tall-press": "Plataforma escalonada 53'", "48dd-tank": "Plataforma de doble caída 48'", "24lb-excavator": "Cama baja (lowboy)",
+  "29rgn-loader": "RGN (cuello desmontable)",
+};
 
 /** Tipo de dibujo según la ruta del ejemplo. */
 function kindOf(path) {
@@ -52,6 +56,7 @@ function kindOf(path) {
   if (type === "dry-van") return "van";
   if (type === "reefer-van") return "van-reefer";
   if (type === "flatbed") return "flatbed";
+  if (["step-deck", "double-drop", "lowboy", "rgn"].includes(type)) return "multi-deck";
   throw new Error(`Tipo desconocido: ${path}`);
 }
 
@@ -129,14 +134,15 @@ function corrugation(scene, L, H, W, step = 300) {
 function envelope(scene, s, always = false) {
   const o = { topMm: 0, leftMm: 0, rightMm: 0, ...s.overhang };
   if (!always && !o.topMm && !o.leftMm && !o.rightMm) return;
-  const [x0, x1] = [0, s.lengthMm];
-  const [z0, z1] = [-o.leftMm, s.widthMm + o.rightMm];
-  const y1 = s.heightMm + o.topMm;
+  const [x0, x1] = [s.xMm, s.xMm + s.lengthMm];
+  const [z0, z1] = [s.zMm - o.leftMm, s.zMm + s.widthMm + o.rightMm];
+  const y0 = s.yMm;
+  const y1 = y0 + s.heightMm + o.topMm;
   const top = [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [x0, y1, z0]];
   scene.shapes.push({ type: "line", points: top.map(project), cls: "env" });
-  for (const [x, z] of [[x1, z0], [x1, z1], [x0, z1]]) scene.line([x, 0, z], [x, y1, z], "env");
-  scene.line([x1, 0, z1], [x0, 0, z1], "env");
-  scene.line([x1, 0, z0], [x1, 0, z1], "env");
+  for (const [x, z] of [[x1, z0], [x1, z1], [x0, z1]]) scene.line([x, y0, z], [x, y1, z], "env");
+  scene.line([x1, y0, z1], [x0, y0, z1], "env");
+  scene.line([x1, y0, z0], [x1, y0, z1], "env");
 }
 
 /** Ruedas de un semirremolque (tándem atrás) y patas de apoyo adelante. */
@@ -146,6 +152,31 @@ function roadChassis(scene, L, W, deck = 1200) {
   scene.box([0, -260, 0], [L, 260, W], { top: "frame", side: "frame", front: "frame" });
   for (const x of [L - 1500, L - 2800]) scene.wheel(x, y, W, r);
   scene.line([L * 0.3, -260, W - 150], [L * 0.3, -deck, W - 150], "leg");
+}
+
+/**
+ * Plataforma con varios tramos: cada cama a su altura, con su espacio punteado encima. Las ruedas van bajo la última y
+ * el suelo queda donde dice la cama más baja (4 250 mm menos su alto útil).
+ */
+function multiDeck(scene, sections) {
+  const lowest = sections.find((s) => s.yMm === 0) ?? sections[0];
+  const ground = -(4250 - lowest.heightMm);
+  const last = sections.at(-1);
+  // De adelante hacia atrás: lo que está más cerca de quien mira se dibuja después.
+  for (const [i, s] of sections.entries()) {
+    const next = sections[i + 1];
+    if (s === last) {
+      const r = Math.min(480, (s.yMm - ground) / 2);
+      for (const x of [s.xMm + s.lengthMm - 700, s.xMm + s.lengthMm - 1900]) scene.wheel(x, ground + r, s.widthMm, r);
+    }
+    scene.box([s.xMm, s.yMm - 160, 0], [s.lengthMm, 160, s.widthMm]);
+    // El escalón: une esta cama con la siguiente.
+    if (next) {
+      const [low, high] = [Math.min(s.yMm, next.yMm), Math.max(s.yMm, next.yMm)];
+      scene.box([next.xMm - 80, low - 160, 0], [80, high - low + 160, s.widthMm], { top: "frame", side: "frame", front: "frame" });
+    }
+  }
+  for (const s of sections) envelope(scene, s, true);
 }
 
 function draw(kind, input) {
@@ -190,6 +221,9 @@ function draw(kind, input) {
       scene.box([0, -120, 0], [L, 120, W]);
       envelope(scene, s, true); // Alto útil hasta los 4 250 mm de la NOM-012.
       break;
+    case "multi-deck":
+      multiDeck(scene, c.sections);
+      break;
     case "curtain":
       roadChassis(scene, L, W);
       scene.box([0, 0, 0], [L, H, W], { side: "tarp", top: "top", front: "front" });
@@ -218,9 +252,13 @@ function svg(path, kind, input) {
   if (kind === "opentop-roof") title += " · carga por el techo";
   else if (kind === "opentop") title += " · carga por la puerta";
   const code = eq?.isoCode ? `ISO ${eq.isoCode} · ` : "";
-  const parts = [`Interior ${fmt(s.lengthMm)} × ${fmt(s.widthMm)} × ${fmt(s.heightMm)} mm`];
+  const size = (x) => `${fmt(x.lengthMm)} × ${fmt(x.widthMm)} × ${fmt(x.heightMm)}`;
+  // Con varios tramos no cabe todo en un renglón: las medidas van arriba, una por tramo.
+  const several = c.sections.length > 1;
+  const parts = several ? [] : [`Interior ${size(s)} mm`];
   if (c.door) parts.push(`Puerta ${fmt(c.door.widthMm)} × ${fmt(c.door.heightMm)} mm`);
   parts.push(`Carga útil ${fmt(c.maxPayloadKg)} kg`);
+  const sizes = several ? c.sections.map((x, i) => `\n  <text class="data" x="36" y="${98 + 18 * i}">${x.id}: ${size(x)} mm, piso a ${fmt(x.yMm)}</text>`).join("") : "";
   const bar = 1000 * SCALE * COS30; // 1 m sobre el eje x, ya proyectado en horizontal.
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}" role="img" aria-label="${title}">
   <title>${title}</title>
@@ -249,7 +287,7 @@ function svg(path, kind, input) {
   <rect class="bg" width="${WIDTH}" height="${HEIGHT}"/>
   <rect class="card" x="12" y="12" width="${WIDTH - 24}" height="${HEIGHT - 24}" rx="12"/>
   <text class="title" x="36" y="52">${title}</text>
-  <text class="sub" x="36" y="74">${code}Ejemplo ${path.split(sep).join("/")}</text>
+  <text class="sub" x="36" y="74">${code}Ejemplo ${path.split(sep).join("/")}</text>${sizes}
   <g>
     ${draw(kind, input)}
   </g>

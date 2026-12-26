@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "0.3.0",
+  "containerId": "c-29rgn",
+  "placements": [
+    { "itemId": "llanta", "instance": 0, "sectionId": "cuello", "xMm": 0, "yMm": 914, "zMm": 0, "dxMm": 1500, "dyMm": 1300, "dzMm": 1200, "orientation": "LWH" },
+    { "itemId": "llanta", "instance": 1, "sectionId": "cuello", "xMm": 0, "yMm": 914, "zMm": 1200, "dxMm": 1500, "dyMm": 1300, "dzMm": 1200, "orientation": "LWH" },
+    { "itemId": "llanta", "instance": 2, "sectionId": "cuello", "xMm": 0, "yMm": 2214, "zMm": 0, "dxMm": 1500, "dyMm": 1300, "dzMm": 1200, "orientation": "LWH" },
+    { "itemId": "llanta", "instance": 3, "sectionId": "cuello", "xMm": 0, "yMm": 2214, "zMm": 1200, "dxMm": 1500, "dyMm": 1300, "dzMm": 1200, "orientation": "LWH" },
+    { "itemId": "contrapeso", "instance": 0, "sectionId": "cuello", "xMm": 1500, "yMm": 914, "zMm": 0, "dxMm": 1200, "dyMm": 800, "dzMm": 1000, "orientation": "LWH" },
+    { "itemId": "cargador", "instance": 0, "sectionId": "pozo", "xMm": 3967, "yMm": 0, "zMm": 0, "dxMm": 7000, "dyMm": 3500, "dzMm": 2550, "orientation": "LWH" }
+  ],
+  "unplaced": [],
+  "metrics": {
+    "placedCount": 6,
+    "unplacedCount": 0,
+    "outOfGaugeCount": 0,
+    "loadedWeightKg": 23300,
+    "loadedVolumeMm3": 72795000000,
+    "volumeUtilization": 0.544,
+    "weightUtilization": 0.863,
+    "axleLoads": [
+      { "supportId": "perno-rey", "loadKg": 13500 },
+      { "supportId": "ejes-traseros", "loadKg": 9800 }
+    ]
+  }
+}
